@@ -34,7 +34,7 @@ jobs:
           KEYALIAS: ${{ secrets.AGDNSC_KEY_ALIAS }}
           KEYPASS: ${{ secrets.AGDNSC_KEY_PASSWORD }}
         run: |
-          echo "AGDNSC_KEYSTORE=keystore.jks" >> $GITHUB_ENV
+          echo "AGDNSC_KEYSTORE=$GITHUB_WORKSPACE/keystore.jks" >> $GITHUB_ENV
           echo "AGDNSC_KEYSTORE_PASSWORD=$STOREPASS" >> $GITHUB_ENV
           echo "AGDNSC_KEY_ALIAS=$KEYALIAS" >> $GITHUB_ENV
           echo "AGDNSC_KEY_PASSWORD=$KEYPASS" >> $GITHUB_ENV

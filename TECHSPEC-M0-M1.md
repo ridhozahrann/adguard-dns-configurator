@@ -1,54 +1,54 @@
 # TECH SPEC — AdGuard DNS Configurator (M0–M1)
 
-**Versi:** 1.0
-**Status:** Siap dieksekusi
-**Prasyarat:** PRD `PRD-AdGuard-DNS-Configurator.md`
+**Version:** 1.0
+**Status:** Ready to execute
+**Prerequisite:** PRD `PRD-AdGuard-DNS-Configurator.md`
 **Target milestone:** M0 (Foundation) + M1 (Read & Toggle)
-**API acuan:** `https://api.adguard-dns.io/oapi` — spec `v1.17.4`
+**Reference API:** `https://api.adguard-dns.io/oapi` — spec `v1.17.4`
 
 ---
 
-## 0. Ruang Lingkup Dokumen
+## 0. Document scope
 
-M0–M1 harus menghasilkan aplikasi yang **bisa dipakai harian untuk melihat dan mengubah setting**:
+M0–M1 must produce an app that is **usable daily to view and change settings**:
 
-| Masuk M1 | Tidak masuk (M2+) |
+| In M1 | Not in M1 (M2+) |
 | :--- | :--- |
 | Onboarding + API key (Keystore) | Devices CRUD & DoH auth |
-| Multi-account + server switcher | Filter lists browser |
+| Multi-account + server switcher | Filter list browser |
 | Home (protection, limits, license, health score, connection check) | User rules editor |
-| Semua toggle server settings (advanced) dengan optimistic update + rollback | Parental services & jadwal |
-| Read-only mode untuk VIEWER | Query log & stats |
+| All server setting toggles (advanced) with optimistic update + rollback | Parental services & schedule |
+| Read-only mode for VIEWER | Query log & stats |
 | Cache + offline read-only + error mapping | Preset, backup/restore |
 
-**Definition of Done M1:** pengguna bisa login, memilih server, mematikan/menyalakan proteksi dan
-mengubah semua field settings, dengan rollback akurat saat gagal, plus health score dan connection check.
+**Definition of Done M1:** the user can log in, pick a server, turn protection on/off, and change
+every settings field, with accurate rollback on failure, plus the health score and connection check.
 
 ---
 
-## 1. Keputusan Teknis (ringkas)
+## 1. Technical decisions (summary)
 
-| Topik | Keputusan | Alasan |
+| Topic | Decision | Reason |
 | :--- | :--- | :--- |
-| Module | **Single module `:app`**, package-per-feature | Build cepat, APK kecil |
-| DI | **Manual `AppContainer`** (constructor injection) | Hindari Hilt di awal; mudah diganti nanti |
+| Module | **Single module `:app`**, package-per-feature | Fast build, small APK |
+| DI | **Manual `AppContainer`** (constructor injection) | Avoid Hilt early; easy to replace later |
 | Serialization | `kotlinx.serialization` + `ignoreUnknownKeys` | Defensive parsing |
-| Enum di DTO | **`String?` + mapper ke enum domain** | Nilai enum baru dari API tidak bikin crash |
-| Partial update | **`JsonObject` builder** (bukan data class nullable) | Hanya kirim field yang berubah |
-| Nested object update | **Hanya subfield yang berubah** | Terverifikasi: update nested bersifat merge (§18) |
-| Concurrency | `Mutex` per server + debounce per field | Cegah interleaving PUT |
-| Cache | DataStore (prefs) + file JSON per server | Room belum perlu sampai query log |
-| Error | `ApiResult<T>` sealed, `ApiError` terstruktur | Satu jalur error ke UI |
-| Auth | `Authorization: ApiKey {key}` | Tanpa approval B2B |
-| Chart | Belum relevan di M1 | — |
+| Enums in DTOs | **`String?` + mapper to a domain enum** | New enum values from the API cannot crash |
+| Partial update | **`JsonObject` builder** (not a nullable data class) | Send only changed fields |
+| Nested object update | **Only changed subfields** | Verified: nested updates are a merge (§18) |
+| Concurrency | `Mutex` per server + per-field debounce | Prevent interleaved PUTs |
+| Cache | DataStore (prefs) + a JSON file per server | Room is not needed until the query log |
+| Error | `ApiResult<T>` sealed, structured `ApiError` | One error path to the UI |
+| Auth | `Authorization: ApiKey {key}` | No B2B approval needed |
+| Chart | Not relevant in M1 | — |
 
-**Versi toolchain (pin saat init, jangan dikarang ulang):**
-JDK 17 · Kotlin 2.x stable · Compose BOM terbaru stabil · `compileSdk/targetSdk 36` · `minSdk 26` ·
+**Toolchain versions (pin at init, do not invent new ones):**
+JDK 17 · Kotlin 2.x stable · latest stable Compose BOM · `compileSdk/targetSdk 36` · `minSdk 26` ·
 OkHttp 4.12+ · kotlinx-serialization 1.7+ · AndroidX DataStore 1.1+ · Lifecycle 2.8+.
 
 ---
 
-## 2. Struktur Project
+## 2. Project structure
 
 ```
 app/src/main/java/dev/ridho/agdnsc/
@@ -99,14 +99,14 @@ app/src/main/java/dev/ridho/agdnsc/
 
 `assets/`:
 ```
-settings_catalog.json     # metadata tampilan tiap field
+settings_catalog.json     # display metadata for each field
 ```
 
 ---
 
-## 3. Network Layer
+## 3. Network layer
 
-### 3.1 Konfigurasi
+### 3.1 Configuration
 
 ```kotlin
 const val BASE_URL = "https://api.adguard-dns.io/oapi/"
@@ -114,7 +114,7 @@ const val BASE_URL = "https://api.adguard-dns.io/oapi/"
 val json = Json {
     ignoreUnknownKeys = true
     explicitNulls = false
-    coerceInputValues = true   // enum/null tak dikenal → default, tidak throw
+    coerceInputValues = true   // unknown enum/null → default, no throw
     isLenient = false
 }
 
@@ -122,7 +122,7 @@ val okHttp = OkHttpClient.Builder()
     .connectTimeout(10, TimeUnit.SECONDS)
     .readTimeout(25, TimeUnit.SECONDS)
     .writeTimeout(25, TimeUnit.SECONDS)
-    .retryOnConnectionFailure(false)     // retry dikelola RetryPolicy
+    .retryOnConnectionFailure(false)     // retry is handled by RetryPolicy
     .addInterceptor(AuthInterceptor(sessionProvider))
     .addInterceptor(AccountInterceptor(accountProvider))
     .addInterceptor(LocaleInterceptor())
@@ -132,19 +132,19 @@ val okHttp = OkHttpClient.Builder()
     .build()
 ```
 
-**Header wajib:**
+**Required headers:**
 ```
-Authorization: ApiKey {key}          // AuthInterceptor; jangan di-log
-X-Account-Id: {accountId}            // hanya jika akun aktif != akun sendiri (tipe INTEGER)
+Authorization: ApiKey {key}          // AuthInterceptor; never log it
+X-Account-Id: {accountId}            // only when the active account != own account (INTEGER type)
 Accept-Language: id-ID,id;q=0.9,en;q=0.8
 Accept: application/json
 ```
 
-> Catatan: `X-Account-Id` bertipe **integer** di spec. Simpan sebagai `Long`, kirim sebagai string header.
+> Note: `X-Account-Id` is an **integer** in the spec. Store it as `Long`, send it as a header string.
 
 ### 3.2 ApiClient
 
-Satu helper generik, tanpa library Retrofit:
+One generic helper, no Retrofit:
 
 ```kotlin
 class ApiClient(private val http: OkHttpClient, private val json: Json) {
@@ -165,12 +165,12 @@ class ApiClient(private val http: OkHttpClient, private val json: Json) {
 }
 ```
 
-Aturan implementasi:
-- Bangun URL dengan `HttpUrl.Builder` (jangan string concat; ID bisa mengandung karakter khusus).
-- **Jangan** otomatis retry `POST/PUT/DELETE`.
-- Body `JsonObject` → `toRequestBody("application/json".toMediaType())`.
-- Respons 200 tanpa body (PUT settings, DELETE) → `Unit`.
-- Baca `Retry-After` (detik atau HTTP-date) → simpan di `ApiError.Http`.
+Implementation rules:
+- Build the URL with `HttpUrl.Builder` (no string concat; IDs can contain special characters).
+- **Do not** retry `POST/PUT/DELETE` automatically.
+- `JsonObject` body → `toRequestBody("application/json".toMediaType())`.
+- A 200 response without a body (PUT settings, DELETE) → `Unit`.
+- Read `Retry-After` (seconds or HTTP-date) → store it in `ApiError.Http`.
 
 ### 3.3 ApiResult & ApiError
 
@@ -183,7 +183,7 @@ sealed interface ApiResult<out T> {
 sealed interface ApiError {
     data class Http(
         val status: Int,
-        val code: String?,            // error_code dari ErrorResponse
+        val code: String?,            // error_code from ErrorResponse
         val message: String?,
         val fields: List<FieldError>,
         val retryAfterSeconds: Long?
@@ -191,9 +191,9 @@ sealed interface ApiError {
 
     data class Network(val cause: IOException) : ApiError
     data class Parse(val cause: Throwable, val status: Int) : ApiError
-    data object Unauthorized : ApiError            // 401 → sesi berakhir
-    data object Forbidden : ApiError               // 403 tanpa error_code
-    data object RateLimited                        // dipakai saat sengaja ditahan client
+    data object Unauthorized : ApiError            // 401 → session ended
+    data object Forbidden : ApiError               // 403 without error_code
+    data object RateLimited                        // used when the client deliberately holds back
 }
 ```
 
@@ -211,20 +211,20 @@ sealed interface ApiError {
 
 ```kotlin
 class RetryPolicy(maxAttempts: Int = 3) {
-    // retry hanya untuk GET dan hanya pada:
+    // retry only for GET, and only on:
     // - IOException
-    // - 429 (pakai Retry-After, fallback 2s/4s/8s)
+    // - 429 (use Retry-After, fallback 2s/4s/8s)
     // - 502/503/504
     // backoff: delay = min(base * 2^attempt, 15s) + jitter(0..300ms)
 }
 ```
 
 `RequestGate` (single-flight + debounce):
-- `MutationQueue`: `Mutex` per `serverId`, memastikan hanya 1 PUT settings berjalan.
-- `Debouncer`: 350 ms setelah perubahan terakhir field yang sama; perubahan ke field berbeda
-  digabung menjadi **satu** PUT (patch map).
-- Jika 429 saat PUT: jangan rollback otomatis; tampilkan state "menunggu" dan retry manual/otomatis
-  setelah `Retry-After`.
+- `MutationQueue`: a `Mutex` per `serverId`, ensuring only 1 settings PUT runs at a time.
+- `Debouncer`: 350 ms after the last change of the same field; changes to different fields are
+  combined into **one** PUT (patch map).
+- On a 429 during PUT: do not roll back automatically; show a "waiting" state and retry manually or
+  automatically after `Retry-After`.
 
 ### 3.5 Paging
 
@@ -237,15 +237,15 @@ suspend fun <T> collectAllPages(
 ): ApiResult<List<T>>
 ```
 
-- `navigation.next.page_cursor` = cursor halaman berikutnya.
-- `limit` default 10, maksimum 1000 → pakai **100** untuk list server (hemat request).
-- Filter yang sama **wajib** dikirim ulang di setiap halaman (khusus stats/log; untuk M1 cukup server list).
+- `navigation.next.page_cursor` = the next page cursor.
+- `limit` defaults to 10, maximum 1000 → use **100** for the server list (fewer requests).
+- The same filters **must** be sent again on every page (stats/log only; for M1 the server list is enough).
 
 ---
 
-## 4. DTO (kontrak JSON)
+## 4. DTOs (JSON contract)
 
-Semua `@Serializable`, semua field punya default agar respons parsial tidak crash.
+All `@Serializable`, every field has a default so a partial response cannot crash.
 
 ```kotlin
 @Serializable data class UserInfoDto(val email: String? = null)
@@ -348,7 +348,7 @@ Semua `@Serializable`, semua field punya default agar respons parsial tidak cras
 @Serializable data class ScheduleDayDto(
     @SerialName("day_of_week") val dayOfWeek: String? = null,
     val periods: List<SchedulePeriodDto> = emptyList(),
-    // deprecated: hanya dibaca sebagai fallback
+    // deprecated: read only as a fallback
     val enabled: Boolean? = null,
     @SerialName("from_time") val fromTime: ScheduleTimeDto? = null,
     @SerialName("to_time") val toTime: ScheduleTimeDto? = null
@@ -382,17 +382,17 @@ Semua `@Serializable`, semua field punya default agar respons parsial tidak cras
 
 ### 4.2 Mapper rules
 
-1. `String?` → enum domain dengan `fromApiOrNull()`; nilai tak dikenal → `null` (UI menampilkan raw/unknown).
-2. `null` nested object → objek default **tetapi** ditandai `isIncomplete=true` agar UI tidak mengirim
-   update nested yang belum pernah dimuat.
-3. Angka → `Long` untuk semua counter (`limit`, `used`, `rules_count` boleh `Int`).
-4. **Jangan** ekspos DTO ke Composable.
+1. `String?` → domain enum with `fromApiOrNull()`; an unknown value → `null` (the UI shows raw/unknown).
+2. A `null` nested object → default object **but** marked `isIncomplete=true` so the UI does not send
+   an update for nested data that was never loaded.
+3. Numbers → `Long` for every counter (`limit`, `used`, `rules_count` may be `Int`).
+4. **Do not** expose DTOs to a Composable.
 
 ---
 
-## 5. Partial Update (Patch Builder)
+## 5. Partial update (patch builder)
 
-`PUT /dns_servers/{id}/settings` menerima semua field opsional. Kita kirim **hanya yang berubah**.
+`PUT /dns_servers/{id}/settings` accepts every field as optional. We send **only what changed**.
 
 ```kotlin
 class DnsSettingsPatch {
@@ -409,7 +409,7 @@ class DnsSettingsPatch {
     fun blockPrivateRelay(v: Boolean) = boolean("block_private_relay", v)
     fun autoConnectDevices(v: Boolean) = boolean("auto_connect_devices_enabled", v)
 
-    // nested: hanya subfield yang berubah, digabung per object
+    // nested: only the changed subfield, merged per object
     fun nestedBoolean(apiField: String, key: String, v: Boolean) =
         apply { mergeNested(apiField, key, JsonPrimitive(v)) }
     fun nestedString(apiField: String, key: String, v: String) =
@@ -425,18 +425,18 @@ class DnsSettingsPatch {
 }
 ```
 
-**Aturan keras:**
-- Jangan pernah kirim `null` untuk nested object (bisa diartikan "reset").
-- Update nested bersifat **merge**: cukup kirim subfield yang berubah. Ini juga menghindari hilangnya
-  field yang tidak dikembalikan response (mis. `blocked_filtering_categories`) dan jadwal hari yang
-  dinonaktifkan (`periods: []`).
-- `filter_lists_settings.filter_list` adalah array → **wajib** kirim seluruh array (merge manual di client).
-  Gagal merge = filter user hilang → ini bug paling berbahaya. Tambahkan unit test khusus.
-- `block_ttl_seconds` validasi **0–3600** (batas atas dikonfirmasi dari schema `DNSServerSettingsUpdate`).
+**Hard rules:**
+- Never send `null` for a nested object (it can mean "reset").
+- Nested updates are a **merge**: sending only the changed subfield is enough. This also avoids losing
+  fields that the response does not return (for example `blocked_filtering_categories`) and days that are
+  disabled (`periods: []`).
+- `filter_lists_settings.filter_list` is an array → **must** send the whole array (merge manually on the client).
+  A failed merge = the user filters are lost → this is the most dangerous bug. Add a dedicated unit test.
+- `block_ttl_seconds` is validated **0–3600** (upper bound confirmed from the `DNSServerSettingsUpdate` schema).
 
 ---
 
-## 6. Secure Storage (API Key)
+## 6. Secure storage (API key)
 
 ```kotlin
 class KeyStoreVault {
@@ -444,35 +444,35 @@ class KeyStoreVault {
     private val transformation = "AES/GCM/NoPadding"
     private val aad = "agdnsc-api-key".toByteArray()
 
-    fun put(apiKey: String)   // generate key di AndroidKeyStore (setUserAuthenticationRequired=false)
-    fun get(): String?        // null jika belum ada / didekripsi gagal
+    fun put(apiKey: String)   // generate the key in AndroidKeyStore (setUserAuthenticationRequired=false)
+    fun get(): String?        // null when missing or decryption fails
     fun clear()
 }
 ```
 
 Detail:
-- Simpan `iv + ciphertext` (Base64) di DataStore/prefs biasa; kunci tetap di Keystore.
+- Store `iv + ciphertext` (Base64) in DataStore/regular prefs; the key stays in the Keystore.
 - `setRandomizedEncryptionRequired(true)`.
-- Jika dekripsi gagal (key invalidated) → hapus ciphertext, arahkan login ulang. **Jangan crash.**
-- Tidak ada key di `SharedPreferences` plaintext, tidak ada di log, tidak ada di backup (`allowBackup=false`).
-- Opsional M1: `FLAG_SECURE` saat layar menampilkan key/password.
+- If decryption fails (key invalidated) → delete the ciphertext, send the user back to login. **Do not crash.**
+- No key in plaintext `SharedPreferences`, no key in logs, no key in backups (`allowBackup=false`).
+- Optional in M1: `FLAG_SECURE` while a screen shows the key/password.
 
 ---
 
-## 7. Preferences & Cache
+## 7. Preferences & cache
 
 ```kotlin
 data class AppPrefs(
-    val accountId: Long?,           // akun aktif (null = akun sendiri)
-    val serverId: String?,          // server aktif
+    val accountId: Long?,           // active account (null = own account)
+    val serverId: String?,          // active server
     val advancedMode: Boolean,
     val theme: ThemeMode,
-    val language: String?,          // null = ikut sistem
+    val language: String?,          // null = follow the system
     val lastSyncAt: Long?
 )
 ```
 
-Cache file: `filesDir/cache/server_<id>.json` berisi `DnsServerSettingsDto` mentah + `fetchedAt`.
+Cache file: `filesDir/cache/server_<id>.json` holding the raw `DnsServerSettingsDto` + `fetchedAt`.
 
 ```kotlin
 class SettingsCache(private val dir: File, private val json: Json) {
@@ -483,15 +483,15 @@ class SettingsCache(private val dir: File, private val json: Json) {
 data class Cached<T>(val value: T, val fetchedAt: Long)
 ```
 
-Aturan:
-- TTL fresh = **60 detik**; 60s–7d = *stale* (tampil + banner "data mungkin usang"); > 7d = buang.
-- Saat membuka Settings: emit cache dulu (jika ada), lalu refresh di background.
-- Setelah PUT sukses: tulis state baru ke cache (bukan respons API, karena respons kosong).
-- Setelah PUT gagal: cache tidak diubah.
+Rules:
+- Fresh TTL = **60 seconds**; 60s–7d = *stale* (show it + banner "data may be outdated"); > 7d = discard.
+- When opening Settings: emit the cache first (if present), then refresh in the background.
+- After a successful PUT: write the new state to the cache (not the API response, because the response is empty).
+- After a failed PUT: the cache is not changed.
 
 ---
 
-## 8. Repository
+## 8. Repositories
 
 ### 8.1 AuthRepository
 
@@ -518,17 +518,17 @@ interface AuthRepository {
 }
 ```
 
-Alur `signIn` (urutan tepat):
-1. Simpan key **sementara** di memori (belum persist).
-2. `GET /oapi/v1/user` → validasi key (401 = key salah).
-3. `GET /oapi/v1/accounts` → pilih akun sendiri (`access_level=OWNER`) atau pertama.
-4. `GET /oapi/v1/account/license` + `GET /oapi/v1/account/limits` (dengan `X-Account-Id`).
-5. `GET /oapi/v2/dns_servers?limit=100` → minimal 1 server; jika kosong izinkan masuk dengan empty state.
-6. Persist key + prefs **hanya setelah** langkah 1–5 sukses. Jika gagal di tengah → hapus key sementara.
-7. Simpan `serverId` = server `default=true` atau item pertama.
+`signIn` flow (exact order):
+1. Store the key **temporarily** in memory (not persisted yet).
+2. `GET /oapi/v1/user` → validate the key (401 = wrong key).
+3. `GET /oapi/v1/accounts` → pick the own account (`access_level=OWNER`) or the first one.
+4. `GET /oapi/v1/account/license` + `GET /oapi/v1/account/limits` (with `X-Account-Id`).
+5. `GET /oapi/v2/dns_servers?limit=100` → at least 1 server; if empty, let the user in with an empty state.
+6. Persist the key + prefs **only after** steps 1–5 succeed. If a step fails → delete the temporary key.
+7. Store `serverId` = the `default=true` server or the first item.
 
-Penanganan 401 di request mana pun: `SessionState.Expired` → shell menampilkan layar login, cache tetap ada
-(read-only dibuang), tidak menghapus konfigurasi.
+Handling a 401 on any request: `SessionState.Expired` → the shell shows the login screen, the cache stays
+(read-only is dropped), and the configuration is not deleted.
 
 ### 8.2 DnsServerRepository
 
@@ -549,21 +549,21 @@ sealed interface SettingsState {
 }
 ```
 
-Catatan:
-- List server: coba **v2** dulu; jika `404/410` → fallback `GET /oapi/v1/dns_servers`
-  (respons v1 = `{ items: [...] }` tanpa `navigation`).
-- `v2` menerima `search`; gunakan untuk fitur cari server jika > 10 server.
-- Setelah `create`/`rename`/`delete` → refresh list **dan** limits (`dns_servers.used`).
+Notes:
+- Server list: try **v2** first; on `404/410` → fall back to `GET /oapi/v1/dns_servers`
+  (the v1 response is `{ items: [...] }` without `navigation`).
+- `v2` accepts `search`; use it for server search when there are more than 10 servers.
+- After `create`/`rename`/`delete` → refresh the list **and** the limits (`dns_servers.used`).
 
 ### 8.3 AccountRepository
 
-`refreshLimits()`, `refreshLicense()`, `getAccessLevel()`. Dipanggil saat Home dibuka (bukan tiap toggle).
+`refreshLimits()`, `refreshLicense()`, `getAccessLevel()`. Called when Home opens (not on every toggle).
 
 ---
 
-## 9. State Management — Optimistic Update
+## 9. State management — optimistic update
 
-### 9.1 Bentuk state
+### 9.1 State shape
 
 ```kotlin
 data class SettingsUiState(
@@ -578,7 +578,7 @@ data class SettingsUiState(
 data class PendingField(val previousValue: Any?, val targetValue: Any?)
 ```
 
-### 9.2 Alur toggle (wajib sama untuk semua field)
+### 9.2 Toggle flow (must be the same for every field)
 
 ```
 onToggle(fieldId, newValue):
@@ -592,24 +592,24 @@ onToggle(fieldId, newValue):
   on success:
      clear pending[fieldId]
      write cache
-     if (patch contains nested object) refresh settings (opsional, 1x)
+     if (patch contains a nested object) refresh settings (optional, once)
   on failure:
-     settings = writeField(settings, fieldId, old)   // rollback exact
+     settings = writeField(settings, fieldId, old)   // exact rollback
      clear pending[fieldId]
      lastError = UiError(fieldId, mappedMessage, canRetry = true)
-     Snackbar dengan aksi Retry (ulangi patch yang sama)
+     Snackbar with a Retry action (repeat the same patch)
 ```
 
-**Detail penting:**
-- Simpan `previousValue` dari **state sebelum perubahan**, bukan dari cache.
-- Rollback mengembalikan subfield yang gagal saja; patch juga hanya mengirim subfield tersebut
+**Important details:**
+- Store `previousValue` from the **state before the change**, not from the cache.
+- The rollback restores only the failed subfield; the patch also sends only that subfield
   (nested update = merge, §18).
-- Jika dua field berubah bersamaan dan satu gagal → rollback hanya field yang gagal.
-- Tampilkan indikator kecil (`CircularProgressIndicator` 12dp) di baris yang pending.
-- VIEWER → semua switch `enabled=false`, banner "Akses lihat saja".
+- If two fields change at the same time and one fails → roll back only the failed field.
+- Show a small indicator (`CircularProgressIndicator` 12dp) on the pending row.
+- VIEWER → every switch `enabled=false`, banner "Read-only access".
 - Plan-gated → disabled + label "Personal".
 
-### 9.3 Katalog settings (UI-driven)
+### 9.3 Settings catalog (UI-driven)
 
 `assets/settings_catalog.json`:
 
@@ -642,16 +642,16 @@ onToggle(fieldId, newValue):
 }
 ```
 
-- Renderer membaca katalog; field di API yang tidak ada di katalog → section **"Terdeteksi otomatis"**
-  (boolean → switch, string → read-only text) sesuai §8 PRD.
-- Jangan render `filter_lists_settings.filter_list`, `user_rules_settings.rules`, dan `access_settings`
-  sebagai toggle generik — mereka punya layar khusus (M2).
-- Untuk M1, group yang tampil: Protection, Privacy, Safebrowsing (tanpa services), Blocking mode,
+- The renderer reads the catalog; an API field that is not in the catalog → section **"Detected automatically"**
+  (boolean → switch, string → read-only text) per PRD §8.
+- Do not render `filter_lists_settings.filter_list`, `user_rules_settings.rules`, and `access_settings`
+  as generic toggles — they get dedicated screens (M2).
+- For M1, the visible groups are: Protection, Privacy, Safebrowsing (without services), Blocking mode,
   advanced scalars.
 
 ---
 
-## 10. Home, Health, Connection Probe
+## 10. Home, health, connection probe
 
 ### 10.1 HomeUiState
 
@@ -688,17 +688,17 @@ sealed interface FixAction {
 }
 ```
 
-| Cek | Bobot | Fix |
+| Check | Weight | Fix |
 | :--- | :--- | :--- |
 | `protection_enabled` | 25 | SetProtection(true) |
-| minimal 1 filter aktif (`filter_lists_settings.enabled && any enabled`) | 20 | (M2: buka filter) |
+| at least 1 active filter (`filter_lists_settings.enabled && any enabled`) | 20 | (M2: open filters) |
 | `safebrowsing.enabled && block_dangerous_domains` | 15 | EnableSafebrowsing(true) |
 | `blocking_mode != NONE` | 10 | SetBlockingMode(NULL_IP) |
-| tidak ada konflik user rules | 10 | OpenUserRules |
+| no conflicting user rules | 10 | OpenUserRules |
 | `devicesCount > 0` | 10 | OpenDevices |
-| kuota request < 80% | 10 | null (info) |
+| request quota < 80% | 10 | null (info) |
 
-Skor = jumlah bobot yang lolos (maks 100). Severity: 0–49 `Critical`, 50–79 `Warning`, 80–100 `Good`.
+Score = sum of the passed weights (max 100). Severity: 0–49 `Critical`, 50–79 `Warning`, 80–100 `Good`.
 
 ### 10.3 ConnectionProbe
 
@@ -711,110 +711,110 @@ class ConnectionProbe(private val probe: DnsResolverProbe) {
 }
 ```
 
-- Domain uji: `doubleclick.net`, `ads.google.com`, `pagead2.googlesyndication.com`.
-- Jalankan paralel dengan `withTimeout(4s)` per domain; total maks 5s.
-- Klasifikasi per domain: `NXDOMAIN`/`0.0.0.0`/`::`/`127.0.0.1` → blocked; IP publik → not blocked;
+- Test domains: `doubleclick.net`, `ads.google.com`, `pagead2.googlesyndication.com`.
+- Run in parallel with `withTimeout(4s)` per domain; 5s total maximum.
+- Per-domain classification: `NXDOMAIN`/`0.0.0.0`/`::`/`127.0.0.1` → blocked; a public IP → not blocked;
   timeout/IO → unknown.
-- >= 2 blocked → `Blocked`; >= 2 not blocked → `NotBlocked`; selain itu `Inconclusive`.
-- Copy wajib: "Hasil bisa berbeda jika memakai VPN, DoH di browser, atau DNS per aplikasi."
-- Implementasi resolver nyata memakai `InetAddress.getAllByName` di `Dispatchers.IO`; di unit test
-  gunakan fake probe (jangan pernah DNS lookup nyata di test).
+- >= 2 blocked → `Blocked`; >= 2 not blocked → `NotBlocked`; otherwise `Inconclusive`.
+- Required copy: "The result can differ if you use a VPN, DoH in the browser, or per-app DNS."
+- The real resolver uses `InetAddress.getAllByName` on `Dispatchers.IO`; in unit tests use a fake probe
+  (never a real DNS lookup in a test).
 
 ---
 
-## 11. Feature M1
+## 11. M1 features
 
 ### 11.1 Onboarding
 
-Komponen: logo, 3 bullet (cloud vs device, API key, privasi), tombol deep link dashboard,
-`OutlinedTextField` API key (password toggle), tombol "Hubungkan", error inline, link "Cara membuat API key".
-State: `Idle → Validating → Success | Error`. Tidak ada tombol back ke layar utama sebelum sukses.
+Components: logo, 3 bullets (cloud vs device, API key, privacy), dashboard deep-link button,
+`OutlinedTextField` for the API key (password toggle), "Connect" button, inline error, "How to create an API key" link.
+State: `Idle → Validating → Success | Error`. No back button to the main screen before success.
 
 ### 11.2 Shell
 
-- `NavigationBar`: Home · Settings (2 tujuan di M1; Log/Devices ditambah M3).
-- `TopAppBar`: **server switcher** (nama + badge Default) → bottom sheet daftar server + tombol
-  "Kelola server" (rename/create/delete).
-- Banner kondisi: read-only, license expired, quota > 90%, stale cache, offline.
+- `NavigationBar`: Home · Settings (2 destinations in M1; Log/Devices are added in M3).
+- `TopAppBar`: **server switcher** (name + Default badge) → bottom sheet with the server list + "Manage servers"
+  button (rename/create/delete).
+- Condition banners: read-only, license expired, quota > 90%, stale cache, offline.
 
 ### 11.3 Home
 
-Kartu: Protection hero (switch + subtitle), Quota (progress + used/limit format ringkas `1.2K/300K`),
-Plan badge, Health score (circle + list temuan, tombol Fix), Connection check (status pill + tombol
-"Cek ulang", tips), Quick actions (buka Settings, copy DoH server dari `dns_addresses` tidak tersedia di
-level server — **hanya** di level device, jadi di M1 ganti dengan "Buka dashboard").
+Cards: Protection hero (switch + subtitle), Quota (progress + compact used/limit `1.2K/300K`),
+Plan badge, Health score (circle + finding list, Fix button), Connection check (status pill + "Check again"
+button, tips), Quick actions (open Settings, copy the server DoH from `dns_addresses`, which is not available at
+server level — **only** at device level, so in M1 replace it with "Open dashboard").
 
-> Catatan: `dns_addresses` ada di **Device**, bukan di DNS Server. Jadi quick action "salin DoH" ditunda ke M3.
+> Note: `dns_addresses` is on **Device**, not on the DNS Server. The "copy DoH" quick action is postponed to M3.
 
 ### 11.4 Settings
 
-- Group cards dari katalog.
+- Group cards from the catalog.
 - `ToggleRow`: title, subtitle, risk badge, switch, pending spinner.
-- Dialog konfirmasi untuk: mematikan `protection_enabled`, mengubah `blocking_mode` ke `NONE`,
-  mengubah `block_ttl_seconds` ke 0.
-- `block_ttl_seconds`: input angka + slider opsional (0–86400), simpan on blur/debounce.
-- Safebrowsing: parent switch `enabled` + 3 child switch (disabled saat parent off).
-- Advanced mode toggle di App Settings memfilter item `advanced=true`.
+- Confirmation dialog for: turning `protection_enabled` off, changing `blocking_mode` to `NONE`,
+  changing `block_ttl_seconds` to 0.
+- `block_ttl_seconds`: number input + optional slider (0–86400), save on blur/debounce.
+- Safebrowsing: parent switch `enabled` + 3 child switches (disabled while the parent is off).
+- The advanced mode toggle in App Settings filters items with `advanced=true`.
 
 ---
 
-## 12. Testing Plan (M0–M1)
+## 12. Testing plan (M0–M1)
 
-### 12.1 Fixtures (di `app/src/test/resources/fixtures/`)
+### 12.1 Fixtures (in `app/src/test/resources/fixtures/`)
 
-| File | Isi |
+| File | Contents |
 | :--- | :--- |
 | `user_ok.json` | `{"email":"a@b.c"}` |
 | `accounts_ok.json` | OWNER + VIEWER |
-| `license_personal.json` / `license_starter_expired.json` | varian status |
-| `limits_ok.json` | angka > `Int.MAX_VALUE` untuk `used` |
+| `license_personal.json` / `license_starter_expired.json` | status variants |
+| `limits_ok.json` | numbers above `Int.MAX_VALUE` for `used` |
 | `dns_servers_v2_page1.json` / `_page2.json` | `navigation.next.page_cursor` |
-| `dns_servers_v1_fallback.json` | respons legacy tanpa `navigation` |
-| `server_settings_full.json` | semua field terisi |
-| `server_settings_future.json` | field tak dikenal + enum baru |
-| `device_v2_page1.json` | untuk M3, disiapkan sekarang |
+| `dns_servers_v1_fallback.json` | legacy response without `navigation` |
+| `server_settings_full.json` | all fields filled |
+| `server_settings_future.json` | unknown fields + new enum |
+| `device_v2_page1.json` | for M3, prepared now |
 | `error_401.json`, `error_403_license.json`, `error_429.json` | `error_code` + `Retry-After` |
 | `error_field_limit.json` | `FIELD_REACHED_LIMIT` + `fields[]` |
-| `settings_update_no_content.json` | respons 200 kosong |
+| `settings_update_no_content.json` | empty 200 response |
 
-### 12.2 Unit test wajib
+### 12.2 Required unit tests
 
-| Test | Ekspektasi |
+| Test | Expectation |
 | :--- | :--- |
-| `SignInTest` | urutan call benar, key tidak persist saat gagal |
-| `SignIn401Test` | `SessionState.Expired`, tanpa crash |
-| `UnknownFieldsTest` | `server_settings_future.json` parse sukses |
-| `UnknownEnumTest` | `blocking_mode: "SOMETHING_NEW"` → null, tidak throw |
-| `PatchBuilderTest` | toggle 1 boolean → body **hanya** 1 key |
-| `NestedPatchTest` | ubah 1 field safebrowsing → nested hanya berisi subfield itu |
-| `FilterListMergeTest` | update 1 filter tidak menghapus filter lain |
-| `RollbackTest` | PUT 500 → nilai kembali persis, error tercatat |
-| `DebounceTest` | 3 toggle cepat → 1 PUT dengan 3 key |
-| `ViewerReadOnlyTest` | semua mutasi diblokir di UI/VM |
-| `PagingTest` | 2 halaman digabung urut, cursor dipakai benar |
-| `V2FallbackTest` | 404 v2 → v1, hasil sama |
-| `HealthAuditTest` | skor 0, 50, 100 sesuai kombinasi |
-| `ConnectionProbeTest` | blocked/not/inconclusive via fake resolver |
-| `LimitsLongTest` | `used = 3_000_000_000` tidak overflow |
-| `CacheStaleTest` | 61s → stale, 8d → dibuang |
-| `RetryAfterTest` | `Retry-After: 7` dihormati |
-| `KeystoreVaultTest` (instrumented) | put/get/clear, dekripsi gagal → null |
+| `SignInTest` | correct call order, the key is not persisted on failure |
+| `SignIn401Test` | `SessionState.Expired`, no crash |
+| `UnknownFieldsTest` | `server_settings_future.json` parses |
+| `UnknownEnumTest` | `blocking_mode: "SOMETHING_NEW"` → null, no throw |
+| `PatchBuilderTest` | one boolean toggle → body has **only** 1 key |
+| `NestedPatchTest` | change 1 safebrowsing field → nested object has only that subfield |
+| `FilterListMergeTest` | updating 1 filter does not delete other filters |
+| `RollbackTest` | a 500 PUT → the value returns exactly, the error is recorded |
+| `DebounceTest` | 3 quick toggles → 1 PUT with 3 keys |
+| `ViewerReadOnlyTest` | every mutation is blocked in the UI/VM |
+| `PagingTest` | 2 pages merged in order, cursor used correctly |
+| `V2FallbackTest` | v2 404 → v1, same result |
+| `HealthAuditTest` | scores 0, 50, 100 for the right combinations |
+| `ConnectionProbeTest` | blocked/not/inconclusive through a fake resolver |
+| `LimitsLongTest` | `used = 3_000_000_000` does not overflow |
+| `CacheStaleTest` | 61s → stale, 8d → discarded |
+| `RetryAfterTest` | `Retry-After: 7` is respected |
+| `KeystoreVaultTest` (instrumented) | put/get/clear, failed decryption → null |
 
-### 12.3 MockWebServer scenario
+### 12.3 MockWebServer scenarios
 
-1. Login sukses penuh → Home tampil.
-2. Login key salah → error inline, tidak navigasi.
-3. PUT settings: assert **request body** (bukan hanya respons).
-4. PUT 429 lalu 200 → state akhir benar, hanya 1 perubahan.
-5. PUT 400 `FIELD_WRONG_VALUE` → error inline pada field.
-6. GET settings 500 + cache ada → tampil stale + banner.
-7. Rotasi server saat PUT pending → patch tetap ke server asal (test race condition).
+1. Full successful login → Home shows.
+2. Wrong key login → inline error, no navigation.
+3. PUT settings: assert the **request body** (not just the response).
+4. PUT 429 then 200 → final state correct, only 1 change.
+5. PUT 400 `FIELD_WRONG_VALUE` → inline error on the field.
+6. GET settings 500 with a cache present → stale UI + banner.
+7. Server rotation while a PUT is pending → the patch still goes to the original server (race condition test).
 
-**Larangan:** tidak ada network nyata di unit test. Instrumented test hanya untuk Keystore UI.
+**Prohibited:** no real network in unit tests. Instrumented tests only for the Keystore UI.
 
 ---
 
-## 13. Build, CI, dan Release
+## 13. Build, CI, and release
 
 `app/build.gradle.kts`:
 ```kotlin
@@ -828,13 +828,13 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("release") // dari env
+            signingConfig = signingConfigs.getByName("release") // from env
         }
     }
 }
 ```
 
-`proguard-rules.pro` minimal:
+Minimal `proguard-rules.pro`:
 ```
 -keepattributes *Annotation*, InnerClasses
 -keepclassmembers class **$$serializer { *; }
@@ -845,119 +845,119 @@ android {
 CI (`.github/workflows/ci.yml`):
 - Job `test`: `./gradlew testDebugUnitTest lint`
 - Job `assemble`: `./gradlew assembleDebug`
-- Job `release` (tag `v*`): sign + `sha256sum` + upload GitHub Release.
-- Cache Gradle; JDK 17; `chmod +x gradlew` tidak perlu di Windows runner — pakai `ubuntu-latest`.
+- Job `release` (tag `v*`): sign + `sha256sum` + upload the GitHub Release.
+- Cache Gradle; JDK 17; no `chmod +x gradlew` needed on a Windows runner — use `ubuntu-latest`.
 
 ---
 
 ## 14. Definition of Done
 
 **M0**
-- [ ] Project build & APK debug terpasang.
-- [ ] `ApiClient` + interceptors + error mapping + retry/gate selesai.
-- [ ] DTO + mapper semua resource M1 + fixture test hijau.
+- [ ] Project builds and the debug APK installs.
+- [ ] `ApiClient` + interceptors + error mapping + retry/gate done.
+- [ ] DTOs + mappers for all M1 resources + fixture tests green.
 - [ ] `KeyStoreVault` + `AppPreferences` + `SettingsCache`.
-- [ ] `AppContainer` + tema + shell kosong.
+- [ ] `AppContainer` + theme + empty shell.
 
 **M1**
-- [ ] Onboarding → login → Home (data nyata).
+- [ ] Onboarding → login → Home (real data).
 - [ ] Server switcher + rename/create/delete + limits refresh.
-- [ ] Semua toggle settings berfungsi, patch minimal, rollback akurat.
+- [ ] Every settings toggle works, minimal patch, accurate rollback.
 - [ ] Health score + fix actions.
-- [ ] Connection check dengan disclaimer.
+- [ ] Connection check with a disclaimer.
 - [ ] Read-only VIEWER + plan gating.
-- [ ] Cache stale + offline banner.
-- [ ] ≥ 25 unit test hijau, lint bersih, APK release < 4 MB.
-- [ ] Tidak ada key/ciphertext di log (`grep` manual + test).
+- [ ] Stale cache + offline banner.
+- [ ] ≥ 25 green unit tests, clean lint, release APK < 4 MB.
+- [ ] No key/ciphertext in logs (manual `grep` + test).
 
 ---
 
-## 15. Risiko Teknis & Verifikasi Awal (lakukan di hari pertama M0)
+## 15. Technical risks & initial verification (do it on day one of M0)
 
-| # | Asumsi | Cara verifikasi | Jika salah |
+| # | Assumption | How to verify | If wrong |
 | :--- | :--- | :--- | :--- |
-| 1 | PUT settings menerima **partial body** | PUT 1 field ke akun tes, cek field lain tidak berubah | Kirim settings lengkap (read-modify-write) |
-| 2 | Nested object = **replace** penuh | PUT safebrowsing tanpa `block_nrd`, cek nilainya | Hanya kirim subfield (sudah jadi aturan) |
-| 3 | `periods` maksimal 5 | PUT 6 periode | Batasi di UI |
-| 4 | `block_ttl_seconds` batas atas | PUT 100000 | Klamp 0–3600 (terkonfirmasi schema) |
-| 5 | `filter_list` array replace | PUT array parsial | Wajib merge penuh (sudah jadi aturan) |
-| 6 | Respons PUT = 200 kosong | Cek di sandbox | Tangani body opsional |
-| 7 | Rate limit per menit | Spike 30 request | Turunkan debounce / tambah antrean |
-| 8 | VIEWER bisa GET settings | Login akun shared | Fallback read-only cache |
-| 9 | v1 fallback masih hidup | GET v1 | Hapus fallback setelah 2027 |
+| 1 | PUT settings accepts a **partial body** | PUT 1 field to a test account, check other fields did not change | Send full settings (read-modify-write) |
+| 2 | Nested object = **full replace** | PUT safebrowsing without `block_nrd`, check its value | Send only subfields (already the rule) |
+| 3 | `periods` maximum 5 | PUT 6 periods | Limit in the UI |
+| 4 | `block_ttl_seconds` upper bound | PUT 100000 | Clamp 0–3600 (confirmed by schema) |
+| 5 | `filter_list` array replace | PUT a partial array | Always merge fully (already the rule) |
+| 6 | PUT response = empty 200 | Check in the sandbox | Handle an optional body |
+| 7 | Per-minute rate limit | Spike 30 requests | Lower the debounce / add a queue |
+| 8 | VIEWER can GET settings | Log in with a shared account | Read-only cache fallback |
+| 9 | v1 fallback is still alive | GET v1 | Remove the fallback after 2027 |
 
-**Status verifikasi (10 Des 2026):** #1, #2, #3, #4, #5, #6, dan #9 sudah dikonfirmasi dengan akun
-STARTER nyata; hasil dan tindakan kode ada di §18. #7 tidak terpicu pada 30 request, #8 masih perlu
-akun shared.
+**Verification status (10 Dec 2026):** #1, #2, #3, #4, #5, #6, and #9 are confirmed with a real
+STARTER account; results and code actions are in §18. #7 was not triggered in 30 requests, #8 still needs
+a shared account.
 
-**Catatan:** verifikasi memakai akun uji nyata (plan Starter). Jangan menguji pada akun produksi yang
-dipakai keluarga/kantor.
+**Note:** verification uses a real test account (Starter plan). Do not test on a production account used
+by a family or an office.
 
 ---
 
-## 16. Urutan Task (estimasi 3 minggu)
+## 16. Task order (estimate 3 weeks)
 
-| Hari | Task |
+| Day | Task |
 | :--- | :--- |
-| 1 | Init project, versi, tema, CI skeleton; verifikasi risiko #1–#6 |
+| 1 | Init the project, versions, theme, CI skeleton; verify risks #1–#6 |
 | 2 | `ApiClient`, interceptors, `ApiResult/ApiError`, retry, gate |
-| 3 | DTO + fixture + mapper + test parsing |
+| 3 | DTOs + fixtures + mappers + parsing tests |
 | 4 | Keystore + prefs + cache |
 | 5–6 | AuthRepository + Onboarding + shell |
 | 7–8 | DnsServerRepository (v2 + fallback) + switcher + rename/create/delete |
-| 9–10 | SettingsRepository + patch builder + semua toggle + rollback |
-| 11 | Katalog + advanced mode + plan/read-only gating |
+| 9–10 | SettingsRepository + patch builder + all toggles + rollback |
+| 11 | Catalog + advanced mode + plan/read-only gating |
 | 12 | Home + limits/license + health audit |
 | 13 | Connection probe + quick actions |
-| 14 | Test lengkap + lint + release build + dokumentasi singkat |
-| 15 | Buffer / bugfix / uji di device nyata |
+| 14 | Complete tests + lint + release build + short documentation |
+| 15 | Buffer / bugfix / test on a real device |
 
 ---
 
-## 17. Yang Sengaja Ditunda (jangan dikerjakan di M1)
+## 17. Deliberately postponed (do not do in M1)
 
 - Room, query log, stats, chart.
 - Filter list browser & custom lists.
-- User rules editor (M2) — di M1 `user_rules_settings` hanya ditampilkan read-only.
-- Parental services & schedule editor (M2) — tampil sebagai read-only ringkas.
+- User rules editor (M2) — in M1 `user_rules_settings` is shown read-only.
+- Parental services & schedule editor (M2) — shown as a compact read-only summary.
 - Devices CRUD, DoH auth, mobileconfig (M3).
 - Preset, backup/restore (M4).
-- OAuth, widget, biometric (pasca-M1).
+- OAuth, widget, biometrics (after M1).
 
 ---
 
-## 18. Hasil Verifikasi API (10 Desember 2026)
+## 18. API verification results (10 December 2026)
 
-Diverifikasi dengan API key nyata, plan **STARTER**, satu DNS server, satu akun (`OWNER`).
-Alat: `tools/verify-api.ps1` + request HTTP langsung; setiap mutasi uji dikembalikan ke nilai awal.
+Verified with a real API key, **STARTER** plan, one DNS server, one account (`OWNER`).
+Tool: `tools/verify-api.ps1` + direct HTTP requests; every test mutation was restored to its original value.
 
-| # | Asumsi | Hasil | Tindakan di kode |
+| # | Assumption | Result | Code action |
 | :--- | :--- | :--- | :--- |
-| 1 | PUT settings menerima partial body | **LULUS** — field lain tidak berubah | Patch minimal dipertahankan |
-| 2 | Nested object = replace penuh | **REVISI** — nested object ternyata **merge/partial** | Patch nested kini hanya mengirim subfield yang berubah |
-| 3 | `periods` maksimal 5 per hari | **LULUS** — 6 periode ditolak `FIELD_REACHED_LIMIT` ("Reached maximum number of periods per day: 5"); 5 periode diterima | Editor M2 membatasi 5 periode/hari |
-| 4 | Batas `block_ttl_seconds` | **3600** (dari schema `DNSServerSettingsUpdate`) | UI/VM diklamp `0..3600` |
-| 5 | `filter_list` array replace | **LULUS** — menambah filter kedua lalu mengirim ulang array tanpa filter itu menghapusnya; restore berhasil | M1 hanya mengubah `enabled`; M2 wajib merge array penuh |
-| 6 | Respons PUT = 200 body kosong | **LULUS** — body length 0 | Ditangani sebagai sukses |
-| 7 | Rate limit per menit | **Tidak terpicu** pada 30 request berurutan; tidak ada header rate-limit | Debounce 350 ms + retry 429 dipertahankan |
-| 8 | VIEWER bisa GET settings | Belum diuji (tidak ada akun shared) | Fallback cache + read-only tetap ada |
-| 9 | v1 fallback masih hidup | **LULUS** — `GET /v1/dns_servers` HTTP 200 | Fallback v2 → v1 dipertahankan |
+| 1 | PUT settings accepts a partial body | **PASS** — other fields unchanged | Minimal patch kept |
+| 2 | Nested object = full replace | **REVISED** — nested objects are actually **merged/partial** | The nested patch now sends only changed subfields |
+| 3 | `periods` maximum 5 per day | **PASS** — 6 periods rejected with `FIELD_REACHED_LIMIT` ("Reached maximum number of periods per day: 5"); 5 periods accepted | The M2 editor limits 5 periods per day |
+| 4 | `block_ttl_seconds` bound | **3600** (from the `DNSServerSettingsUpdate` schema) | UI/VM clamped to `0..3600` |
+| 5 | `filter_list` array replace | **PASS** — adding a second filter then resending the array without it deleted it; restore worked | M1 only changes `enabled`; M2 must merge the full array |
+| 6 | PUT response = empty 200 body | **PASS** — body length 0 | Handled as success |
+| 7 | Per-minute rate limit | **Not triggered** in 30 sequential requests; no rate-limit header | 350 ms debounce + 429 retry kept |
+| 8 | VIEWER can GET settings | Not tested (no shared account) | Cache fallback + read-only kept |
+| 9 | v1 fallback is alive | **PASS** — `GET /v1/dns_servers` HTTP 200 | v2 → v1 fallback kept |
 
-Temuan tambahan:
+Additional findings:
 
-- `GET /v1/user` dengan API key mengembalikan `{"email": null}` (bukan email pemilik). Email tidak
-  boleh dijadikan identitas utama; gunakan `owner_email` dari `/v1/accounts`.
-- `GET /v1/accounts` benar-benar array JSON telanjang.
-- `access_settings` **bisa di-PUT pada plan STARTER** (HTTP 200). Gating "wajib paket berbayar"
-  dihapus; error `INSUFFICIENT_LICENSE_TYPE` tetap dipetakan bila API menolak.
-- `parental_control_settings` pada schema update memuat `blocked_filtering_categories`, tetapi schema
-  response tidak mengembalikannya. Karena nested update bersifat merge, M1 tidak mengirim object
-  parental penuh sehingga field tersebut tidak tersentuh.
-- `periods` adalah **array replace per hari**: mengirim `[]` menghapus jadwal hari itu dan harinya
-  hilang dari `daily_schedule` response. Mengirim `periods` baru mengganti seluruh periode hari itu.
-- Response jadwal masih menyertakan field legacy `from_time`, `to_time`, dan `enabled`; DTO
-  mengabaikannya (`ignoreUnknownKeys`) dan hanya memakai `day_of_week` + `periods`.
-- `PUT filter_lists_settings.filter_list` **mengganti seluruh array**. Aplikasi wajib mengirim ulang
-  semua filter yang dipertahankan, bukan hanya yang berubah.
-- Hari jadwal parental yang dinonaktifkan mengembalikan `periods: []`; mengirim ulang array kosong
-  akan menghapus jadwal tersimpan. Patch minimal menghindari risiko ini.
+- `GET /v1/user` with an API key returns `{"email": null}` (not the owner email). Email must not be
+  the primary identity; use `owner_email` from `/v1/accounts`.
+- `GET /v1/accounts` is a bare JSON array.
+- `access_settings` **can be PUT on the STARTER plan** (HTTP 200). The "requires a paid plan" gating
+  is removed; the `INSUFFICIENT_LICENSE_TYPE` error is still mapped if the API refuses.
+- The `parental_control_settings` update schema contains `blocked_filtering_categories`, but the response
+  schema does not return it. Because nested updates are a merge, M1 never sends the full parental object,
+  so that field is not touched.
+- `periods` is an **array replace per day**: sending `[]` deletes that day schedule and the day
+  disappears from the `daily_schedule` response. Sending new `periods` replaces all periods for that day.
+- The schedule response still includes the legacy fields `from_time`, `to_time`, and `enabled`; the DTO
+  ignores them (`ignoreUnknownKeys`) and uses only `day_of_week` + `periods`.
+- `PUT filter_lists_settings.filter_list` **replaces the whole array**. The app must resend every filter
+  it wants to keep, not only the changed one.
+- A disabled parental schedule day returns `periods: []`; resending an empty array would delete the saved
+  schedule. The minimal patch avoids this risk.

@@ -144,5 +144,5 @@ pwsh tools/verify-api.ps1 -ApiKey "<API_KEY>" -AccountId <ACCOUNT_ID> -ServerId 
 
 ## Documents
 
-- `PRD.md` — product requirements and API mapping (currently in Indonesian).
-- `TECHSPEC-M0-M1.md` — technical design, DTOs, test plan, definition of done (currently in Indonesian).
+- `PRD.md` — product requirements and API mapping.
+- `TECHSPEC-M0-M1.md` — technical design, DTOs, test plan, definition of done.

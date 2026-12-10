@@ -23,6 +23,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,6 +39,7 @@ import dev.ridho.agdnsc.domain.model.FixAction
 import dev.ridho.agdnsc.domain.model.Severity
 import dev.ridho.agdnsc.ui.components.Banner
 import dev.ridho.agdnsc.ui.components.Badge
+import dev.ridho.agdnsc.ui.components.ConfirmDialog
 import dev.ridho.agdnsc.ui.components.KeyValueRow
 import dev.ridho.agdnsc.ui.components.SectionCard
 import dev.ridho.agdnsc.ui.components.shortCount
@@ -45,12 +49,40 @@ import dev.ridho.agdnsc.ui.components.withSeparators
 fun HomeScreen(
     viewModel: HomeViewModel,
     onOpenSettings: () -> Unit,
+    onNotify: (String, (() -> Unit)?) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var confirmProtectionOff by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.checkConnection()
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { event ->
+            when (event) {
+                HomeEvent.ProtectionTurnedOff -> onNotify(
+                    "Protection is off. Devices on this server are not filtered.",
+                    { viewModel.setProtection(true) }
+                )
+            }
+        }
+    }
+
+    if (confirmProtectionOff) {
+        ConfirmDialog(
+            title = "Turn protection off?",
+            text = "All devices on this server stop filtering ads, trackers, and dangerous sites " +
+                "until you turn protection back on.",
+            confirmLabel = "Turn off",
+            danger = true,
+            onConfirm = {
+                confirmProtectionOff = false
+                viewModel.setProtection(false)
+            },
+            onDismiss = { confirmProtectionOff = false }
+        )
     }
 
     LazyColumn(
@@ -58,6 +90,20 @@ fun HomeScreen(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        val error = state.error
+        if (error != null) {
+            item {
+                Column {
+                    Banner(error, isError = true)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = viewModel::clearError) { Text("Dismiss") }
+                    }
+                }
+            }
+        }
         if (state.offline) {
             item { Banner("Offline mode: showing the last saved data.") }
         }
@@ -73,7 +119,17 @@ fun HomeScreen(
             item { Banner("This account is read-only.") }
         }
         if (state.stale) {
-            item { Banner("Data may be out of date. Pull to refresh.") }
+            item {
+                Column {
+                    Banner("Data may be out of date.")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = viewModel::refresh) { Text("Refresh") }
+                    }
+                }
+            }
         }
 
         item {
@@ -82,7 +138,13 @@ fun HomeScreen(
                 loading = state.loading && state.settings == null,
                 readOnly = state.readOnly,
                 serverName = state.server?.name.orEmpty(),
-                onToggle = viewModel::setProtection
+                onToggle = { enabled ->
+                    if (enabled) {
+                        viewModel.setProtection(true)
+                    } else {
+                        confirmProtectionOff = true
+                    }
+                }
             )
         }
 

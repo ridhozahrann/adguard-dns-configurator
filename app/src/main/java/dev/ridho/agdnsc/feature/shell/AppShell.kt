@@ -17,8 +17,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -77,8 +79,16 @@ fun AppShell(
     val data = session.data
     val readOnly = data?.accessLevel?.canEdit == false
 
-    val notify: (String) -> Unit = { message ->
-        scope.launch { snackbarHostState.showSnackbar(message) }
+    val notifyAction: (String, (() -> Unit)?) -> Unit = { message, undo ->
+        scope.launch {
+            val result = snackbarHostState.showSnackbar(
+                message = message,
+                actionLabel = if (undo != null) "Undo" else null,
+                withDismissAction = undo == null,
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) undo?.invoke()
+        }
     }
 
     LaunchedEffect(action.message, action.error) {
@@ -201,12 +211,13 @@ fun AppShell(
                 HomeScreen(
                     viewModel = homeViewModel,
                     onOpenSettings = { tab = 1 },
+                    onNotify = notifyAction,
                     modifier = Modifier.weight(1f)
                 )
             } else {
                 SettingsScreen(
                     viewModel = settingsViewModel,
-                    onMessage = notify,
+                    onMessage = { message -> notifyAction(message, null) },
                     modifier = Modifier.weight(1f)
                 )
             }

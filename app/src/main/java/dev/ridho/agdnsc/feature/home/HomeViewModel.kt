@@ -16,13 +16,20 @@ import dev.ridho.agdnsc.domain.model.LicenseInfo
 import dev.ridho.agdnsc.domain.model.ServerSettings
 import dev.ridho.agdnsc.domain.model.SessionState
 import dev.ridho.agdnsc.domain.model.SessionStatus
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+sealed interface HomeEvent {
+    data object ProtectionTurnedOff : HomeEvent
+}
 
 data class HomeUiState(
     val loading: Boolean = true,
@@ -48,6 +55,9 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeUiState())
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
+
+    private val _events = MutableSharedFlow<HomeEvent>(extraBufferCapacity = 4)
+    val events: SharedFlow<HomeEvent> = _events.asSharedFlow()
 
     init {
         viewModelScope.launch {
@@ -150,7 +160,10 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             val patch = DnsSettingsPatch().protectionEnabled(enabled).build()
             when (val result = serverRepo.patchSettings(serverId, patch)) {
-                is ApiResult.Success -> refreshQuietly(serverId)
+                is ApiResult.Success -> {
+                    if (!enabled) _events.tryEmit(HomeEvent.ProtectionTurnedOff)
+                    refreshQuietly(serverId)
+                }
                 is ApiResult.Failure -> {
                     _state.update {
                         it.copy(

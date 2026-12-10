@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridho.agdnsc.domain.model.BlockingMode
 import dev.ridho.agdnsc.domain.model.ServerSettings
 import dev.ridho.agdnsc.ui.components.Banner
+import dev.ridho.agdnsc.ui.components.ConfirmDialog
 import dev.ridho.agdnsc.ui.components.Divider
 import dev.ridho.agdnsc.ui.components.KeyValueRow
 import dev.ridho.agdnsc.ui.components.SectionCard
@@ -47,12 +48,27 @@ fun SettingsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val settings = state.settings
     var showTtlDialog by remember { mutableStateOf(false) }
+    var confirmModeOff by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.error) {
         state.error?.let {
             onMessage(it)
             viewModel.clearError()
         }
+    }
+
+    if (confirmModeOff) {
+        ConfirmDialog(
+            title = "Turn blocking off?",
+            text = "Blocked domains load normally again, including ads, trackers, and dangerous sites.",
+            confirmLabel = "Turn off",
+            danger = true,
+            onConfirm = {
+                confirmModeOff = false
+                viewModel.setBlockingMode(BlockingMode.NONE)
+            },
+            onDismiss = { confirmModeOff = false }
+        )
     }
 
     if (showTtlDialog && settings != null) {
@@ -128,7 +144,10 @@ fun SettingsScreen(
                 readOnly = state.readOnly,
                 pending = state.pending,
                 onToggle = viewModel::setBoolean,
-                onModeChange = viewModel::setBlockingMode
+                onModeChange = { mode ->
+                    if (mode == BlockingMode.NONE) confirmModeOff = true
+                    else viewModel.setBlockingMode(mode)
+                }
             )
         }
 

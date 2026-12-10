@@ -1,12 +1,16 @@
 package dev.ridho.agdnsc.feature.shell
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -19,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.ridho.agdnsc.domain.model.DnsServer
 
@@ -52,30 +57,45 @@ fun ServerManagerDialog(
                 if (servers.isEmpty()) {
                     Text("This account has no server yet.")
                 }
-                servers.forEach { server ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TextButton(onClick = { onSelect(server.id) }, enabled = !busy) {
-                            Text(
-                                buildString {
-                                    append(server.name)
-                                    if (server.isDefault) append(" · default")
-                                    if (server.id == activeServerId) append(" · active")
-                                },
-                                style = MaterialTheme.typography.bodyMedium
-                            )
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 340.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    servers.forEach { server ->
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            TextButton(
+                                onClick = { onSelect(server.id) },
+                                enabled = !busy,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    buildString {
+                                        if (server.id == activeServerId) append("✓ ")
+                                        append(server.name)
+                                        if (server.isDefault) append(" · default")
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    textAlign = TextAlign.Start,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 12.dp),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                TextButton(
+                                    onClick = { renaming = server },
+                                    enabled = !readOnly && !busy
+                                ) { Text("Rename") }
+                                TextButton(
+                                    onClick = { deleting = server },
+                                    enabled = !readOnly && !busy
+                                ) { Text("Delete") }
+                            }
                         }
-                        Spacer(Modifier.weight(1f))
-                        TextButton(
-                            onClick = { renaming = server },
-                            enabled = !readOnly && !busy
-                        ) { Text("Rename") }
-                        TextButton(
-                            onClick = { deleting = server },
-                            enabled = !readOnly && !busy
-                        ) { Text("Delete") }
                     }
                 }
                 if (readOnly) {

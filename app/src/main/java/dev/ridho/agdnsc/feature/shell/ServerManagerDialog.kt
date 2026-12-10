@@ -37,7 +37,8 @@ fun ServerManagerDialog(
     onSelect: (String) -> Unit,
     onRename: (String, String) -> Unit,
     onCreate: (String) -> Unit,
-    onDelete: (String) -> Unit
+    onDelete: (String) -> Unit,
+    onDuplicate: (String) -> Unit
 ) {
     var renaming by remember { mutableStateOf<DnsServer?>(null) }
     var deleting by remember { mutableStateOf<DnsServer?>(null) }
@@ -95,6 +96,10 @@ fun ServerManagerDialog(
                                     onClick = { deleting = server },
                                     enabled = !readOnly && !busy
                                 ) { Text(stringResource(R.string.delete)) }
+                                TextButton(
+                                    onClick = { onDuplicate(server.id) },
+                                    enabled = !readOnly && !busy
+                                ) { Text(stringResource(R.string.duplicate)) }
                             }
                         }
                     }

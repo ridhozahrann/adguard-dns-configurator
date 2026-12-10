@@ -100,11 +100,37 @@ class UserRulesViewModel(private val container: AppContainer) : ViewModel() {
 
     fun save() {
         val current = _state.value
-        val serverId = current.serverId ?: return
         if (current.readOnly || current.pending || !current.canSave) return
+        applyRules(current.rules)
+    }
 
-        val rules = current.rules
-        _state.update { it.copy(pending = true, error = null, message = null) }
+    /** Mode chip: ganti aturan satu domain tanpa menyentuh aturan lain. */
+    fun setRuleForDomain(domain: String, allow: Boolean) {
+        val current = _state.value
+        if (current.readOnly || current.pending) return
+        val next = RuleCodec.withRule(current.rules, domain, allow)
+        if (next == current.rules) return
+        applyRules(next)
+    }
+
+    fun removeDomain(domain: String) {
+        val current = _state.value
+        if (current.readOnly || current.pending) return
+        applyRules(RuleCodec.withoutDomain(current.rules, domain))
+    }
+
+    private fun applyRules(rules: List<String>) {
+        val current = _state.value
+        val serverId = current.serverId ?: return
+        // Tampilkan dulu, kirim sesudahnya; jika gagal, kembalikan draft lama.
+        _state.update {
+            it.copy(
+                draft = rules.joinToString("\n"),
+                pending = true,
+                error = null,
+                message = null
+            )
+        }
 
         viewModelScope.launch {
             val patch = DnsSettingsPatch()
@@ -117,6 +143,7 @@ class UserRulesViewModel(private val container: AppContainer) : ViewModel() {
                 }
                 is ApiResult.Failure -> _state.update {
                     it.copy(
+                        draft = current.savedRules.joinToString("\n"),
                         pending = false,
                         error = ErrorMapper.userMessage(container.appContext, result.error)
                     )

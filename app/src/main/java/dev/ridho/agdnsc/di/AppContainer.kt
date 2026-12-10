@@ -38,6 +38,9 @@ class AppContainer(context: Context) {
 
     val themeMode = MutableStateFlow(ThemeMode.from(prefs.themeMode))
     val advancedMode = MutableStateFlow(prefs.advancedMode)
+    val biometricLock = MutableStateFlow(prefs.biometricLock)
+
+    val updateChecker = dev.ridho.agdnsc.core.update.UpdateChecker(json = json)
 
     private val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
@@ -80,5 +83,18 @@ class AppContainer(context: Context) {
     fun setAdvancedMode(enabled: Boolean) {
         prefs.advancedMode = enabled
         advancedMode.value = enabled
+    }
+
+    fun setBiometricLock(enabled: Boolean) {
+        prefs.biometricLock = enabled
+        biometricLock.value = enabled
+    }
+
+    /** Hapus cache pengaturan dan salinan sesi offline. Tidak menghapus API key. */
+    fun clearCache() {
+        settingsCache.clear()
+        prefs.cachedSessionJson = null
+        prefs.cachedServersJson = null
+        prefs.lastSyncAt = 0
     }
 }

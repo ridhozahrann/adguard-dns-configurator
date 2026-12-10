@@ -187,6 +187,78 @@ fun StatsScreen(
                 }
             }
         }
+
+        rankSection(
+            titleRes = R.string.stats_top_devices,
+            subtitleRes = R.string.stats_top_devices_sub,
+            items = state.devices
+        )
+        rankSection(
+            titleRes = R.string.stats_top_companies,
+            subtitleRes = R.string.stats_top_companies_sub,
+            items = state.companies
+        )
+        rankSection(
+            titleRes = R.string.stats_top_categories,
+            subtitleRes = R.string.stats_top_categories_sub,
+            items = state.categories
+        )
+        rankSection(
+            titleRes = R.string.stats_top_countries,
+            subtitleRes = R.string.stats_top_countries_sub,
+            items = state.countries
+        )
+        rankSection(
+            titleRes = R.string.stats_top_filters,
+            subtitleRes = R.string.stats_top_filters_sub,
+            items = state.filters
+        )
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.rankSection(
+    titleRes: Int,
+    subtitleRes: Int,
+    items: List<dev.ridho.agdnsc.domain.model.RankItem>
+) {
+    if (items.isEmpty()) return
+    item {
+        SectionCard(title = stringResource(titleRes), subtitle = stringResource(subtitleRes)) {
+            val max = items.maxOfOrNull { it.queries } ?: 1
+            items.forEach { row ->
+                Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            row.label,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            row.queries.withSeparators(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(Modifier.height(3.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(
+                                    if (max <= 0) 0f
+                                    else (row.queries.toFloat() / max.toFloat()).coerceIn(0f, 1f)
+                                )
+                                .fillMaxHeight()
+                                .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

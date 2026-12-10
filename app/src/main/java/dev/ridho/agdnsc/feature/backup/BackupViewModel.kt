@@ -21,6 +21,8 @@ data class BackupUiState(
     val working: Boolean = false,
     val pendingRestore: BackupFile? = null,
     val pendingText: String? = null,
+    val pendingPlan: BackupPlan? = null,
+    val snapshots: Map<String, kotlinx.serialization.json.JsonObject> = emptyMap(),
     val message: String? = null,
     val error: String? = null
 )
@@ -38,7 +40,9 @@ class BackupViewModel(private val container: AppContainer) : ViewModel() {
 
     fun clearMessage() = _state.update { it.copy(message = null) }
 
-    fun dismissRestore() = _state.update { it.copy(pendingRestore = null, pendingText = null) }
+    fun dismissRestore() = _state.update {
+        it.copy(pendingRestore = null, pendingText = null, pendingPlan = null, snapshots = emptyMap())
+    }
 
     fun writeExport(uri: Uri) {
         val session = sessionRepo.state.value
@@ -130,8 +134,39 @@ class BackupViewModel(private val container: AppContainer) : ViewModel() {
                 return@launch
             }
 
+            // Bandingkan dengan pengaturan sekarang sebelum menampilkan dialog.
+            val servers = sessionRepo.servers.value
+            val snapshots = mutableMapOf<String, kotlinx.serialization.json.JsonObject>()
+            var matchedServers = 0
+            var serverChanges = 0
+
+            parsed.servers.forEach { entry ->
+                val target = servers.firstOrNull { it.name.equals(entry.name, ignoreCase = true) }
+                    ?: return@forEach
+                matchedServers++
+                val current = serverRepo.fetchSettings(target.id) as? ApiResult.Success ?: return@forEach
+                val before = SettingsCodec.encode(current.data)
+                snapshots[target.id] = before
+                serverChanges += BackupDiff.count(before, entry.settings)
+            }
+
+            val known = servers.associateBy { it.name.lowercase() }
+            var deviceTargets = 0
+            parsed.devices.forEach { entry ->
+                val server = known[entry.serverName?.lowercase() ?: ""] ?: return@forEach
+                val devices = (analytics.devices(server.id) as? ApiResult.Success)?.data
+                    ?: return@forEach
+                if (devices.any { it.name.equals(entry.name, ignoreCase = true) }) deviceTargets++
+            }
+
             _state.update {
-                it.copy(working = false, pendingRestore = parsed, pendingText = text)
+                it.copy(
+                    working = false,
+                    pendingRestore = parsed,
+                    pendingText = text,
+                    pendingPlan = BackupPlan(serverChanges, matchedServers, deviceTargets),
+                    snapshots = snapshots
+                )
             }
         }
     }
@@ -155,13 +190,20 @@ class BackupViewModel(private val container: AppContainer) : ViewModel() {
 
             var serverOk = 0
             var deviceOk = 0
+            var attempted = 0
+            var failed = 0
+            val applied = mutableListOf<String>()
 
             pending.servers.forEach { entry ->
                 val target = servers.firstOrNull { it.name.equals(entry.name, ignoreCase = true) }
                     ?: return@forEach
+                attempted++
                 when (serverRepo.patchSettings(target.id, entry.settings)) {
-                    is ApiResult.Success -> serverOk++
-                    is ApiResult.Failure -> Unit
+                    is ApiResult.Success -> {
+                        serverOk++
+                        applied += target.id
+                    }
+                    is ApiResult.Failure -> failed++
                 }
             }
 
@@ -172,8 +214,22 @@ class BackupViewModel(private val container: AppContainer) : ViewModel() {
                     val match = (analytics.devices(server.id) as? ApiResult.Success)?.data
                         ?.firstOrNull { it.name.equals(entry.name, ignoreCase = true) }
                         ?: return@forEach
+                    attempted++
                     if (analytics.setDeviceProtection(match.id, entry.protectionEnabled) is ApiResult.Success) {
                         deviceOk++
+                    } else {
+                        failed++
+                    }
+                }
+            }
+
+            // Rollback otomatis jika lebih dari separuh langkah gagal.
+            val rolledBack = attempted > 0 && failed * 2 > attempted
+            if (rolledBack) {
+                val snapshots = _state.value.snapshots
+                applied.forEach { serverId ->
+                    snapshots[serverId]?.let { snapshot ->
+                        serverRepo.patchSettings(serverId, snapshot)
                     }
                 }
             }
@@ -181,7 +237,9 @@ class BackupViewModel(private val container: AppContainer) : ViewModel() {
             _state.update {
                 it.copy(
                     working = false,
-                    message = "restored:$serverOk:${pending.servers.size}:$deviceOk:${pending.devices.size}"
+                    snapshots = emptyMap(),
+                    message = if (rolledBack) ROLLED_BACK
+                    else "restored:$serverOk:${pending.servers.size}:$deviceOk:${pending.devices.size}"
                 )
             }
         }
@@ -191,5 +249,6 @@ class BackupViewModel(private val container: AppContainer) : ViewModel() {
         const val EXPORT_OK = "export_ok"
         const val EXPORT_FAILED = "export_failed"
         const val ERROR_PARSE = "error_parse"
+        const val ROLLED_BACK = "rolled_back"
     }
 }

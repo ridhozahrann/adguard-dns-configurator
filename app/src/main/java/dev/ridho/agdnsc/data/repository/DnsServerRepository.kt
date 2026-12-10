@@ -13,6 +13,7 @@ import dev.ridho.agdnsc.data.dto.DnsServerSettingsDto
 import dev.ridho.agdnsc.data.dto.FilterListsResponseDto
 import dev.ridho.agdnsc.data.dto.WebServiceDto
 import dev.ridho.agdnsc.data.dto.PagedDto
+import dev.ridho.agdnsc.data.mapper.DnsSettingsPatch
 import dev.ridho.agdnsc.data.mapper.Mappers
 import dev.ridho.agdnsc.domain.model.DnsServer
 import dev.ridho.agdnsc.domain.model.FilterList
@@ -20,6 +21,7 @@ import dev.ridho.agdnsc.domain.model.WebService
 import dev.ridho.agdnsc.domain.model.ServerSettings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
@@ -102,10 +104,66 @@ class DnsServerRepository(
         }
     }
 
+    /** Salin pengaturan lengkap dari satu server ke server lain. */
+    suspend fun copySettings(fromId: String, toId: String): ApiResult<Unit> {
+        val source = api.getJson<DnsServerSettingsDto>(Endpoints.settings(fromId))
+        return when (source) {
+            is ApiResult.Success -> when (val result = api.put(
+                Endpoints.settings(toId),
+                json.encodeToJsonElement(DnsServerSettingsDto.serializer(), source.data)
+            )) {
+                is ApiResult.Success -> ApiResult.Success(Unit)
+                is ApiResult.Failure -> ApiResult.Failure(result.error)
+            }
+            is ApiResult.Failure -> source
+        }
+    }
+
     suspend fun delete(serverId: String): ApiResult<Unit> {
         return when (val result = api.delete(Endpoints.server(serverId))) {
             is ApiResult.Success -> ApiResult.Success(Unit)
             is ApiResult.Failure -> ApiResult.Failure(result.error)
         }
     }
+
+    // ---- User rules ---------------------------------------------------------
+
+    /** Baca aturan terbaru dari server, ubah, lalu kirim ulang seluruh array. */
+    suspend fun updateUserRules(
+        serverId: String,
+        transform: (List<String>) -> List<String>
+    ): ApiResult<List<String>> {
+        val settings = when (val result = fetchSettings(serverId)) {
+            is ApiResult.Success -> result.data
+            is ApiResult.Failure -> return ApiResult.Failure(result.error)
+        }
+        val current = settings.userRules.rules
+        val next = transform(current)
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+        if (next == current) return ApiResult.Success(current)
+
+        val patch = DnsSettingsPatch()
+            .nestedStrings("user_rules_settings", "rules", next)
+            .build()
+        return when (val result = patchSettings(serverId, patch)) {
+            is ApiResult.Success -> ApiResult.Success(next)
+            is ApiResult.Failure -> ApiResult.Failure(result.error)
+        }
+    }
+
+    suspend fun addUserRule(serverId: String, rule: String): ApiResult<List<String>> {
+        val clean = rule.trim()
+        if (clean.isEmpty()) return ApiResult.Success(emptyList())
+        return updateUserRules(serverId) { rules ->
+            if (rules.any { it.equals(clean, ignoreCase = true) }) rules else rules + clean
+        }
+    }
+
+    suspend fun removeUserRule(serverId: String, rule: String): ApiResult<List<String>> =
+        updateUserRules(serverId) { rules -> rules.filterNot { it == rule } }
+
+    suspend fun replaceUserRules(serverId: String, rules: List<String>): ApiResult<List<String>> =
+        updateUserRules(serverId) { rules }
 }

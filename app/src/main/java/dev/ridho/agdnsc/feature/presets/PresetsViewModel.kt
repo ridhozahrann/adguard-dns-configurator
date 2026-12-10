@@ -6,6 +6,7 @@ import dev.ridho.agdnsc.core.network.ApiResult
 import dev.ridho.agdnsc.core.network.ErrorMapper
 import dev.ridho.agdnsc.data.mapper.SettingsCodec
 import dev.ridho.agdnsc.di.AppContainer
+import dev.ridho.agdnsc.domain.model.FilterList
 import dev.ridho.agdnsc.domain.model.ServerSettings
 import dev.ridho.agdnsc.domain.model.SessionStatus
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,9 @@ data class PresetsUiState(
     val applying: Boolean = false,
     val undo: ServerSettings? = null,
     val readOnly: Boolean = false,
+    val catalog: List<FilterList> = emptyList(),
+    val filtersEnabled: Int = 0,
+    val filtersMissing: List<String> = emptyList(),
     val error: String? = null,
     val applied: Boolean = false,
     val reverted: Boolean = false
@@ -58,12 +62,14 @@ class PresetsViewModel(private val container: AppContainer) : ViewModel() {
 
     fun preview(kind: PresetKind) {
         val current = _state.value.current ?: return
-        val preview = PresetCatalog.apply(kind, current)
+        val outcome = PresetCatalog.apply(kind, current, _state.value.catalog)
         _state.update {
             it.copy(
                 previewing = kind,
-                preview = preview,
-                changes = PresetCatalog.changes(current, preview)
+                preview = outcome.settings,
+                changes = PresetCatalog.changes(current, outcome.settings),
+                filtersEnabled = outcome.filtersEnabled,
+                filtersMissing = outcome.filtersMissing
             )
         }
     }
@@ -91,7 +97,9 @@ class PresetsViewModel(private val container: AppContainer) : ViewModel() {
                         previewing = null,
                         preview = null,
                         changes = emptyList(),
-                        applied = true
+                        applied = true,
+                        filtersEnabled = current.filtersEnabled,
+                        filtersMissing = current.filtersMissing
                     )
                 }
                 is ApiResult.Failure -> _state.update {
@@ -135,6 +143,12 @@ class PresetsViewModel(private val container: AppContainer) : ViewModel() {
 
     private suspend fun load(serverId: String) {
         _state.update { it.copy(loading = true) }
+        if (_state.value.catalog.isEmpty()) {
+            when (val catalog = serverRepo.listFilterLists()) {
+                is ApiResult.Success -> _state.update { it.copy(catalog = catalog.data) }
+                is ApiResult.Failure -> Unit
+            }
+        }
         when (val result = serverRepo.fetchSettings(serverId)) {
             is ApiResult.Success -> _state.update {
                 it.copy(loading = false, current = result.data, error = null)

@@ -40,6 +40,8 @@ fun PresetsScreen(
         PresetPreviewDialog(
             kind = state.previewing!!,
             changes = state.changes,
+            filtersEnabled = state.filtersEnabled,
+            filtersMissing = state.filtersMissing,
             applying = state.applying,
             onConfirm = viewModel::apply,
             onDismiss = viewModel::dismissPreview
@@ -135,6 +137,8 @@ fun PresetsScreen(
 private fun PresetPreviewDialog(
     kind: PresetKind,
     changes: List<PresetChange>,
+    filtersEnabled: Int,
+    filtersMissing: List<String>,
     applying: Boolean,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
@@ -161,6 +165,20 @@ private fun PresetPreviewDialog(
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
+                }
+                if (filtersEnabled > 0) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        stringResource(R.string.preset_filters_applied, filtersEnabled),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                if (filtersMissing.isNotEmpty()) {
+                    Text(
+                        stringResource(R.string.preset_filters_missing, filtersMissing.size),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(

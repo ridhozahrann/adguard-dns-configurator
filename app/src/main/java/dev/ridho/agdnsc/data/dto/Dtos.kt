@@ -268,13 +268,71 @@ data class QueryLogItemDto(
     @SerialName("device_id") val deviceId: String? = null,
     @SerialName("time_millis") val timeMillis: Long = 0,
     @SerialName("category_type") val categoryType: String? = null,
+    @SerialName("company_id") val companyId: String? = null,
+    @SerialName("response_country") val responseCountry: String? = null,
     @SerialName("dns_request_type") val requestType: String? = null,
     @SerialName("filtering_info") val filteringInfo: FilteringInfoDto? = null
 )
 
 @Serializable
 data class QueryLogResponseDto(
-    val items: List<QueryLogItemDto> = emptyList()
+    val items: List<QueryLogItemDto> = emptyList(),
+    val pages: List<PageDto> = emptyList()
+)
+
+@Serializable
+data class DeviceQueriesStatsDto(
+    @SerialName("device_id") val deviceId: String = "",
+    val value: QueriesStatsDto = QueriesStatsDto()
+)
+
+@Serializable
+data class DeviceQueriesStatsListDto(
+    val stats: List<DeviceQueriesStatsDto> = emptyList()
+)
+
+@Serializable
+data class CompanyQueriesStatsDto(
+    @SerialName("company_name") val companyName: String = "",
+    val value: QueriesStatsDto = QueriesStatsDto()
+)
+
+@Serializable
+data class CompanyQueriesStatsListDto(
+    val stats: List<CompanyQueriesStatsDto> = emptyList()
+)
+
+@Serializable
+data class CategoryQueriesStatsDto(
+    @SerialName("category_type") val categoryType: String? = null,
+    val queries: Long = 0
+)
+
+@Serializable
+data class CategoryQueriesStatsListDto(
+    val stats: List<CategoryQueriesStatsDto> = emptyList()
+)
+
+@Serializable
+data class CountryQueriesStatsDto(
+    val country: String = "",
+    val value: QueriesStatsDto = QueriesStatsDto()
+)
+
+@Serializable
+data class CountryQueriesStatsListDto(
+    val stats: List<CountryQueriesStatsDto> = emptyList()
+)
+
+@Serializable
+data class FilterListQueriesStatsDto(
+    @SerialName("filter_id") val filterId: String = "",
+    val blocked: Long = 0
+)
+
+@Serializable
+data class FilterListQueriesStatsListDto(
+    val stats: List<FilterListQueriesStatsDto> = emptyList()
 )
 
 @Serializable
@@ -290,7 +348,37 @@ data class DeviceDto(
     val name: String = "",
     @SerialName("device_type") val deviceType: String? = null,
     @SerialName("dns_server_id") val dnsServerId: String? = null,
-    val settings: DeviceSettingsDto? = null
+    val settings: DeviceSettingsDto? = null,
+    @SerialName("dns_addresses") val dnsAddresses: DnsAddressesDto? = null
+)
+
+@Serializable
+data class DnsAddressesDto(
+    @SerialName("dns_over_https_url") val doh: String? = null,
+    @SerialName("dns_over_https_with_auth_url") val dohAuth: String? = null,
+    @SerialName("dns_over_tls_url") val dot: String? = null,
+    @SerialName("dns_over_quic_url") val doq: String? = null,
+    @SerialName("bootstrap_addresses") val bootstrap: List<String> = emptyList(),
+    @SerialName("ip_addresses") val ipAddresses: List<IpAddressDto> = emptyList()
+)
+
+@Serializable
+data class IpAddressDto(
+    @SerialName("ip_address") val ip: String = "",
+    @SerialName("type") val type: String? = null
+)
+
+@Serializable
+data class DedicatedIpsDto(
+    val ipv4: List<String> = emptyList(),
+    val ipv6: List<String> = emptyList()
+)
+
+@Serializable
+data class PageDto(
+    @SerialName("page_cursor") val pageCursor: String = "",
+    @SerialName("page_number") val pageNumber: Int = 0,
+    @SerialName("current") val current: Boolean = false
 )
 
 @Serializable

@@ -357,6 +357,8 @@
     <string name="preset_undo">Urungkan</string>
     <string name="preset_undo_hint">Preset ini bisa diurungkan selama layar ini terbuka.</string>
     <string name="preset_undo_done">Pengaturan dikembalikan.</string>
+    <string name="preset_filters_applied">%1$d filter dinyalakan.</string>
+    <string name="preset_filters_missing">%1$d filter tidak ditemukan dan dilewati.</string>
     <string name="backup_title">Backup</string>
     <string name="backup_sub">Ekspor atau pulihkan pengaturan server sebagai JSON.</string>
     <string name="backup_export">Ekspor JSON</string>
@@ -370,4 +372,140 @@
     <string name="backup_restored">%1$d dari %2$d server dan %3$d dari %4$d perangkat dipulihkan.</string>
     <string name="backup_apply">Pulihkan</string>
     <string name="backup_file_name">adguard-dns-backup.json</string>
+
+    <!-- Perangkat -->
+    <string name="devices_new">Perangkat baru</string>
+    <string name="devices_search">Cari perangkat</string>
+    <string name="devices_empty_steps">Buat perangkat, salin alamat DoT-nya, lalu tempel di Private DNS Android.</string>
+    <string name="device_name_hint">Nama perangkat</string>
+    <string name="device_name_required">Nama perangkat wajib diisi.</string>
+    <string name="device_type_value">Tipe: %1$s</string>
+    <string name="device_create">Buat</string>
+    <string name="device_saved">Perangkat tersimpan.</string>
+    <string name="device_created">Perangkat dibuat.</string>
+    <string name="device_deleted">Perangkat dihapus.</string>
+    <string name="device_settings_title">Pengaturan perangkat</string>
+    <string name="device_settings_sub">Nama dan proteksi hanya untuk perangkat ini.</string>
+    <string name="device_protection_sub">Kalau mati, perangkat tetap mengirim kueri tapi tidak difilter.</string>
+    <string name="device_connection">Koneksi</string>
+    <string name="device_connection_sub">Salin satu alamat ke pengaturan DNS perangkat.</string>
+    <string name="device_no_address">Belum ada alamat DNS dari API.</string>
+    <string name="device_doh">DNS-over-HTTPS</string>
+    <string name="device_dot">DNS-over-TLS</string>
+    <string name="device_doq">DNS-over-QUIC</string>
+    <string name="device_copy">Salin</string>
+    <string name="device_private_dns_note">Di Android, tempel alamat DoT di Settings → Network → Private DNS.</string>
+    <string name="device_doh_auth">Autentikasi DNS-over-HTTPS</string>
+    <string name="device_doh_auth_sub">Hanya klien dengan password yang bisa memakai alamat perangkat ini.</string>
+    <string name="device_doh_auth_enable">Wajibkan password</string>
+    <string name="device_doh_auth_enable_sub">API membuat password dan URL DoH privat.</string>
+    <string name="device_doh_auth_only">Terima hanya DoH terautentikasi</string>
+    <string name="device_doh_auth_only_sub">Nyalakan password dulu. API menolak pengaturan ini tanpa password.</string>
+    <string name="device_doh_auth_first">Nyalakan password DoH dulu.</string>
+    <string name="device_doh_auth_url">URL DoH terautentikasi</string>
+    <string name="device_auth_url_missing">URL terautentikasi belum tersedia. Muat ulang perangkat.</string>
+    <string name="device_reset_password">Reset password</string>
+    <string name="device_ios_profile">Profil iOS</string>
+    <string name="device_ios_profile_sub">Simpan file .mobileconfig lalu buka di iPhone.</string>
+    <string name="device_profile_doh">Profil DoH</string>
+    <string name="device_profile_dot">Profil DoT</string>
+    <string name="device_profile_saved">Profil tersimpan.</string>
+    <string name="device_profile_failed">Gagal menyimpan profil.</string>
+    <string name="device_dedicated">IPv4 khusus</string>
+    <string name="device_dedicated_sub">IP privat yang selalu mengarah ke perangkat ini.</string>
+    <string name="device_dedicated_empty">Belum ada alamat khusus yang ditautkan.</string>
+    <string name="device_dedicated_hint">Alamat IPv4</string>
+    <string name="device_link">Tautkan</string>
+    <string name="device_unlink">Lepas</string>
+    <string name="device_danger">Zona bahaya</string>
+    <string name="device_danger_sub">Hapus menghentikan DNS untuk perangkat ini di server.</string>
+    <string name="device_delete_title">Hapus perangkat ini?</string>
+    <string name="device_delete_text">%1$s dihapus dari akun. Alamat DNS-nya berhenti bekerja. Ini tidak bisa dibatalkan.</string>
+    <string name="device_delete">Hapus</string>
+    <string name="device_doh_auth_on">Password DoH dinyalakan.</string>
+    <string name="device_doh_auth_off">Password DoH dihapus.</string>
+    <string name="device_password_reset">Password DoH direset.</string>
+    <string name="device_type_android">Android</string>
+    <string name="device_type_ios">iOS</string>
+    <string name="device_type_windows">Windows</string>
+    <string name="device_type_mac">macOS</string>
+    <string name="device_type_linux">Linux</string>
+    <string name="device_type_router">Router</string>
+    <string name="device_type_tv">Smart TV</string>
+    <string name="device_type_console">Konsol game</string>
+
+    <!-- Filter dan aksi query log -->
+    <string name="query_log_filters">Filter</string>
+    <string name="query_log_status_all">Semua</string>
+    <string name="query_log_status_blocked">Diblokir</string>
+    <string name="query_log_status_allowed">Diizinkan</string>
+    <string name="timespan_1h">1 jam</string>
+    <string name="query_log_device">Perangkat</string>
+    <string name="query_log_all_devices">Semua perangkat</string>
+    <string name="query_log_load_more">Muat lagi</string>
+    <string name="query_log_allow">Izin</string>
+    <string name="query_log_block">Blokir</string>
+    <string name="query_log_rule_title">Tambah aturan untuk %1$s?</string>
+    <string name="query_log_rule_text">Aturan ini berlaku untuk semua perangkat di server ini.</string>
+    <string name="query_log_rule_added">Aturan ditambahkan.</string>
+
+    <!-- Peringkat statistik -->
+    <string name="stats_top_devices">Perangkat teratas</string>
+    <string name="stats_top_devices_sub">Perangkat dengan kueri terbanyak</string>
+    <string name="stats_top_companies">Perusahaan teratas</string>
+    <string name="stats_top_companies_sub">Perusahaan di balik permintaan</string>
+    <string name="stats_top_categories">Kategori teratas</string>
+    <string name="stats_top_categories_sub">Kategori kueri</string>
+    <string name="stats_top_countries">Negara teratas</string>
+    <string name="stats_top_countries_sub">Negara respons server</string>
+    <string name="stats_top_filters">Filter teratas</string>
+    <string name="stats_top_filters_sub">Filter yang paling banyak memblokir</string>
+    <string name="stats_blocked_count">%1$s diblokir</string>
+
+    <!-- Aturan pengguna: mode domain dan pengaman -->
+    <string name="user_rules_mode_domains">Domain</string>
+    <string name="user_rules_mode_editor">Editor</string>
+    <string name="user_rules_domains_empty">Belum ada aturan domain.</string>
+    <string name="user_rules_domain_hint">Domain, misalnya example.org</string>
+    <string name="user_rules_domain_invalid">Masukkan domain yang valid.</string>
+    <string name="user_rules_allowed">Diizinkan</string>
+    <string name="user_rules_blocked">Diblokir</string>
+    <string name="user_rules_conflict">Konflik</string>
+    <string name="user_rules_important_title">Blokir domain penting?</string>
+    <string name="user_rules_important_text">%1$s dipakai banyak aplikasi dan situs. Memblokirnya bisa merusak chat, peta, atau login. Lanjutkan?</string>
+    <string name="user_rules_other_count">%1$d aturan lain tetap ada di editor.</string>
+    <string name="user_rules_switch_editor">Edit semua aturan</string>
+    <string name="user_rules_remove">Hapus</string>
+
+    <!-- Screen time: beberapa rentang dan pemisahan malam -->
+    <string name="schedule_periods_count">%1$d dari %2$d rentang</string>
+    <string name="schedule_add_period">Tambah rentang</string>
+    <string name="schedule_remove_period">Hapus</string>
+    <string name="schedule_all_day">Sepanjang hari</string>
+    <string name="schedule_night_preset">Malam 20:00–06:00</string>
+    <string name="schedule_night_split">Rentang malam dipecah jadi 2 rentang di hari yang sama.</string>
+    <string name="schedule_max_reached">Satu hari maksimal 5 rentang.</string>
+    <string name="schedule_overlap">Rentang tidak boleh tumpang tindih atau bersentuhan.</string>
+    <string name="schedule_same_time">Waktu mulai dan selesai harus beda.</string>
+
+    <!-- Diff backup, keamanan, pembaruan -->
+    <string name="backup_diff">%1$d perubahan di %2$d server. %3$d perangkat akan diperbarui.</string>
+    <string name="backup_rolled_back">Lebih dari separuh langkah gagal. Pengaturan sebelumnya dikembalikan.</string>
+    <string name="switch_account">Akun</string>
+    <string name="security_section">Keamanan</string>
+    <string name="security_section_sub">Kunci dan data lokal</string>
+    <string name="biometric_lock">Kunci biometrik atau perangkat</string>
+    <string name="biometric_lock_sub">Minta kunci layar perangkat saat aplikasi dibuka.</string>
+    <string name="clear_cache">Hapus cache</string>
+    <string name="clear_cache_note">Menghapus cache pengaturan. API key tetap disimpan.</string>
+    <string name="updates_section">Pembaruan</string>
+    <string name="updates_section_sub">Cek GitHub Releases.</string>
+    <string name="check_updates">Cek pembaruan</string>
+    <string name="open_release">Buka %1$s</string>
+    <string name="update_none">Kamu memakai versi terbaru.</string>
+    <string name="update_failed">Gagal mengecek pembaruan.</string>
+    <string name="duplicate">Duplikat</string>
+    <string name="server_duplicated">Server diduplikasi.</string>
+    <string name="biometric_prompt_title">Buka AdGuard DNS</string>
+    <string name="biometric_prompt_text">Konfirmasi untuk membuka aplikasi.</string>
 </resources>

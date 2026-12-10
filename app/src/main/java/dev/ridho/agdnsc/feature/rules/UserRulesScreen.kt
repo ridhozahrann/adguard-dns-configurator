@@ -13,12 +13,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -27,7 +32,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridho.agdnsc.R
+import dev.ridho.agdnsc.ui.components.Badge
 import dev.ridho.agdnsc.ui.components.Banner
+import dev.ridho.agdnsc.ui.components.ConfirmDialog
+import dev.ridho.agdnsc.ui.components.Divider
+
+private data class PendingImportant(val domain: String)
 
 @Composable
 fun UserRulesScreen(
@@ -36,6 +46,29 @@ fun UserRulesScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var chipMode by remember { mutableStateOf(true) }
+    var domain by remember { mutableStateOf("") }
+    var allow by remember { mutableStateOf(false) }
+    var invalid by remember { mutableStateOf(false) }
+    var pendingImportant by remember { mutableStateOf<PendingImportant?>(null) }
+
+    pendingImportant?.let { pending ->
+        ConfirmDialog(
+            title = stringResource(R.string.user_rules_important_title),
+            text = stringResource(R.string.user_rules_important_text, pending.domain),
+            confirmLabel = stringResource(R.string.query_log_block),
+            danger = true,
+            onConfirm = {
+                viewModel.setRuleForDomain(pending.domain, allow = false)
+                pendingImportant = null
+            },
+            onDismiss = { pendingImportant = null }
+        )
+    }
+
+    val domainRules = RuleCodec.domainRules(state.rules)
+    val conflicts = RuleCodec.conflicts(state.rules)
+    val otherCount = state.rules.size - domainRules.size
 
     Column(
         modifier = modifier
@@ -87,53 +120,192 @@ fun UserRulesScreen(
             Spacer(Modifier.height(8.dp))
         }
 
-        OutlinedTextField(
-            value = state.draft,
-            onValueChange = viewModel::setDraft,
-            label = { Text(stringResource(R.string.user_rules_hint)) },
-            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-            minLines = 12,
-            isError = state.invalidLine != null,
-            enabled = !state.readOnly,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(Modifier.height(8.dp))
-
-        when {
-            state.invalidLine != null -> Text(
-                stringResource(R.string.user_rules_invalid_line, state.invalidLine ?: 0),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = chipMode,
+                onClick = { chipMode = true },
+                label = { Text(stringResource(R.string.user_rules_mode_domains)) }
             )
-            state.rules.size > MAX_RULES -> Text(
-                stringResource(R.string.user_rules_too_many, state.rules.size, MAX_RULES),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error
-            )
-            state.message != null -> Text(
-                stringResource(R.string.user_rules_saved),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary
-            )
-            else -> Text(
-                stringResource(R.string.user_rules_format_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            FilterChip(
+                selected = !chipMode,
+                onClick = { chipMode = false },
+                label = { Text(stringResource(R.string.user_rules_mode_editor)) }
             )
         }
 
         Spacer(Modifier.height(12.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End
-        ) {
-            Button(
-                onClick = viewModel::save,
-                enabled = state.canSave && !state.pending && !state.readOnly
+        if (chipMode) {
+            if (domainRules.isEmpty()) {
+                Text(
+                    stringResource(R.string.user_rules_domains_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            domainRules.forEach { rule ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(rule.domain, style = MaterialTheme.typography.bodyMedium)
+                            if (rule.domain in conflicts) {
+                                Spacer(Modifier.size(6.dp))
+                                Badge(
+                                    stringResource(R.string.user_rules_conflict),
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                        Text(
+                            stringResource(
+                                if (rule.allow) R.string.user_rules_allowed
+                                else R.string.user_rules_blocked
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = rule.allow,
+                        enabled = !state.readOnly && !state.pending,
+                        onCheckedChange = { checked ->
+                            viewModel.setRuleForDomain(rule.domain, checked)
+                        }
+                    )
+                    TextButton(
+                        onClick = { viewModel.removeDomain(rule.domain) },
+                        enabled = !state.readOnly && !state.pending
+                    ) { Text(stringResource(R.string.user_rules_remove)) }
+                }
+                Divider()
+            }
+
+            if (otherCount > 0) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.user_rules_other_count, otherCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                TextButton(onClick = { chipMode = false }) {
+                    Text(stringResource(R.string.user_rules_switch_editor))
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = !allow,
+                    onClick = { allow = false },
+                    label = { Text(stringResource(R.string.query_log_block)) }
+                )
+                FilterChip(
+                    selected = allow,
+                    onClick = { allow = true },
+                    label = { Text(stringResource(R.string.query_log_allow)) }
+                )
+            }
+
+            OutlinedTextField(
+                value = domain,
+                onValueChange = {
+                    domain = it
+                    invalid = false
+                },
+                label = { Text(stringResource(R.string.user_rules_domain_hint)) },
+                singleLine = true,
+                isError = invalid,
+                enabled = !state.readOnly,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (invalid) {
+                Text(
+                    stringResource(R.string.user_rules_domain_invalid),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            Spacer(Modifier.height(8.dp))
+
+            val existingAllowed = domainRules.firstOrNull {
+                it.domain == RuleCodec.normalizeDomain(domain)
+            }?.allow
+
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Button(
+                    onClick = {
+                        val clean = RuleCodec.normalizeDomain(domain)
+                        if (clean == null) {
+                            invalid = true
+                            return@Button
+                        }
+                        if (!allow && RuleCodec.isImportant(clean) && existingAllowed != false) {
+                            pendingImportant = PendingImportant(clean)
+                        } else {
+                            viewModel.setRuleForDomain(clean, allow)
+                        }
+                        domain = ""
+                    },
+                    enabled = !state.readOnly && !state.pending && domain.isNotBlank()
+                ) { Text(stringResource(R.string.add_entry)) }
+            }
+        } else {
+            OutlinedTextField(
+                value = state.draft,
+                onValueChange = viewModel::setDraft,
+                label = { Text(stringResource(R.string.user_rules_hint)) },
+                textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                minLines = 12,
+                isError = state.invalidLine != null,
+                enabled = !state.readOnly,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            when {
+                state.invalidLine != null -> Text(
+                    stringResource(R.string.user_rules_invalid_line, state.invalidLine ?: 0),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+                state.rules.size > MAX_RULES -> Text(
+                    stringResource(R.string.user_rules_too_many, state.rules.size, MAX_RULES),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+                state.message != null -> Text(
+                    stringResource(R.string.user_rules_saved),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                else -> Text(
+                    stringResource(R.string.user_rules_format_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
             ) {
-                Text(stringResource(R.string.save))
+                Button(
+                    onClick = viewModel::save,
+                    enabled = state.canSave && !state.pending && !state.readOnly
+                ) {
+                    Text(stringResource(R.string.save))
+                }
             }
         }
     }

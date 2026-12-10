@@ -25,24 +25,26 @@ class ApiClient(
 ) {
     suspend fun get(
         path: String,
-        query: Map<String, String> = emptyMap()
-    ): ApiResult<RawResponse> = request("GET", path, query, null, retry = true)
+        query: Map<String, String> = emptyMap(),
+        arrays: Map<String, List<String>> = emptyMap()
+    ): ApiResult<RawResponse> = request("GET", path, query, arrays, null, retry = true)
 
     suspend fun put(path: String, body: JsonElement): ApiResult<RawResponse> =
-        request("PUT", path, emptyMap(), body, retry = false)
+        request("PUT", path, emptyMap(), emptyMap(), body, retry = false)
 
     suspend fun post(path: String, body: JsonElement? = null): ApiResult<RawResponse> =
-        request("POST", path, emptyMap(), body, retry = false)
+        request("POST", path, emptyMap(), emptyMap(), body, retry = false)
 
-    suspend fun delete(path: String): ApiResult<RawResponse> =
-        request("DELETE", path, emptyMap(), null, retry = false)
+    suspend fun delete(path: String, query: Map<String, String> = emptyMap()): ApiResult<RawResponse> =
+        request("DELETE", path, query, emptyMap(), null, retry = false)
 
     // ---- Typed helpers -------------------------------------------------------
 
     suspend inline fun <reified T> getJson(
         path: String,
-        query: Map<String, String> = emptyMap()
-    ): ApiResult<T> = get(path, query).bodyAs()
+        query: Map<String, String> = emptyMap(),
+        arrays: Map<String, List<String>> = emptyMap()
+    ): ApiResult<T> = get(path, query, arrays).bodyAs()
 
     fun <T> decode(body: String, deserializer: DeserializationStrategy<T>): ApiResult<T> =
         try {
@@ -65,12 +67,13 @@ class ApiClient(
         method: String,
         path: String,
         query: Map<String, String>,
+        arrays: Map<String, List<String>>,
         body: JsonElement?,
         retry: Boolean
     ): ApiResult<RawResponse> {
         var attempt = 0
         while (true) {
-            val result = executeOnce(method, path, query, body)
+            val result = executeOnce(method, path, query, arrays, body)
             if (!retry) return result
 
             val error = (result as? ApiResult.Failure)?.error
@@ -94,9 +97,10 @@ class ApiClient(
         method: String,
         path: String,
         query: Map<String, String>,
+        arrays: Map<String, List<String>>,
         body: JsonElement?
     ): ApiResult<RawResponse> = withContext(Dispatchers.IO) {
-        val url = buildUrl(path, query)
+        val url = buildUrl(path, query, arrays)
             ?: return@withContext ApiResult.Failure(
                 ApiError.Parse(IllegalArgumentException("URL tidak valid: $path"), 0)
             )
@@ -124,12 +128,21 @@ class ApiClient(
         }
     }
 
-    private fun buildUrl(path: String, query: Map<String, String>): HttpUrl? {
+    private fun buildUrl(
+        path: String,
+        query: Map<String, String>,
+        arrays: Map<String, List<String>>
+    ): HttpUrl? {
         val clean = path.trimStart('/')
         return baseUrl.toHttpUrlOrNull()
             ?.newBuilder()
             ?.addPathSegments(clean)
-            ?.apply { query.forEach { (key, value) -> addQueryParameter(key, value) } }
+            ?.apply {
+                query.forEach { (key, value) -> addQueryParameter(key, value) }
+                arrays.forEach { (key, values) ->
+                    values.forEach { value -> addQueryParameter(key, value) }
+                }
+            }
             ?.build()
     }
 

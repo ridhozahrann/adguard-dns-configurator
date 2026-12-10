@@ -357,6 +357,8 @@
     <string name="preset_undo">Undo</string>
     <string name="preset_undo_hint">You can undo this preset until you leave this screen.</string>
     <string name="preset_undo_done">Settings restored.</string>
+    <string name="preset_filters_applied">%1$d filters enabled.</string>
+    <string name="preset_filters_missing">%1$d filters not found and skipped.</string>
     <string name="backup_title">Backup</string>
     <string name="backup_sub">Export or restore server settings as JSON.</string>
     <string name="backup_export">Export JSON</string>
@@ -370,4 +372,140 @@
     <string name="backup_restored">Restored %1$d of %2$d servers and %3$d of %4$d devices.</string>
     <string name="backup_apply">Restore</string>
     <string name="backup_file_name">adguard-dns-backup.json</string>
+
+    <!-- Devices (detail, create, DoH auth, dedicated IP) -->
+    <string name="devices_new">New device</string>
+    <string name="devices_search">Search device</string>
+    <string name="devices_empty_steps">Create a device, copy its DoT address, then paste it in Android Private DNS.</string>
+    <string name="device_name_hint">Device name</string>
+    <string name="device_name_required">Device name is required.</string>
+    <string name="device_type_value">Type: %1$s</string>
+    <string name="device_create">Create</string>
+    <string name="device_saved">Device saved.</string>
+    <string name="device_created">Device created.</string>
+    <string name="device_deleted">Device deleted.</string>
+    <string name="device_settings_title">Device settings</string>
+    <string name="device_settings_sub">Name and protection for this device only.</string>
+    <string name="device_protection_sub">When off, this device still sends queries but they are not filtered.</string>
+    <string name="device_connection">Connection</string>
+    <string name="device_connection_sub">Copy one address into the device DNS settings.</string>
+    <string name="device_no_address">No DNS address from the API yet.</string>
+    <string name="device_doh">DNS-over-HTTPS</string>
+    <string name="device_dot">DNS-over-TLS</string>
+    <string name="device_doq">DNS-over-QUIC</string>
+    <string name="device_copy">Copy</string>
+    <string name="device_private_dns_note">On Android, paste the DoT address in Settings → Network → Private DNS.</string>
+    <string name="device_doh_auth">DNS-over-HTTPS authentication</string>
+    <string name="device_doh_auth_sub">Only clients with the password can use this device address.</string>
+    <string name="device_doh_auth_enable">Require a password</string>
+    <string name="device_doh_auth_enable_sub">The API creates a password and a private DoH URL.</string>
+    <string name="device_doh_auth_only">Accept only authenticated DoH</string>
+    <string name="device_doh_auth_only_sub">Turn on the password first. The API rejects this setting without it.</string>
+    <string name="device_doh_auth_first">Turn on the DoH password first.</string>
+    <string name="device_doh_auth_url">Authenticated DoH URL</string>
+    <string name="device_auth_url_missing">The authenticated URL is not available yet. Refresh the device.</string>
+    <string name="device_reset_password">Reset password</string>
+    <string name="device_ios_profile">iOS profile</string>
+    <string name="device_ios_profile_sub">Save a .mobileconfig file and open it on the iPhone.</string>
+    <string name="device_profile_doh">DoH profile</string>
+    <string name="device_profile_dot">DoT profile</string>
+    <string name="device_profile_saved">Profile saved.</string>
+    <string name="device_profile_failed">Could not save the profile.</string>
+    <string name="device_dedicated">Dedicated IPv4</string>
+    <string name="device_dedicated_sub">A private IP that always points to this device.</string>
+    <string name="device_dedicated_empty">No dedicated address linked.</string>
+    <string name="device_dedicated_hint">IPv4 address</string>
+    <string name="device_link">Link</string>
+    <string name="device_unlink">Unlink</string>
+    <string name="device_danger">Danger zone</string>
+    <string name="device_danger_sub">Delete stops DNS for this device on the server.</string>
+    <string name="device_delete_title">Delete this device?</string>
+    <string name="device_delete_text">%1$s is removed from the account. Its DNS address stops working. This cannot be undone.</string>
+    <string name="device_delete">Delete</string>
+    <string name="device_doh_auth_on">DoH password enabled.</string>
+    <string name="device_doh_auth_off">DoH password removed.</string>
+    <string name="device_password_reset">DoH password reset.</string>
+    <string name="device_type_android">Android</string>
+    <string name="device_type_ios">iOS</string>
+    <string name="device_type_windows">Windows</string>
+    <string name="device_type_mac">macOS</string>
+    <string name="device_type_linux">Linux</string>
+    <string name="device_type_router">Router</string>
+    <string name="device_type_tv">Smart TV</string>
+    <string name="device_type_console">Game console</string>
+
+    <!-- Query log filters and actions -->
+    <string name="query_log_filters">Filters</string>
+    <string name="query_log_status_all">All</string>
+    <string name="query_log_status_blocked">Blocked</string>
+    <string name="query_log_status_allowed">Allowed</string>
+    <string name="timespan_1h">1 h</string>
+    <string name="query_log_device">Device</string>
+    <string name="query_log_all_devices">All devices</string>
+    <string name="query_log_load_more">Load more</string>
+    <string name="query_log_allow">Allow</string>
+    <string name="query_log_block">Block</string>
+    <string name="query_log_rule_title">Add a rule for %1$s?</string>
+    <string name="query_log_rule_text">This rule applies to all devices on this server.</string>
+    <string name="query_log_rule_added">Rule added.</string>
+
+    <!-- Statistics rankings -->
+    <string name="stats_top_devices">Top devices</string>
+    <string name="stats_top_devices_sub">Devices with most queries</string>
+    <string name="stats_top_companies">Top companies</string>
+    <string name="stats_top_companies_sub">Companies behind the requests</string>
+    <string name="stats_top_categories">Top categories</string>
+    <string name="stats_top_categories_sub">Query categories</string>
+    <string name="stats_top_countries">Top countries</string>
+    <string name="stats_top_countries_sub">Server response countries</string>
+    <string name="stats_top_filters">Top filters</string>
+    <string name="stats_top_filters_sub">Filters that blocked the most</string>
+    <string name="stats_blocked_count">%1$s blocked</string>
+
+    <!-- User rules: domain mode and guardrails -->
+    <string name="user_rules_mode_domains">Domains</string>
+    <string name="user_rules_mode_editor">Editor</string>
+    <string name="user_rules_domains_empty">No domain rule yet.</string>
+    <string name="user_rules_domain_hint">Domain, for example example.org</string>
+    <string name="user_rules_domain_invalid">Enter a valid domain.</string>
+    <string name="user_rules_allowed">Allowed</string>
+    <string name="user_rules_blocked">Blocked</string>
+    <string name="user_rules_conflict">Conflict</string>
+    <string name="user_rules_important_title">Block an important domain?</string>
+    <string name="user_rules_important_text">%1$s is used by many apps and sites. Blocking it can break messaging, maps, or login. Continue?</string>
+    <string name="user_rules_other_count">%1$d other rules stay in the editor.</string>
+    <string name="user_rules_switch_editor">Edit all rules</string>
+    <string name="user_rules_remove">Remove</string>
+
+    <!-- Screen time: multiple periods and night split -->
+    <string name="schedule_periods_count">%1$d of %2$d periods</string>
+    <string name="schedule_add_period">Add period</string>
+    <string name="schedule_remove_period">Remove</string>
+    <string name="schedule_all_day">All day</string>
+    <string name="schedule_night_preset">Night 20:00–06:00</string>
+    <string name="schedule_night_split">A night range is split into 2 periods on the same day.</string>
+    <string name="schedule_max_reached">A day allows at most 5 periods.</string>
+    <string name="schedule_overlap">Periods may not overlap or touch.</string>
+    <string name="schedule_same_time">Start and end must differ.</string>
+
+    <!-- Backup diff, security, updates -->
+    <string name="backup_diff">%1$d changes on %2$d servers. %3$d devices to update.</string>
+    <string name="backup_rolled_back">More than half of the steps failed. Previous settings were restored.</string>
+    <string name="switch_account">Account</string>
+    <string name="security_section">Security</string>
+    <string name="security_section_sub">Lock and local data</string>
+    <string name="biometric_lock">Biometric or device lock</string>
+    <string name="biometric_lock_sub">Ask for the device screen lock when the app opens.</string>
+    <string name="clear_cache">Clear cache</string>
+    <string name="clear_cache_note">Removes cached settings. The API key stays.</string>
+    <string name="updates_section">Updates</string>
+    <string name="updates_section_sub">Check GitHub Releases.</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="open_release">Open %1$s</string>
+    <string name="update_none">You use the latest version.</string>
+    <string name="update_failed">Could not check for updates.</string>
+    <string name="duplicate">Duplicate</string>
+    <string name="server_duplicated">Server duplicated.</string>
+    <string name="biometric_prompt_title">Unlock AdGuard DNS</string>
+    <string name="biometric_prompt_text">Confirm to open the app.</string>
 </resources>

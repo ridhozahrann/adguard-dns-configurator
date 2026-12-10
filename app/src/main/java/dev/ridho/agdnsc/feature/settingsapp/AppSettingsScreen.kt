@@ -63,7 +63,20 @@ fun AppSettingsScreen(
     backup.pendingRestore?.let {
         ConfirmDialog(
             title = stringResource(R.string.backup_restore_title),
-            text = stringResource(R.string.backup_restore_text),
+            text = buildString {
+                append(stringResource(R.string.backup_restore_text))
+                backup.pendingPlan?.let { plan ->
+                    append("\n\n")
+                    append(
+                        stringResource(
+                            R.string.backup_diff,
+                            plan.serverChanges,
+                            plan.matchedServers,
+                            plan.deviceTargets
+                        )
+                    )
+                }
+            },
             confirmLabel = stringResource(R.string.backup_apply),
             danger = true,
             onConfirm = backupViewModel::applyRestore,
@@ -151,6 +164,31 @@ fun AppSettingsScreen(
                     stringResource(R.string.access_level),
                     data?.accessLevel?.name ?: stringResource(R.string.no_value)
                 )
+                val accounts = data?.accounts.orEmpty()
+                if (accounts.size > 1) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        stringResource(R.string.switch_account),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Column {
+                        accounts.forEach { account ->
+                            FilterChip(
+                                selected = account.id == data?.activeAccountId,
+                                onClick = { viewModel.switchAccount(account.id) },
+                                label = {
+                                    Text(
+                                        account.organizationName
+                                            ?: account.ownerEmail
+                                            ?: "#${account.id}"
+                                    )
+                                },
+                                modifier = Modifier.padding(end = 6.dp)
+                            )
+                        }
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -188,6 +226,11 @@ fun AppSettingsScreen(
                 )
                 val restored = backup.message?.split(":")
                 when {
+                    backup.message == "rolled_back" -> Text(
+                        stringResource(R.string.backup_rolled_back),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
                     restored != null && restored.size == 5 -> Text(
                         stringResource(
                             R.string.backup_restored,
@@ -211,6 +254,73 @@ fun AppSettingsScreen(
                             "export_failed" -> stringResource(R.string.backup_export_failed)
                             else -> stringResource(R.string.backup_parse_failed)
                         },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        }
+
+        item {
+            SectionCard(
+                title = stringResource(R.string.security_section),
+                subtitle = stringResource(R.string.security_section_sub)
+            ) {
+                val biometric by viewModel.biometricLock.collectAsStateWithLifecycle()
+                ToggleRow(
+                    title = stringResource(R.string.biometric_lock),
+                    subtitle = stringResource(R.string.biometric_lock_sub),
+                    checked = biometric,
+                    onCheckedChange = viewModel::setBiometric
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = viewModel::clearCache) {
+                        Text(stringResource(R.string.clear_cache))
+                    }
+                }
+                Text(
+                    stringResource(R.string.clear_cache_note),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        item {
+            val update by viewModel.update.collectAsStateWithLifecycle()
+            val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+            SectionCard(
+                title = stringResource(R.string.updates_section),
+                subtitle = stringResource(R.string.updates_section_sub)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TextButton(
+                        onClick = viewModel::checkUpdates,
+                        enabled = !update.checking
+                    ) { Text(stringResource(R.string.check_updates)) }
+                    update.latest?.let { latest ->
+                        TextButton(onClick = { uriHandler.openUri(latest.url) }) {
+                            Text(stringResource(R.string.open_release, latest.version))
+                        }
+                    }
+                }
+                if (update.checking) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                }
+                when {
+                    update.upToDate -> Text(
+                        stringResource(R.string.update_none),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    update.failed -> Text(
+                        stringResource(R.string.update_failed),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )

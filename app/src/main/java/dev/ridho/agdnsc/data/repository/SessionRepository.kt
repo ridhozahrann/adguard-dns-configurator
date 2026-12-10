@@ -186,6 +186,31 @@ class SessionRepository(
         }
     }
 
+    suspend fun duplicateServer(serverId: String): ApiResult<Unit> {
+        val source = _servers.value.firstOrNull { it.id == serverId }
+            ?: return ApiResult.Failure(
+                ApiError.Http(404, "SERVER_NOT_FOUND", "Server not found.")
+            )
+
+        val beforeIds = _servers.value.map { it.id }.toSet()
+        val name = "${source.name} copy"
+
+        when (val created = createServer(name)) {
+            is ApiResult.Success -> Unit
+            is ApiResult.Failure -> return ApiResult.Failure(created.error)
+        }
+
+        val newId = _servers.value.firstOrNull { it.id !in beforeIds }?.id
+            ?: return ApiResult.Failure(
+                ApiError.Http(500, "CREATE_FAILED", "New server not found.")
+            )
+
+        return when (val copied = serverRepository.copySettings(serverId, newId)) {
+            is ApiResult.Success -> ApiResult.Success(Unit)
+            is ApiResult.Failure -> ApiResult.Failure(copied.error)
+        }
+    }
+
     /** Muat ulang daftar server + limits setelah mutasi, tanpa melempar error ke UI. */
     private suspend fun refreshQuietly() {
         val result = serverRepository.listServers()

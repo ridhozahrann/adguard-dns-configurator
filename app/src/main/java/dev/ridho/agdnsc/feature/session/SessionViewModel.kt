@@ -74,6 +74,10 @@ class SessionViewModel(private val container: AppContainer) : ViewModel() {
         repository.deleteServer(serverId)
     }
 
+    fun duplicateServer(serverId: String) = runAction(R.string.server_duplicated) {
+        repository.duplicateServer(serverId)
+    }
+
     fun consumeAction() = _action.update { ServerActionState() }
 
     fun clearLoginError() = _login.update { it.copy(error = null) }

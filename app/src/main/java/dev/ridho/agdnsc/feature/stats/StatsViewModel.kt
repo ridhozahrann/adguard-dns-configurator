@@ -6,6 +6,7 @@ import dev.ridho.agdnsc.core.network.ApiResult
 import dev.ridho.agdnsc.core.network.ErrorMapper
 import dev.ridho.agdnsc.di.AppContainer
 import dev.ridho.agdnsc.domain.model.DomainStat
+import dev.ridho.agdnsc.domain.model.RankItem
 import dev.ridho.agdnsc.domain.model.SessionStatus
 import dev.ridho.agdnsc.domain.model.StatsBucket
 import dev.ridho.agdnsc.domain.model.StatsSummary
@@ -29,6 +30,11 @@ data class StatsUiState(
     val timespan: StatsTimespan = StatsTimespan.DAY,
     val buckets: List<StatsBucket> = emptyList(),
     val domains: List<DomainStat> = emptyList(),
+    val devices: List<RankItem> = emptyList(),
+    val companies: List<RankItem> = emptyList(),
+    val categories: List<RankItem> = emptyList(),
+    val countries: List<RankItem> = emptyList(),
+    val filters: List<RankItem> = emptyList(),
     val summary: StatsSummary = StatsSummary(),
     val serverId: String? = null,
     val error: String? = null
@@ -96,6 +102,23 @@ class StatsViewModel(private val container: AppContainer) : ViewModel() {
             is ApiResult.Failure -> _state.update {
                 it.copy(error = ErrorMapper.userMessage(container.appContext, domains.error))
             }
+        }
+
+        // Peringkat tambahan: satu gagal tidak menghentikan yang lain.
+        val devices = analytics.statsDevices(timespan.apiValue, serverId)
+        val companies = analytics.statsCompanies(timespan.apiValue, serverId)
+        val categories = analytics.statsCategories(timespan.apiValue, serverId)
+        val countries = analytics.statsCountries(timespan.apiValue, serverId)
+        val filters = analytics.statsFilterLists(timespan.apiValue, serverId)
+
+        _state.update {
+            it.copy(
+                devices = (devices as? ApiResult.Success)?.data.orEmpty(),
+                companies = (companies as? ApiResult.Success)?.data.orEmpty(),
+                categories = (categories as? ApiResult.Success)?.data.orEmpty(),
+                countries = (countries as? ApiResult.Success)?.data.orEmpty(),
+                filters = (filters as? ApiResult.Success)?.data.orEmpty()
+            )
         }
     }
 }

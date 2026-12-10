@@ -47,9 +47,10 @@ fun ParentalScheduleScreen(
     editing?.let { day ->
         TimeRangeDialog(
             day = day,
+            readOnly = state.readOnly,
             onDismiss = { editing = null },
-            onConfirm = { period ->
-                viewModel.setDayPeriods(day.dayOfWeek, listOf(period))
+            onConfirm = { periods ->
+                viewModel.setDayPeriods(day.dayOfWeek, periods)
                 editing = null
             }
         )
@@ -119,7 +120,7 @@ fun ParentalScheduleScreen(
                     )
                     Text(
                         if (periods.isEmpty()) stringResource(R.string.schedule_not_blocked)
-                        else periods.joinToString(", ") { "${it.start} – ${it.end}" },
+                        else ScheduleRules.describeAll(periods),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -141,16 +142,20 @@ fun ParentalScheduleScreen(
 @Composable
 private fun TimeRangeDialog(
     day: ScheduleDay,
+    readOnly: Boolean,
     onDismiss: () -> Unit,
-    onConfirm: (SchedulePeriod) -> Unit
+    onConfirm: (List<SchedulePeriod>) -> Unit
 ) {
-    val existing = day.periods.firstOrNull()
-    var start by remember { mutableStateOf(existing?.start?.toString() ?: "00:00") }
-    var end by remember { mutableStateOf(existing?.end?.toString() ?: "23:59") }
+    var periods by remember(day.dayOfWeek) { mutableStateOf(day.periods) }
+    var start by remember(day.dayOfWeek) { mutableStateOf("20:00") }
+    var end by remember(day.dayOfWeek) { mutableStateOf("06:00") }
+    var error by remember(day.dayOfWeek) { mutableStateOf<Int?>(null) }
 
     val startTime = parseTime(start)
     val endTime = parseTime(end)
-    val valid = startTime != null && endTime != null && startTime.minutesOfDay < endTime.minutesOfDay
+    val sameTime = startTime != null && endTime != null && startTime.minutesOfDay == endTime.minutesOfDay
+    val isNight = startTime != null && endTime != null && startTime.minutesOfDay > endTime.minutesOfDay
+    val canAdd = startTime != null && endTime != null && !sameTime && !readOnly
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -163,11 +168,41 @@ private fun TimeRangeDialog(
                     stringResource(R.string.schedule_dialog_help),
                     style = MaterialTheme.typography.bodySmall
                 )
+                Text(
+                    stringResource(R.string.schedule_periods_count, periods.size, ScheduleRules.MAX_PERIODS),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+
                 Spacer(Modifier.height(8.dp))
+
+                periods.forEachIndexed { index, period ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            ScheduleRules.describe(period),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = { periods = ScheduleRules.removeAt(periods, index) },
+                            enabled = !readOnly
+                        ) { Text(stringResource(R.string.schedule_remove_period)) }
+                    }
+                }
+
+                Spacer(Modifier.height(4.dp))
+
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = start,
-                        onValueChange = { start = it.take(5) },
+                        onValueChange = {
+                            start = it.take(5)
+                            error = null
+                        },
                         label = { Text(stringResource(R.string.time_from)) },
                         singleLine = true,
                         isError = startTime == null,
@@ -175,28 +210,76 @@ private fun TimeRangeDialog(
                     )
                     OutlinedTextField(
                         value = end,
-                        onValueChange = { end = it.take(5) },
+                        onValueChange = {
+                            end = it.take(5)
+                            error = null
+                        },
                         label = { Text(stringResource(R.string.time_to)) },
                         singleLine = true,
                         isError = endTime == null,
                         modifier = Modifier.weight(1f)
                     )
                 }
-                if (!valid && startTime != null && endTime != null) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        stringResource(R.string.time_order_invalid),
+
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(
+                        onClick = {
+                            start = "00:00"
+                            end = "23:59"
+                        }
+                    ) { Text(stringResource(R.string.schedule_all_day)) }
+                    TextButton(
+                        onClick = {
+                            val night = ScheduleRules.nightRange()
+                            start = night.start.toString()
+                            end = night.end.toString()
+                        }
+                    ) { Text(stringResource(R.string.schedule_night_preset)) }
+                }
+
+                when {
+                    error != null -> Text(
+                        stringResource(error ?: R.string.schedule_overlap),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
+                    sameTime -> Text(
+                        stringResource(R.string.schedule_same_time),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    isNight -> Text(
+                        stringResource(R.string.schedule_night_split),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
+
+                Spacer(Modifier.height(4.dp))
+
+                TextButton(
+                    onClick = {
+                        val period = SchedulePeriod(startTime!!, endTime!!)
+                        val next = ScheduleRules.add(periods, period)
+                        if (next == null) {
+                            error = if (periods.size >= ScheduleRules.MAX_PERIODS) {
+                                R.string.schedule_max_reached
+                            } else {
+                                R.string.schedule_overlap
+                            }
+                        } else {
+                            periods = next
+                            error = null
+                        }
+                    },
+                    enabled = canAdd
+                ) { Text(stringResource(R.string.schedule_add_period)) }
             }
         },
         confirmButton = {
-            TextButton(
-                onClick = { onConfirm(SchedulePeriod(startTime!!, endTime!!)) },
-                enabled = valid
-            ) { Text(stringResource(R.string.save)) }
+            TextButton(onClick = { onConfirm(ScheduleRules.sorted(periods)) }) {
+                Text(stringResource(R.string.save))
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }

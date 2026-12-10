@@ -343,7 +343,8 @@ fun AppShell(
             onSelect = { sessionViewModel.selectServer(it) },
             onRename = { id, name -> sessionViewModel.renameServer(id, name) },
             onCreate = { name -> sessionViewModel.createServer(name) },
-            onDelete = { id -> sessionViewModel.deleteServer(id) }
+            onDelete = { id -> sessionViewModel.deleteServer(id) },
+            onDuplicate = { id -> sessionViewModel.duplicateServer(id) }
         )
     }
 }

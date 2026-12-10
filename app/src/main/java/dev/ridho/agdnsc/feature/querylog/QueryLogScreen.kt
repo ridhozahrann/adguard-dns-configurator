@@ -1,6 +1,7 @@
 package dev.ridho.agdnsc.feature.querylog
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -35,6 +39,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+private data class PendingRule(val domain: String, val allow: Boolean)
+
 @Composable
 fun QueryLogScreen(
     viewModel: QueryLogViewModel,
@@ -43,6 +49,8 @@ fun QueryLogScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var confirmClear by remember { mutableStateOf(false) }
+    var pendingRule by remember { mutableStateOf<PendingRule?>(null) }
+    var deviceMenu by remember { mutableStateOf(false) }
 
     if (confirmClear) {
         ConfirmDialog(
@@ -55,6 +63,19 @@ fun QueryLogScreen(
                 viewModel.clear()
             },
             onDismiss = { confirmClear = false }
+        )
+    }
+
+    pendingRule?.let { rule ->
+        ConfirmDialog(
+            title = stringResource(R.string.query_log_rule_title, rule.domain),
+            text = stringResource(R.string.query_log_rule_text),
+            confirmLabel = stringResource(R.string.add_entry),
+            onConfirm = {
+                viewModel.addRule(rule.domain, rule.allow)
+                pendingRule = null
+            },
+            onDismiss = { pendingRule = null }
         )
     }
 
@@ -94,8 +115,7 @@ fun QueryLogScreen(
                 )
             }
 
-            val error = state.error
-            if (error != null) {
+            state.error?.let { error ->
                 item {
                     Column {
                         Banner(error, isError = true)
@@ -117,6 +137,24 @@ fun QueryLogScreen(
             if (state.cleared) {
                 item { Banner(stringResource(R.string.query_log_cleared)) }
             }
+            state.message?.let { message ->
+                item {
+                    Column {
+                        Banner(message)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            TextButton(onClick = viewModel::clearMessage) {
+                                Text(stringResource(R.string.dismiss))
+                            }
+                        }
+                    }
+                }
+            }
+            if (state.readOnly) {
+                item { Banner(stringResource(R.string.read_only)) }
+            }
 
             item {
                 OutlinedTextField(
@@ -126,6 +164,63 @@ fun QueryLogScreen(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+            }
+
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        stringResource(R.string.query_log_filters),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LogStatus.entries.forEach { status ->
+                            FilterChip(
+                                selected = state.status == status,
+                                onClick = { viewModel.setStatus(status) },
+                                label = { Text(stringResource(statusLabel(status))) }
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LogTimespan.entries.forEach { span ->
+                            FilterChip(
+                                selected = state.timespan == span,
+                                onClick = { viewModel.setTimespan(span) },
+                                label = { Text(stringResource(timespanLabel(span))) }
+                            )
+                        }
+                    }
+                    Box {
+                        TextButton(onClick = { deviceMenu = true }, enabled = state.devices.isNotEmpty()) {
+                            Text(
+                                stringResource(
+                                    R.string.device_type_value,
+                                    state.devices.firstOrNull { it.id == state.deviceId }?.name
+                                        ?: stringResource(R.string.query_log_all_devices)
+                                )
+                            )
+                        }
+                        DropdownMenu(expanded = deviceMenu, onDismissRequest = { deviceMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.query_log_all_devices)) },
+                                onClick = {
+                                    viewModel.setDevice(null)
+                                    deviceMenu = false
+                                }
+                            )
+                            state.devices.forEach { device ->
+                                DropdownMenuItem(
+                                    text = { Text(device.name) },
+                                    onClick = {
+                                        viewModel.setDevice(device.id)
+                                        deviceMenu = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             if (state.entries.isEmpty() && !state.loading) {
@@ -139,14 +234,39 @@ fun QueryLogScreen(
             }
 
             items(items = state.visible) { entry ->
-                QueryLogRow(entry)
+                QueryLogRow(
+                    entry = entry,
+                    actionsEnabled = !state.readOnly,
+                    onRule = { allow -> pendingRule = PendingRule(entry.domain, allow) }
+                )
+            }
+
+            if (state.hasMore) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        if (state.loadingMore) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            TextButton(onClick = viewModel::loadMore) {
+                                Text(stringResource(R.string.query_log_load_more))
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun QueryLogRow(entry: QueryLogEntry) {
+private fun QueryLogRow(
+    entry: QueryLogEntry,
+    actionsEnabled: Boolean,
+    onRule: (Boolean) -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -156,23 +276,52 @@ private fun QueryLogRow(entry: QueryLogEntry) {
         Column(modifier = Modifier.weight(1f)) {
             Text(entry.domain, style = MaterialTheme.typography.bodyMedium)
             Text(
-                formatTime(entry.timeMillis) + (entry.category?.let { " · $it" } ?: ""),
+                buildString {
+                    append(formatTime(entry.timeMillis))
+                    entry.category?.let { append(" · "); append(it) }
+                    entry.source?.let { append(" · "); append(it) }
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        val color = if (entry.blocked) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.onSurfaceVariant
-        Surface(color = color.copy(alpha = 0.14f), shape = MaterialTheme.shapes.small) {
+        Surface(
+            color = (if (entry.blocked) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurfaceVariant).copy(alpha = 0.14f),
+            shape = MaterialTheme.shapes.small
+        ) {
             Text(
                 stringResource(if (entry.blocked) R.string.query_log_blocked else R.string.query_log_allowed),
-                color = color,
+                color = if (entry.blocked) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
             )
+        }
+        if (actionsEnabled) {
+            TextButton(onClick = { onRule(entry.blocked) }) {
+                Text(
+                    stringResource(
+                        if (entry.blocked) R.string.query_log_allow else R.string.query_log_block
+                    ),
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
         }
     }
 }
 
 private fun formatTime(millis: Long): String =
     if (millis <= 0) "" else SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(millis))
+
+private fun statusLabel(status: LogStatus): Int = when (status) {
+    LogStatus.ALL -> R.string.query_log_status_all
+    LogStatus.BLOCKED -> R.string.query_log_status_blocked
+    LogStatus.ALLOWED -> R.string.query_log_status_allowed
+}
+
+private fun timespanLabel(span: LogTimespan): Int = when (span) {
+    LogTimespan.HOUR -> R.string.timespan_1h
+    LogTimespan.DAY -> R.string.timespan_24h
+    LogTimespan.WEEK -> R.string.timespan_7d
+}

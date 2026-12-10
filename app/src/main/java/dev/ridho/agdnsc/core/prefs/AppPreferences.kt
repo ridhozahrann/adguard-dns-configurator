@@ -30,6 +30,10 @@ class AppPreferences(context: Context) : SessionPrefs {
         get() = prefs.getString(KEY_THEME, "SYSTEM") ?: "SYSTEM"
         set(value) = prefs.edit().putString(KEY_THEME, value).apply()
 
+    var biometricLock: Boolean
+        get() = prefs.getBoolean(KEY_BIOMETRIC, false)
+        set(value) = prefs.edit().putBoolean(KEY_BIOMETRIC, value).apply()
+
     override var cachedSessionJson: String?
         get() = prefs.getString(KEY_SESSION_CACHE, null)
         set(value) = prefs.edit().putString(KEY_SESSION_CACHE, value).apply()
@@ -58,6 +62,7 @@ class AppPreferences(context: Context) : SessionPrefs {
         const val KEY_SERVER_ID = "server_id"
         const val KEY_ADVANCED = "advanced_mode"
         const val KEY_THEME = "theme_mode"
+        const val KEY_BIOMETRIC = "biometric_lock"
         const val KEY_SESSION_CACHE = "session_cache"
         const val KEY_SERVERS_CACHE = "servers_cache"
         const val KEY_LAST_SYNC = "last_sync"

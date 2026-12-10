@@ -187,18 +187,57 @@ data class QueryLogEntry(
     val deviceId: String?,
     val timeMillis: Long,
     val blocked: Boolean,
+    val status: String?,
+    val source: String?,
     val filterId: String?,
     val category: String?,
+    val company: String?,
+    val country: String?,
     val requestType: String?
 )
+
+data class QueryLogPage(val entries: List<QueryLogEntry>, val nextCursor: String?)
+
+data class DeviceDnsAddresses(
+    val doh: String? = null,
+    val dohAuth: String? = null,
+    val dot: String? = null,
+    val doq: String? = null,
+    val bootstrap: List<String> = emptyList()
+) {
+    val isEmpty: Boolean get() = doh == null && dot == null && doq == null
+}
+
+enum class DeviceType(val apiValue: String) {
+    ANDROID("ANDROID"),
+    IOS("IOS"),
+    WINDOWS("WINDOWS"),
+    MAC("MAC"),
+    LINUX("LINUX"),
+    ROUTER("ROUTER"),
+    SMART_TV("SMART_TV"),
+    GAME_CONSOLE("GAME_CONSOLE"),
+    UNKNOWN("UNKNOWN");
+
+    companion object {
+        fun from(value: String?): DeviceType =
+            entries.firstOrNull { it.apiValue.equals(value, ignoreCase = true) } ?: UNKNOWN
+    }
+}
 
 data class Device(
     val id: String,
     val name: String,
     val type: String?,
     val protectionEnabled: Boolean,
-    val serverId: String?
+    val serverId: String?,
+    val dohAuthEnabled: Boolean = false,
+    val detectDohAuthOnly: Boolean = false,
+    val addresses: DeviceDnsAddresses = DeviceDnsAddresses()
 )
+
+/** Satu baris peringkat statistik (device, company, kategori, negara, filter). */
+data class RankItem(val label: String, val queries: Long, val blocked: Long = 0)
 
 data class ServerSettings(
     val protectionEnabled: Boolean = false,

@@ -2,6 +2,8 @@ package dev.ridho.agdnsc.feature.presets
 
 import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.domain.model.BlockingMode
+import dev.ridho.agdnsc.domain.model.FilterItem
+import dev.ridho.agdnsc.domain.model.FilterList
 import dev.ridho.agdnsc.domain.model.ServerSettings
 
 enum class PresetKind {
@@ -9,6 +11,20 @@ enum class PresetKind {
     STRICT,
     FAMILY,
     LOW_BLOCKING;
+
+    /** Nama filter dari katalog API; dicari saat preset diterapkan, bukan ID tetap. */
+    val filterNames: List<String>
+        get() = when (this) {
+            SET_AND_FORGET -> listOf("AdGuard DNS filter")
+            STRICT -> listOf(
+                "AdGuard DNS filter",
+                "AdAway",
+                "AdGuard Mobile Ads filter",
+                "Peter Lowe's list"
+            )
+            FAMILY -> listOf("AdGuard DNS filter", "AdGuard Family")
+            LOW_BLOCKING -> listOf("AdGuard DNS filter")
+        }
 
     val titleRes: Int
         get() = when (this) {
@@ -29,13 +45,64 @@ enum class PresetKind {
 
 data class PresetChange(val labelRes: Int, val from: String, val to: String)
 
+data class PresetOutcome(
+    val settings: ServerSettings,
+    val filtersEnabled: Int = 0,
+    val filtersMissing: List<String> = emptyList()
+)
+
 /**
  * Preset dihitung dari pengaturan saat ini, tanpa menghapus user rules atau filter kustom.
  * Filter hanya diaktifkan lewat sakelar induk, jadi tidak ada ID filter yang di-hardcode.
  */
 object PresetCatalog {
 
-    fun apply(kind: PresetKind, current: ServerSettings): ServerSettings = when (kind) {
+    /**
+     * Terapkan preset. Filter dicari lewat nama di katalog; filter yang tidak ada dilewati
+     * dan dilaporkan (partial apply), sesuai PRD FR-P1.
+     */
+    fun apply(
+        kind: PresetKind,
+        current: ServerSettings,
+        catalog: List<FilterList> = emptyList()
+    ): PresetOutcome {
+        val base = applyToggles(kind, current)
+        if (catalog.isEmpty()) {
+            return PresetOutcome(base, filtersEnabled = 0, filtersMissing = kind.filterNames)
+        }
+
+        val matched = mutableListOf<FilterList>()
+        val missing = mutableListOf<String>()
+        kind.filterNames.forEach { name ->
+            val found = catalog.firstOrNull { it.name.equals(name, ignoreCase = true) }
+                ?: catalog.firstOrNull { it.name.contains(name, ignoreCase = true) }
+            if (found == null) missing += name
+            else if (matched.none { it.id == found.id }) matched += found
+        }
+
+        if (matched.isEmpty()) {
+            return PresetOutcome(base.copy(filterLists = base.filterLists.copy(enabled = true)), 0, missing)
+        }
+
+        val enabledIds = matched.map { it.id }.toSet()
+        val existing = base.filterLists.filters
+        val merged = linkedMapOf<String, Boolean>()
+        existing.forEach { merged[it.filterId] = it.enabled }
+        enabledIds.forEach { id -> merged[id] = true }
+
+        return PresetOutcome(
+            settings = base.copy(
+                filterLists = base.filterLists.copy(
+                    enabled = true,
+                    filters = merged.map { FilterItem(it.key, it.value) }
+                )
+            ),
+            filtersEnabled = enabledIds.size,
+            filtersMissing = missing
+        )
+    }
+
+    private fun applyToggles(kind: PresetKind, current: ServerSettings): ServerSettings = when (kind) {
         PresetKind.SET_AND_FORGET -> current.copy(
             protectionEnabled = true,
             safebrowsing = current.safebrowsing.copy(

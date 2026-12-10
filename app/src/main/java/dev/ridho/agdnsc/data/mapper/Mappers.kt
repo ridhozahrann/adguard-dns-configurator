@@ -4,8 +4,13 @@ import dev.ridho.agdnsc.data.dto.AccessSettingsDto
 import dev.ridho.agdnsc.data.dto.AccessibleAccountDto
 import dev.ridho.agdnsc.data.dto.AccountLimitsDto
 import dev.ridho.agdnsc.data.dto.BlockingModeSettingsDto
+import dev.ridho.agdnsc.data.dto.CategoryQueriesStatsDto
+import dev.ridho.agdnsc.data.dto.CompanyQueriesStatsDto
+import dev.ridho.agdnsc.data.dto.CountryQueriesStatsDto
 import dev.ridho.agdnsc.data.dto.DeviceDto
+import dev.ridho.agdnsc.data.dto.DeviceQueriesStatsDto
 import dev.ridho.agdnsc.data.dto.DomainQueriesStatsDto
+import dev.ridho.agdnsc.data.dto.FilterListQueriesStatsDto
 import dev.ridho.agdnsc.data.dto.QueryLogItemDto
 import dev.ridho.agdnsc.data.dto.QueriesStatsDto
 import dev.ridho.agdnsc.data.dto.TimeQueriesStatsDto
@@ -30,6 +35,7 @@ import dev.ridho.agdnsc.domain.model.BlockedService
 import dev.ridho.agdnsc.domain.model.BlockingMode
 import dev.ridho.agdnsc.domain.model.BlockingModeSettings
 import dev.ridho.agdnsc.domain.model.Device
+import dev.ridho.agdnsc.domain.model.DeviceDnsAddresses
 import dev.ridho.agdnsc.domain.model.DnsServer
 import dev.ridho.agdnsc.domain.model.DomainStat
 import dev.ridho.agdnsc.domain.model.FilterItem
@@ -40,6 +46,7 @@ import dev.ridho.agdnsc.domain.model.LicenseInfo
 import dev.ridho.agdnsc.domain.model.LicenseType
 import dev.ridho.agdnsc.domain.model.Limit
 import dev.ridho.agdnsc.domain.model.QueryLogEntry
+import dev.ridho.agdnsc.domain.model.RankItem
 import dev.ridho.agdnsc.domain.model.StatsBucket
 import dev.ridho.agdnsc.domain.model.StatsSummary
 import dev.ridho.agdnsc.domain.model.ParentalSettings
@@ -155,17 +162,62 @@ object Mappers {
         name = dto.name,
         type = dto.deviceType,
         protectionEnabled = dto.settings?.protectionEnabled ?: false,
-        serverId = dto.dnsServerId
+        serverId = dto.dnsServerId,
+        dohAuthEnabled = dto.settings?.dohAuthEnabled ?: false,
+        detectDohAuthOnly = dto.settings?.detectDohAuthOnly ?: false,
+        addresses = DeviceDnsAddresses(
+            doh = dto.dnsAddresses?.doh,
+            dohAuth = dto.dnsAddresses?.dohAuth,
+            dot = dto.dnsAddresses?.dot,
+            doq = dto.dnsAddresses?.doq,
+            bootstrap = dto.dnsAddresses?.bootstrap.orEmpty()
+        )
     )
 
-    fun toDomain(dto: QueryLogItemDto) = QueryLogEntry(
-        domain = dto.domain,
-        deviceId = dto.deviceId,
-        timeMillis = dto.timeMillis,
-        blocked = dto.filteringInfo?.filteringStatus?.equals("BLOCKED", ignoreCase = true) == true,
-        filterId = dto.filteringInfo?.filterId,
-        category = dto.filteringInfo?.categoryId ?: dto.categoryType,
-        requestType = dto.requestType
+    fun toDomain(dto: QueryLogItemDto): QueryLogEntry {
+        val status = dto.filteringInfo?.filteringStatus
+        return QueryLogEntry(
+            domain = dto.domain,
+            deviceId = dto.deviceId,
+            timeMillis = dto.timeMillis,
+            blocked = status?.contains("BLOCKED", ignoreCase = true) == true,
+            status = status,
+            source = dto.filteringInfo?.filteringType,
+            filterId = dto.filteringInfo?.filterId,
+            category = dto.filteringInfo?.categoryId ?: dto.categoryType,
+            company = dto.companyId,
+            country = dto.responseCountry,
+            requestType = dto.requestType
+        )
+    }
+
+    fun toDomain(dto: DeviceQueriesStatsDto) = RankItem(
+        label = dto.deviceId,
+        queries = dto.value.queries,
+        blocked = dto.value.blocked
+    )
+
+    fun toDomain(dto: CompanyQueriesStatsDto) = RankItem(
+        label = dto.companyName,
+        queries = dto.value.queries,
+        blocked = dto.value.blocked
+    )
+
+    fun toDomain(dto: CategoryQueriesStatsDto) = RankItem(
+        label = dto.categoryType ?: "UNKNOWN",
+        queries = dto.queries
+    )
+
+    fun toDomain(dto: CountryQueriesStatsDto) = RankItem(
+        label = dto.country,
+        queries = dto.value.queries,
+        blocked = dto.value.blocked
+    )
+
+    fun toDomain(dto: FilterListQueriesStatsDto) = RankItem(
+        label = dto.filterId,
+        queries = dto.blocked,
+        blocked = dto.blocked
     )
 
     internal fun toDomain(dto: FilterListsSettingsDto?) = FilterListsSettings(

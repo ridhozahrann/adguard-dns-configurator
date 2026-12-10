@@ -120,7 +120,9 @@ data class FilterList(
     val categories: List<String> = emptyList(),
     val homepageUrl: String? = null,
     val sourceUrl: String? = null,
-    val updatedAt: String? = null
+    val updatedAt: String? = null,
+    val syncStatus: String? = null,
+    val availabilityStatus: String? = null
 )
 
 data class FilterListsSettings(

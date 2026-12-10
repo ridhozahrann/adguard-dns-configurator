@@ -55,6 +55,8 @@ fun HomeScreen(
     onOpenQueryLog: () -> Unit,
     onOpenDevices: () -> Unit,
     onOpenPresets: () -> Unit,
+    onOpenFilters: () -> Unit = {},
+    onOpenUserRules: () -> Unit = {},
     onNotify: (String, (() -> Unit)?) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -170,7 +172,14 @@ fun HomeScreen(
                 severity = state.health?.severity,
                 findings = state.health?.findings.orEmpty(),
                 loading = state.loading && state.settings == null,
-                onFix = viewModel::applyFix
+                onFix = { action ->
+                    when (action) {
+                        FixAction.OpenDevices -> onOpenDevices()
+                        FixAction.OpenFilters -> onOpenFilters()
+                        FixAction.OpenUserRules -> onOpenUserRules()
+                        else -> viewModel.applyFix(action)
+                    }
+                }
             )
         }
 
@@ -493,6 +502,10 @@ private fun findingTitle(id: String): Int = when (id) {
     "rule_conflict" -> R.string.health_conflict_title
     "devices" -> R.string.health_devices_title
     "quota" -> R.string.health_quota_title
+    "user_rules_off" -> R.string.health_user_rules_off_title
+    "parental_bypass" -> R.string.health_parental_bypass_title
+    "too_many_filters" -> R.string.health_too_many_filters_title
+    "user_rules_limit" -> R.string.health_user_rules_limit_title
     else -> R.string.health_protection_title
 }
 
@@ -504,5 +517,9 @@ private fun findingDetail(id: String): Int = when (id) {
     "rule_conflict" -> R.string.health_conflict_detail
     "devices" -> R.string.health_devices_detail
     "quota" -> R.string.health_quota_detail
+    "user_rules_off" -> R.string.health_user_rules_off_detail
+    "parental_bypass" -> R.string.health_parental_bypass_detail
+    "too_many_filters" -> R.string.health_too_many_filters_detail
+    "user_rules_limit" -> R.string.health_user_rules_limit_detail
     else -> R.string.health_protection_detail
 }

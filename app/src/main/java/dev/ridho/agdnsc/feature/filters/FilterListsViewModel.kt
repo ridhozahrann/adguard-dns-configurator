@@ -8,6 +8,8 @@ import dev.ridho.agdnsc.data.mapper.DnsSettingsPatch
 import dev.ridho.agdnsc.di.AppContainer
 import dev.ridho.agdnsc.domain.model.FilterItem
 import dev.ridho.agdnsc.domain.model.FilterList
+import dev.ridho.agdnsc.domain.model.FilterListType
+import dev.ridho.agdnsc.domain.model.LicenseType
 import dev.ridho.agdnsc.domain.model.SessionStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +18,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+enum class FilterTypeTab { ALL, INTERNAL, CUSTOM }
 
 data class FilterListsUiState(
     val loading: Boolean = true,
@@ -26,11 +30,23 @@ data class FilterListsUiState(
     val configured: List<FilterItem> = emptyList(),
     val query: String = "",
     val category: String? = null,
+    val typeFilter: FilterTypeTab = FilterTypeTab.ALL,
+    val licenseType: LicenseType = LicenseType.UNKNOWN,
     val pending: Set<String> = emptySet(),
     val readOnly: Boolean = false,
     val error: String? = null
 ) {
     val activeCount: Int get() = enabledIds.size
+
+    val customCount: Int get() = allFilters.count { it.type == FilterListType.CUSTOM }
+
+    val activeRulesCount: Int
+        get() = allFilters.asSequence()
+            .filter { it.id in enabledIds }
+            .sumOf { it.rulesCount }
+
+    val tierRuleThreshold: Int
+        get() = if (licenseType == LicenseType.STARTER) 100_000 else 300_000
 
     val categories: List<String>
         get() = allFilters.flatMap { it.categories }.distinct().sorted()
@@ -39,7 +55,13 @@ data class FilterListsUiState(
         get() {
             val needle = query.trim()
             return allFilters.filter { filter ->
-                (category == null || category in filter.categories) &&
+                val matchesType = when (typeFilter) {
+                    FilterTypeTab.ALL -> true
+                    FilterTypeTab.INTERNAL -> filter.type == FilterListType.INTERNAL
+                    FilterTypeTab.CUSTOM -> filter.type == FilterListType.CUSTOM
+                }
+                matchesType &&
+                    (category == null || category in filter.categories) &&
                     (needle.isEmpty() || filter.name.contains(needle, ignoreCase = true) ||
                         filter.description?.contains(needle, ignoreCase = true) == true)
             }
@@ -67,7 +89,8 @@ class FilterListsViewModel(private val container: AppContainer) : ViewModel() {
                     _state.update {
                         it.copy(
                             serverId = serverId,
-                            readOnly = session.data?.accessLevel?.canEdit == false
+                            readOnly = session.data?.accessLevel?.canEdit == false,
+                            licenseType = session.data?.license?.type ?: LicenseType.UNKNOWN
                         )
                     }
                     if (session.status == SessionStatus.SIGNED_IN && serverId != null) {
@@ -120,6 +143,8 @@ class FilterListsViewModel(private val container: AppContainer) : ViewModel() {
     fun setQuery(value: String) = _state.update { it.copy(query = value) }
 
     fun setCategory(value: String?) = _state.update { it.copy(category = value) }
+
+    fun setTypeFilter(tab: FilterTypeTab) = _state.update { it.copy(typeFilter = tab) }
 
     fun clearError() = _state.update { it.copy(error = null) }
 

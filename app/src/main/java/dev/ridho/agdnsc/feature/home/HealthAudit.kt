@@ -36,7 +36,7 @@ object HealthAudit {
                 id = "filters",
                 weight = 20,
                 severity = Severity.CRITICAL,
-                fix = FixAction.None
+                fix = FixAction.OpenFilters
             )
         }
 
@@ -96,6 +96,46 @@ object HealthAudit {
                 severity = Severity.WARNING,
                 fix = FixAction.None,
                 arg = (limits.requests.fraction * 100).toInt().toString()
+            )
+        }
+
+        // Pemeriksaan lanjutan tanpa mengubah bobot dasar 0–100.
+        if (settings.userRules.rules.isNotEmpty() && !settings.userRules.enabled) {
+            findings += Finding(
+                id = "user_rules_off",
+                weight = 0,
+                severity = Severity.WARNING,
+                fix = FixAction.SetUserRulesEnabled(true)
+            )
+        }
+
+        if (settings.parental.enabled && !settings.blockPrivateRelay) {
+            findings += Finding(
+                id = "parental_bypass",
+                weight = 0,
+                severity = Severity.WARNING,
+                fix = FixAction.SetBlockPrivateRelay(true)
+            )
+        }
+
+        val activeFilters = settings.filterLists.filters.count { it.enabled }
+        if (settings.filterLists.enabled && activeFilters >= 6) {
+            findings += Finding(
+                id = "too_many_filters",
+                weight = 0,
+                severity = Severity.WARNING,
+                fix = FixAction.OpenFilters,
+                arg = activeFilters.toString()
+            )
+        }
+
+        if (limits.userRules.limit > 0 && settings.userRules.rules.size >= limits.userRules.limit * 0.9f) {
+            findings += Finding(
+                id = "user_rules_limit",
+                weight = 0,
+                severity = Severity.WARNING,
+                fix = FixAction.OpenUserRules,
+                arg = "${settings.userRules.rules.size}/${limits.userRules.limit}"
             )
         }
 

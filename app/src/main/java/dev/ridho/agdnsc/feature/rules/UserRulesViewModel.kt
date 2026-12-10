@@ -23,6 +23,7 @@ data class UserRulesUiState(
     val draft: String = "",
     val pending: Boolean = false,
     val readOnly: Boolean = false,
+    val maxRules: Int = MAX_RULES,
     val error: String? = null,
     val message: String? = null
 ) {
@@ -35,7 +36,7 @@ data class UserRulesUiState(
         get() = rules.indexOfFirst { it.any(Char::isWhitespace) }.takeIf { it >= 0 }?.plus(1)
 
     val dirty: Boolean get() = rules != savedRules
-    val canSave: Boolean get() = dirty && invalidLine == null && rules.size <= MAX_RULES
+    val canSave: Boolean get() = dirty && invalidLine == null && rules.size <= maxRules
 }
 
 const val MAX_RULES = 5000
@@ -53,9 +54,11 @@ class UserRulesViewModel(private val container: AppContainer) : ViewModel() {
             combine(sessionRepo.activeServerId, sessionRepo.state) { id, session -> id to session }
                 .collectLatest { (serverId, session) ->
                     _state.update {
+                        val apiLimit = session.data?.limits?.userRules?.limit?.toInt() ?: 0
                         it.copy(
                             serverId = serverId,
-                            readOnly = session.data?.accessLevel?.canEdit == false
+                            readOnly = session.data?.accessLevel?.canEdit == false,
+                            maxRules = if (apiLimit > 0) apiLimit else MAX_RULES
                         )
                     }
                     if (session.status == SessionStatus.SIGNED_IN && serverId != null) {
@@ -119,9 +122,27 @@ class UserRulesViewModel(private val container: AppContainer) : ViewModel() {
         applyRules(RuleCodec.withoutDomain(current.rules, domain))
     }
 
-    private fun applyRules(rules: List<String>) {
+    fun applyPack(pack: AllowlistPack) {
+        val current = _state.value
+        if (current.readOnly || current.pending) return
+        val next = TroubleshootingPacks.applyPack(current.rules, pack)
+        if (next.size > current.maxRules) return
+        if (next == current.rules && current.rulesEnabled) return
+        applyRules(next, enableIfNeeded = true)
+    }
+
+    fun removePack(pack: AllowlistPack) {
+        val current = _state.value
+        if (current.readOnly || current.pending) return
+        val next = TroubleshootingPacks.removePack(current.rules, pack)
+        if (next == current.rules) return
+        applyRules(next)
+    }
+
+    private fun applyRules(rules: List<String>, enableIfNeeded: Boolean = false) {
         val current = _state.value
         val serverId = current.serverId ?: return
+        val shouldEnable = enableIfNeeded && !current.rulesEnabled
         // Tampilkan dulu, kirim sesudahnya; jika gagal, kembalikan draft lama.
         _state.update {
             it.copy(
@@ -133,13 +154,21 @@ class UserRulesViewModel(private val container: AppContainer) : ViewModel() {
         }
 
         viewModelScope.launch {
-            val patch = DnsSettingsPatch()
+            val builder = DnsSettingsPatch()
                 .nestedStrings("user_rules_settings", "rules", rules)
-                .build()
+            if (shouldEnable) {
+                builder.nestedBoolean("user_rules_settings", "enabled", true)
+            }
+            val patch = builder.build()
 
             when (val result = serverRepo.patchSettings(serverId, patch)) {
                 is ApiResult.Success -> _state.update {
-                    it.copy(savedRules = rules, pending = false, message = SAVED)
+                    it.copy(
+                        savedRules = rules,
+                        rulesEnabled = if (shouldEnable) true else it.rulesEnabled,
+                        pending = false,
+                        message = SAVED
+                    )
                 }
                 is ApiResult.Failure -> _state.update {
                     it.copy(

@@ -27,7 +27,10 @@ sealed interface FixAction {
     data class SetProtection(val enabled: Boolean) : FixAction
     data class SetSafebrowsing(val enabled: Boolean) : FixAction
     data class SetBlockingMode(val mode: BlockingMode) : FixAction
+    data class SetUserRulesEnabled(val enabled: Boolean) : FixAction
+    data class SetBlockPrivateRelay(val enabled: Boolean) : FixAction
     data object OpenUserRules : FixAction
+    data object OpenFilters : FixAction
     data object OpenDevices : FixAction
     data object None : FixAction
 }

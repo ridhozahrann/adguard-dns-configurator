@@ -1,4 +1,4 @@
-package dev.ridho.agdnsc.feature.presets
+﻿package dev.ridho.agdnsc.feature.presets
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -7,6 +7,7 @@ import dev.ridho.agdnsc.core.network.ErrorMapper
 import dev.ridho.agdnsc.data.mapper.SettingsCodec
 import dev.ridho.agdnsc.di.AppContainer
 import dev.ridho.agdnsc.domain.model.FilterList
+import dev.ridho.agdnsc.domain.model.LicenseType
 import dev.ridho.agdnsc.domain.model.ServerSettings
 import dev.ridho.agdnsc.domain.model.SessionStatus
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,9 +28,12 @@ data class PresetsUiState(
     val applying: Boolean = false,
     val undo: ServerSettings? = null,
     val readOnly: Boolean = false,
+    val licenseType: LicenseType = LicenseType.UNKNOWN,
     val catalog: List<FilterList> = emptyList(),
     val filtersEnabled: Int = 0,
+    val filtersDisabled: Int = 0,
     val filtersMissing: List<String> = emptyList(),
+    val matchedFilters: List<FilterList> = emptyList(),
     val error: String? = null,
     val applied: Boolean = false,
     val reverted: Boolean = false
@@ -50,7 +54,8 @@ class PresetsViewModel(private val container: AppContainer) : ViewModel() {
                     _state.update {
                         it.copy(
                             serverId = serverId,
-                            readOnly = session.data?.accessLevel?.canEdit == false
+                            readOnly = session.data?.accessLevel?.canEdit == false,
+                            licenseType = session.data?.license?.type ?: LicenseType.UNKNOWN
                         )
                     }
                     if (session.status == SessionStatus.SIGNED_IN && serverId != null) {
@@ -69,12 +74,16 @@ class PresetsViewModel(private val container: AppContainer) : ViewModel() {
                 preview = outcome.settings,
                 changes = PresetCatalog.changes(current, outcome.settings),
                 filtersEnabled = outcome.filtersEnabled,
-                filtersMissing = outcome.filtersMissing
+                filtersDisabled = outcome.filtersDisabled,
+                filtersMissing = outcome.filtersMissing,
+                matchedFilters = outcome.matchedFilters
             )
         }
     }
 
-    fun dismissPreview() = _state.update { it.copy(previewing = null, preview = null, changes = emptyList()) }
+    fun dismissPreview() = _state.update {
+        it.copy(previewing = null, preview = null, changes = emptyList(), matchedFilters = emptyList())
+    }
 
     fun clearError() = _state.update { it.copy(error = null) }
 
@@ -99,6 +108,7 @@ class PresetsViewModel(private val container: AppContainer) : ViewModel() {
                         changes = emptyList(),
                         applied = true,
                         filtersEnabled = current.filtersEnabled,
+                        filtersDisabled = current.filtersDisabled,
                         filtersMissing = current.filtersMissing
                     )
                 }

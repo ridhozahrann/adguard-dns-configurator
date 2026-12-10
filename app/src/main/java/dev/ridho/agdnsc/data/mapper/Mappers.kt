@@ -134,7 +134,9 @@ object Mappers {
             .orEmpty(),
         homepageUrl = dto.internalDetails?.homepageUrl,
         sourceUrl = dto.internalDetails?.sourceUrl ?: dto.custom?.source?.sourceUrl,
-        updatedAt = dto.timeUpdated
+        updatedAt = dto.timeUpdated,
+        syncStatus = dto.custom?.syncStatus,
+        availabilityStatus = dto.custom?.availabilityStatus
     )
 
     fun toDomain(dto: WebServiceDto) = WebService(id = dto.id, name = dto.name)

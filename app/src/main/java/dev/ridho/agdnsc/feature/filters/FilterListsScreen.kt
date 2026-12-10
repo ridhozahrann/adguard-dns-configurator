@@ -31,6 +31,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.domain.model.FilterList
 import dev.ridho.agdnsc.domain.model.FilterListType
+import dev.ridho.agdnsc.domain.model.LicenseType
+import dev.ridho.agdnsc.ui.components.Badge
 import dev.ridho.agdnsc.ui.components.Banner
 import dev.ridho.agdnsc.ui.components.shortCount
 
@@ -72,6 +74,22 @@ fun FilterListsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (state.activeRulesCount > 0 || state.licenseType != LicenseType.UNKNOWN) {
+                    val rulesLabel = stringResource(
+                        R.string.filter_active_rules_summary,
+                        state.activeRulesCount.toLong().shortCount()
+                    )
+                    val summary = if (state.licenseType != LicenseType.UNKNOWN) {
+                        "$rulesLabel · ${state.licenseType.name}"
+                    } else {
+                        rulesLabel
+                    }
+                    Text(
+                        summary,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
             val error = state.error
@@ -100,6 +118,16 @@ fun FilterListsScreen(
             if (state.readOnly) {
                 item { Banner(stringResource(R.string.read_only)) }
             }
+            if (state.activeRulesCount > state.tierRuleThreshold) {
+                item {
+                    Banner(
+                        stringResource(
+                            R.string.filter_tier_limit_warning,
+                            state.activeRulesCount.toLong().shortCount()
+                        )
+                    )
+                }
+            }
 
             item {
                 OutlinedTextField(
@@ -111,7 +139,32 @@ fun FilterListsScreen(
                 )
             }
 
-            if (state.categories.isNotEmpty()) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = state.typeFilter == FilterTypeTab.ALL,
+                        onClick = { viewModel.setTypeFilter(FilterTypeTab.ALL) },
+                        label = { Text(stringResource(R.string.filter_type_all)) }
+                    )
+                    FilterChip(
+                        selected = state.typeFilter == FilterTypeTab.INTERNAL,
+                        onClick = { viewModel.setTypeFilter(FilterTypeTab.INTERNAL) },
+                        label = { Text(stringResource(R.string.filter_type_builtin)) }
+                    )
+                    FilterChip(
+                        selected = state.typeFilter == FilterTypeTab.CUSTOM,
+                        onClick = { viewModel.setTypeFilter(FilterTypeTab.CUSTOM) },
+                        label = {
+                            Text(stringResource(R.string.filter_type_custom, state.customCount))
+                        }
+                    )
+                }
+            }
+
+            if (state.categories.isNotEmpty() && state.typeFilter != FilterTypeTab.CUSTOM) {
                 item {
                     Row(
                         modifier = Modifier
@@ -143,6 +196,10 @@ fun FilterListsScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+            } else if (state.typeFilter == FilterTypeTab.CUSTOM && state.customCount == 0 && !state.loading) {
+                item {
+                    Banner(stringResource(R.string.filter_custom_empty_note))
                 }
             } else if (state.allFilters.isNotEmpty() && state.visibleFilters.isEmpty()) {
                 item {
@@ -190,11 +247,22 @@ private fun FilterRow(
                 )
                 if (filter.type == FilterListType.CUSTOM) {
                     Spacer(Modifier.size(6.dp))
-                    Text(
+                    Badge(
                         stringResource(R.string.custom_badge),
-                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
+                    val status = filter.availabilityStatus ?: filter.syncStatus
+                    if (!status.isNullOrBlank()) {
+                        Spacer(Modifier.size(4.dp))
+                        val isIssue = status.contains("UNAVAILABLE", ignoreCase = true) ||
+                            status.contains("ERROR", ignoreCase = true) ||
+                            status.contains("FAILED", ignoreCase = true)
+                        Badge(
+                            status,
+                            color = if (isIssue) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.secondary
+                        )
+                    }
                 }
             }
             val rulesText = stringResource(
@@ -213,6 +281,14 @@ private fun FilterRow(
                     meta,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (filter.type == FilterListType.CUSTOM && !filter.sourceUrl.isNullOrBlank()) {
+                Text(
+                    filter.sourceUrl,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
                 )
             }
             filter.description?.let { description ->

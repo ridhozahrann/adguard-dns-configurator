@@ -1,0 +1,551 @@
+﻿[
+    {
+        "filterId":  1,
+        "name":  "AdGuard DNS filter",
+        "tags":  [
+                     1
+                 ],
+        "homepage":  "https://github.com/AdguardTeam/AdGuardSDNSFilter"
+    },
+    {
+        "filterId":  24,
+        "name":  "1Hosts (Lite)",
+        "tags":  [
+                     1
+                 ],
+        "homepage":  "https://badmojr.github.io/1Hosts/"
+    },
+    {
+        "filterId":  27,
+        "name":  "OISD Blocklist Big",
+        "tags":  [
+                     1
+                 ],
+        "homepage":  "https://oisd.nl/"
+    },
+    {
+        "filterId":  33,
+        "name":  "Steven Black\u0027s List",
+        "tags":  [
+                     1
+                 ],
+        "homepage":  "https://github.com/StevenBlack/hosts"
+    },
+    {
+        "filterId":  34,
+        "name":  "HaGeZi\u0027s Normal Blocklist",
+        "tags":  [
+                     1
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists"
+    },
+    {
+        "filterId":  3,
+        "name":  "Peter Lowe\u0027s Blocklist",
+        "tags":  [
+                     1
+                 ],
+        "homepage":  "https://pgl.yoyo.org/adservers/"
+    },
+    {
+        "filterId":  48,
+        "name":  "HaGeZi\u0027s Pro Blocklist",
+        "tags":  [
+                     1
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists"
+    },
+    {
+        "filterId":  49,
+        "name":  "HaGeZi\u0027s Ultimate Blocklist",
+        "tags":  [
+                     1,
+                     111
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists"
+    },
+    {
+        "filterId":  4,
+        "name":  "Dan Pollock\u0027s List",
+        "tags":  [
+                     1
+                 ],
+        "homepage":  "https://someonewhocares.org/"
+    },
+    {
+        "filterId":  51,
+        "name":  "HaGeZi\u0027s Pro++ Blocklist",
+        "tags":  [
+                     1,
+                     111
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists"
+    },
+    {
+        "filterId":  53,
+        "name":  "AWAvenue Ads Rule",
+        "tags":  [
+                     1
+                 ],
+        "homepage":  "https://awavenue.top/"
+    },
+    {
+        "filterId":  59,
+        "name":  "AdGuard DNS Popup Hosts filter",
+        "tags":  [
+                     1
+                 ],
+        "homepage":  "https://github.com/AdguardTeam/AdGuardSDNSFilter"
+    },
+    {
+        "filterId":  5,
+        "name":  "OISD Blocklist Small",
+        "tags":  [
+                     1
+                 ],
+        "homepage":  "https://oisd.nl/"
+    },
+    {
+        "filterId":  69,
+        "name":  "ShadowWhisperer Tracking List",
+        "tags":  [
+                     1
+                 ],
+        "homepage":  "https://github.com/ShadowWhisperer/BlockLists"
+    },
+    {
+        "filterId":  70,
+        "name":  "1Hosts (Xtra)",
+        "tags":  [
+                     1,
+                     111
+                 ],
+        "homepage":  "https://badmojr.github.io/1Hosts/"
+    },
+    {
+        "filterId":  37,
+        "name":  "No Google",
+        "tags":  [
+                     4
+                 ],
+        "homepage":  "https://github.com/nickspaargaren/no-google"
+    },
+    {
+        "filterId":  39,
+        "name":  "Dandelion Sprout\u0027s Anti Push Notifications",
+        "tags":  [
+                     4
+                 ],
+        "homepage":  "https://github.com/DandelionSprout/adfilt"
+    },
+    {
+        "filterId":  45,
+        "name":  "HaGeZi\u0027s Allowlist Referral",
+        "tags":  [
+                     4
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists#referral"
+    },
+    {
+        "filterId":  46,
+        "name":  "HaGeZi\u0027s Anti-Piracy Blocklist",
+        "tags":  [
+                     4
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists#piracy"
+    },
+    {
+        "filterId":  47,
+        "name":  "HaGeZi\u0027s Gambling Blocklist",
+        "tags":  [
+                     4
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists#gambling"
+    },
+    {
+        "filterId":  57,
+        "name":  "ShadowWhisperer\u0027s Dating List",
+        "tags":  [
+                     4
+                 ],
+        "homepage":  "https://github.com/ShadowWhisperer/BlockLists"
+    },
+    {
+        "filterId":  60,
+        "name":  "HaGeZi\u0027s Xiaomi Tracker Blocklist",
+        "tags":  [
+                     4
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists"
+    },
+    {
+        "filterId":  61,
+        "name":  "HaGeZi\u0027s Samsung Tracker Blocklist",
+        "tags":  [
+                     4
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists"
+    },
+    {
+        "filterId":  63,
+        "name":  "HaGeZi\u0027s Windows/Office Tracker Blocklist",
+        "tags":  [
+                     4
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists"
+    },
+    {
+        "filterId":  65,
+        "name":  "HaGeZi\u0027s Vivo Tracker Blocklist",
+        "tags":  [
+                     4
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists"
+    },
+    {
+        "filterId":  66,
+        "name":  "HaGeZi\u0027s OPPO \u0026 Realme Tracker Blocklist",
+        "tags":  [
+                     4
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists"
+    },
+    {
+        "filterId":  67,
+        "name":  "HaGeZi\u0027s Apple Tracker Blocklist",
+        "tags":  [
+                     4
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists"
+    },
+    {
+        "filterId":  6,
+        "name":  "Dandelion Sprout\u0027s Game Console Adblock List",
+        "tags":  [
+                     4
+                 ],
+        "homepage":  "https://github.com/DandelionSprout/adfilt"
+    },
+    {
+        "filterId":  72,
+        "name":  "HaGeZi\u0027s LG webOS Tracker Blocklist",
+        "tags":  [
+                     4
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists"
+    },
+    {
+        "filterId":  73,
+        "name":  "HaGeZi\u0027s Huawei Tracker Blocklist",
+        "tags":  [
+                     4
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists"
+    },
+    {
+        "filterId":  7,
+        "name":  "Perflyst and Dandelion Sprout\u0027s Smart-TV Blocklist",
+        "tags":  [
+                     4
+                 ],
+        "homepage":  "https://github.com/Perflyst/PiHoleBlocklist"
+    },
+    {
+        "filterId":  13,
+        "name":  "NOR: Dandelion Sprouts nordiske filtre",
+        "tags":  [
+                     3,
+                     100
+                 ],
+        "homepage":  "https://github.com/DandelionSprout/adfilt"
+    },
+    {
+        "filterId":  14,
+        "name":  "POL: Polish filters for Pi-hole",
+        "tags":  [
+                     3,
+                     101
+                 ],
+        "homepage":  "https://www.certyficate.it/"
+    },
+    {
+        "filterId":  15,
+        "name":  "KOR: YousList",
+        "tags":  [
+                     3,
+                     102
+                 ],
+        "homepage":  "https://github.com/yous/YousList"
+    },
+    {
+        "filterId":  16,
+        "name":  "VNM: ABPVN List",
+        "tags":  [
+                     3,
+                     103
+                 ],
+        "homepage":  "http://abpvn.com/"
+    },
+    {
+        "filterId":  17,
+        "name":  "SWE: Frellwit\u0027s Swedish Hosts File",
+        "tags":  [
+                     3,
+                     104
+                 ],
+        "homepage":  "https://github.com/lassekongo83/Frellwits-filter-lists/"
+    },
+    {
+        "filterId":  19,
+        "name":  "IRN: PersianBlocker list",
+        "tags":  [
+                     3,
+                     106
+                 ],
+        "homepage":  "https://github.com/PersianBlocker/PersianBlocker"
+    },
+    {
+        "filterId":  20,
+        "name":  "MKD: Macedonian Pi-hole Blocklist",
+        "tags":  [
+                     3,
+                     107
+                 ],
+        "homepage":  "https://github.com/cchevy/macedonian-pi-hole-blocklist"
+    },
+    {
+        "filterId":  21,
+        "name":  "CHN: anti-AD",
+        "tags":  [
+                     3,
+                     108
+                 ],
+        "homepage":  "https://anti-ad.net/"
+    },
+    {
+        "filterId":  22,
+        "name":  "IDN: ABPindo",
+        "tags":  [
+                     3,
+                     109
+                 ],
+        "homepage":  "https://github.com/ABPindo/indonesianadblockrules"
+    },
+    {
+        "filterId":  25,
+        "name":  "KOR: filterslists-KO",
+        "tags":  [
+                     3,
+                     102
+                 ],
+        "homepage":  "https://github.com/FilteringDev/filterslists-KO"
+    },
+    {
+        "filterId":  26,
+        "name":  "TUR: turk-adlist",
+        "tags":  [
+                     3,
+                     110
+                 ],
+        "homepage":  "https://github.com/bkrucarci/turk-adlist"
+    },
+    {
+        "filterId":  29,
+        "name":  "CHN: AdRules DNS List",
+        "tags":  [
+                     3,
+                     108
+                 ],
+        "homepage":  "https://github.com/Cats-Team/AdRules"
+    },
+    {
+        "filterId":  35,
+        "name":  "HUN: Hufilter",
+        "tags":  [
+                     3,
+                     112
+                 ],
+        "homepage":  "https://github.com/hufilter/hufilter"
+    },
+    {
+        "filterId":  36,
+        "name":  "LIT: EasyList Lithuania",
+        "tags":  [
+                     3,
+                     113
+                 ],
+        "homepage":  "https://github.com/EasyList-Lithuania/easylist_lithuania"
+    },
+    {
+        "filterId":  40,
+        "name":  "TUR: Turkish Ad Hosts",
+        "tags":  [
+                     3,
+                     110
+                 ],
+        "homepage":  "https://github.com/symbuzzer/Turkish-Ad-Hosts"
+    },
+    {
+        "filterId":  41,
+        "name":  "POL: CERT Polska List of malicious domains",
+        "tags":  [
+                     3,
+                     101
+                 ],
+        "homepage":  "https://cert.pl/posts/2020/03/ostrzezenia_phishing/"
+    },
+    {
+        "filterId":  43,
+        "name":  "ISR: EasyList Hebrew",
+        "tags":  [
+                     3,
+                     114
+                 ],
+        "homepage":  "https://github.com/easylist/EasyListHebrew"
+    },
+    {
+        "filterId":  62,
+        "name":  "Ukrainian Security Filter",
+        "tags":  [
+                     4
+                 ],
+        "homepage":  "https://github.com/braveinnovators/ukrainian-security-filter"
+    },
+    {
+        "filterId":  10,
+        "name":  "Scam Blocklist by DurableNapkin",
+        "tags":  [
+                     2
+                 ],
+        "homepage":  "https://github.com/durablenapkin/scamblocklist"
+    },
+    {
+        "filterId":  11,
+        "name":  "Malicious URL Blocklist (URLHaus)",
+        "tags":  [
+                     2
+                 ],
+        "homepage":  "https://urlhaus.abuse.ch/"
+    },
+    {
+        "filterId":  12,
+        "name":  "Dandelion Sprout\u0027s Anti-Malware List",
+        "tags":  [
+                     2
+                 ],
+        "homepage":  "https://github.com/DandelionSprout/adfilt"
+    },
+    {
+        "filterId":  18,
+        "name":  "Phishing Army",
+        "tags":  [
+                     2
+                 ],
+        "homepage":  "https://phishing.army/"
+    },
+    {
+        "filterId":  30,
+        "name":  "Phishing URL Blocklist (PhishTank and OpenPhish)",
+        "tags":  [
+                     2
+                 ],
+        "homepage":  "https://gitlab.com/malware-filter/phishing-filter"
+    },
+    {
+        "filterId":  31,
+        "name":  "Stalkerware Indicators List",
+        "tags":  [
+                     2
+                 ],
+        "homepage":  "https://github.com/AssoEchap/stalkerware-indicators"
+    },
+    {
+        "filterId":  42,
+        "name":  "ShadowWhisperer\u0027s Malware List",
+        "tags":  [
+                     2
+                 ],
+        "homepage":  "https://github.com/ShadowWhisperer/BlockLists"
+    },
+    {
+        "filterId":  44,
+        "name":  "HaGeZi\u0027s Threat Intelligence Feeds",
+        "tags":  [
+                     2
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists"
+    },
+    {
+        "filterId":  50,
+        "name":  "uBlock₀ filters – Badware risks",
+        "tags":  [
+                     2
+                 ],
+        "homepage":  "https://github.com/uBlockOrigin/uAssets"
+    },
+    {
+        "filterId":  52,
+        "name":  "HaGeZi\u0027s Encrypted DNS/VPN/TOR/Proxy Bypass",
+        "tags":  [
+                     2
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists#bypass"
+    },
+    {
+        "filterId":  54,
+        "name":  "HaGeZi\u0027s DynDNS Blocklist",
+        "tags":  [
+                     2
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists"
+    },
+    {
+        "filterId":  55,
+        "name":  "HaGeZi\u0027s Badware Hoster Blocklist",
+        "tags":  [
+                     2
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists"
+    },
+    {
+        "filterId":  56,
+        "name":  "HaGeZi\u0027s The World\u0027s Most Abused TLDs",
+        "tags":  [
+                     2,
+                     111
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists"
+    },
+    {
+        "filterId":  68,
+        "name":  "HaGeZi\u0027s URL Shortener Blocklist",
+        "tags":  [
+                     2
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists"
+    },
+    {
+        "filterId":  71,
+        "name":  "HaGeZi\u0027s DNS Rebind Protection",
+        "tags":  [
+                     2
+                 ],
+        "homepage":  "https://github.com/hagezi/dns-blocklists"
+    },
+    {
+        "filterId":  8,
+        "name":  "NoCoin Filter List",
+        "tags":  [
+                     2
+                 ],
+        "homepage":  "https://github.com/hoshsadiq/adblock-nocoin-list/"
+    },
+    {
+        "filterId":  9,
+        "name":  "The Big List of Hacked Malware Web Sites",
+        "tags":  [
+                     2
+                 ],
+        "homepage":  "https://github.com/mitchellkrogza/The-Big-List-of-Hacked-Malware-Web-Sites"
+    }
+]

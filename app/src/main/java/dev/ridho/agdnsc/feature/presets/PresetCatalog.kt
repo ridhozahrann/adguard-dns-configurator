@@ -6,30 +6,70 @@ import dev.ridho.agdnsc.domain.model.FilterItem
 import dev.ridho.agdnsc.domain.model.FilterList
 import dev.ridho.agdnsc.domain.model.ServerSettings
 
-enum class PresetKind {
-    SET_AND_FORGET,
-    STRICT,
-    FAMILY,
-    LOW_BLOCKING;
+/** Kelompok preset di layar: dua gaya referensi komunitas + preset tambahan. */
+enum class PresetGuide(val titleRes: Int, val noteRes: Int, val sourceUrl: String?) {
+    YOKOFFING(
+        R.string.guide_yokoffing,
+        R.string.guide_yokoffing_note,
+        "https://github.com/yokoffing/NextDNS-Config"
+    ),
+    KHANH(
+        R.string.guide_khanh,
+        R.string.guide_khanh_note,
+        "https://github.com/khanh0209q/NextDNS-Config-Set-And-Forget"
+    ),
+    OTHER(R.string.guide_other, R.string.guide_other_note, null)
+}
 
-    /** Nama filter dari katalog API; dicari saat preset diterapkan, bukan ID tetap. */
+private const val ADGUARD_DNS = "AdGuard DNS filter"
+private const val HAGEZI_NORMAL = "HaGeZi's Normal Blocklist"
+private const val HAGEZI_PRO = "HaGeZi's Pro Blocklist"
+private const val HAGEZI_PROPP = "HaGeZi's Pro++ Blocklist"
+private const val HAGEZI_THREAT = "HaGeZi's Threat Intelligence Feeds"
+private const val HAGEZI_BYPASS = "HaGeZi's Encrypted DNS/VPN/TOR/Proxy Bypass"
+private const val HAGEZI_GAMBLING = "HaGeZi's Gambling Blocklist"
+private const val OISD_SMALL = "OISD Blocklist Small"
+private const val PHISHING_ARMY = "Phishing Army"
+
+enum class PresetKind(val guide: PresetGuide) {
+    // Gaya yokoffing: tingkat blokir
+    SET_AND_FORGET(PresetGuide.YOKOFFING),
+    BALANCED(PresetGuide.YOKOFFING),
+    STRICT(PresetGuide.YOKOFFING),
+
+    // Gaya khanh: skenario pemakaian
+    PHONE_LAPTOP(PresetGuide.KHANH),
+    HOME_PC(PresetGuide.KHANH),
+    OFFICE(PresetGuide.KHANH),
+
+    // Tambahan
+    FAMILY(PresetGuide.OTHER),
+    LOW_BLOCKING(PresetGuide.OTHER);
+
+    /**
+     * Nama filter dari katalog API (HostlistsRegistry); dicari saat preset diterapkan,
+     * bukan ID tetap. Nama yang tidak ada dilewati dan dilaporkan.
+     */
     val filterNames: List<String>
         get() = when (this) {
-            SET_AND_FORGET -> listOf("AdGuard DNS filter")
-            STRICT -> listOf(
-                "AdGuard DNS filter",
-                "AdAway",
-                "AdGuard Mobile Ads filter",
-                "Peter Lowe's list"
-            )
-            FAMILY -> listOf("AdGuard DNS filter", "AdGuard Family")
-            LOW_BLOCKING -> listOf("AdGuard DNS filter")
+            SET_AND_FORGET -> listOf(ADGUARD_DNS)
+            BALANCED -> listOf(ADGUARD_DNS, HAGEZI_PRO, HAGEZI_THREAT)
+            STRICT -> listOf(ADGUARD_DNS, HAGEZI_PROPP, HAGEZI_THREAT, PHISHING_ARMY)
+            PHONE_LAPTOP -> listOf(HAGEZI_NORMAL, OISD_SMALL)
+            HOME_PC -> listOf(ADGUARD_DNS, HAGEZI_PRO, OISD_SMALL, HAGEZI_THREAT)
+            OFFICE -> listOf(HAGEZI_NORMAL, OISD_SMALL, HAGEZI_THREAT, PHISHING_ARMY, HAGEZI_BYPASS)
+            FAMILY -> listOf(ADGUARD_DNS, HAGEZI_GAMBLING)
+            LOW_BLOCKING -> listOf(ADGUARD_DNS)
         }
 
     val titleRes: Int
         get() = when (this) {
             SET_AND_FORGET -> R.string.preset_set_forget
+            BALANCED -> R.string.preset_balanced
             STRICT -> R.string.preset_strict
+            PHONE_LAPTOP -> R.string.preset_phone_laptop
+            HOME_PC -> R.string.preset_home_pc
+            OFFICE -> R.string.preset_office
             FAMILY -> R.string.preset_family
             LOW_BLOCKING -> R.string.preset_low_blocking
         }
@@ -37,10 +77,33 @@ enum class PresetKind {
     val descriptionRes: Int
         get() = when (this) {
             SET_AND_FORGET -> R.string.preset_set_forget_desc
+            BALANCED -> R.string.preset_balanced_desc
             STRICT -> R.string.preset_strict_desc
+            PHONE_LAPTOP -> R.string.preset_phone_laptop_desc
+            HOME_PC -> R.string.preset_home_pc_desc
+            OFFICE -> R.string.preset_office_desc
             FAMILY -> R.string.preset_family_desc
             LOW_BLOCKING -> R.string.preset_low_blocking_desc
         }
+
+    val whyFiltersRes: Int
+        get() = when (this) {
+            SET_AND_FORGET -> R.string.preset_set_forget_why
+            BALANCED -> R.string.preset_balanced_why
+            STRICT -> R.string.preset_strict_why
+            PHONE_LAPTOP -> R.string.preset_phone_laptop_why
+            HOME_PC -> R.string.preset_home_pc_why
+            OFFICE -> R.string.preset_office_why
+            FAMILY -> R.string.preset_family_why
+            LOW_BLOCKING -> R.string.preset_low_blocking_why
+        }
+
+    companion object {
+        /** Semua filter yang dikelola preset; yang tidak dipilih preset aktif akan dimatikan. */
+        val managedFilterNames: Set<String> by lazy {
+            entries.flatMap { it.filterNames }.toSet()
+        }
+    }
 }
 
 data class PresetChange(val labelRes: Int, val from: String, val to: String)
@@ -48,14 +111,21 @@ data class PresetChange(val labelRes: Int, val from: String, val to: String)
 data class PresetOutcome(
     val settings: ServerSettings,
     val filtersEnabled: Int = 0,
-    val filtersMissing: List<String> = emptyList()
+    val filtersDisabled: Int = 0,
+    val filtersMissing: List<String> = emptyList(),
+    val matchedFilters: List<FilterList> = emptyList()
 )
 
 /**
  * Preset dihitung dari pengaturan saat ini, tanpa menghapus user rules atau filter kustom.
- * Filter hanya diaktifkan lewat sakelar induk, jadi tidak ada ID filter yang di-hardcode.
+ * Filter yang dikelola preset bersifat eksklusif (tier lain dimatikan); filter lain milik
+ * pengguna tidak disentuh.
  */
 object PresetCatalog {
+
+    private fun findFilter(catalog: List<FilterList>, name: String): FilterList? =
+        catalog.firstOrNull { it.name.equals(name, ignoreCase = true) }
+            ?: catalog.firstOrNull { it.name.contains(name, ignoreCase = true) }
 
     /**
      * Terapkan preset. Filter dicari lewat nama di katalog; filter yang tidak ada dilewati
@@ -68,26 +138,39 @@ object PresetCatalog {
     ): PresetOutcome {
         val base = applyToggles(kind, current)
         if (catalog.isEmpty()) {
-            return PresetOutcome(base, filtersEnabled = 0, filtersMissing = kind.filterNames)
+            return PresetOutcome(base, filtersMissing = kind.filterNames)
         }
 
         val matched = mutableListOf<FilterList>()
         val missing = mutableListOf<String>()
         kind.filterNames.forEach { name ->
-            val found = catalog.firstOrNull { it.name.equals(name, ignoreCase = true) }
-                ?: catalog.firstOrNull { it.name.contains(name, ignoreCase = true) }
+            val found = findFilter(catalog, name)
             if (found == null) missing += name
             else if (matched.none { it.id == found.id }) matched += found
         }
 
         if (matched.isEmpty()) {
-            return PresetOutcome(base.copy(filterLists = base.filterLists.copy(enabled = true)), 0, missing)
+            return PresetOutcome(
+                base.copy(filterLists = base.filterLists.copy(enabled = true)),
+                filtersMissing = missing
+            )
         }
 
         val enabledIds = matched.map { it.id }.toSet()
-        val existing = base.filterLists.filters
+        // Filter terkelola yang bukan bagian preset ini dimatikan (tier eksklusif).
+        val managedOffIds = PresetKind.managedFilterNames
+            .mapNotNull { findFilter(catalog, it)?.id }
+            .toSet() - enabledIds
+
         val merged = linkedMapOf<String, Boolean>()
-        existing.forEach { merged[it.filterId] = it.enabled }
+        base.filterLists.filters.forEach { merged[it.filterId] = it.enabled }
+        var disabled = 0
+        managedOffIds.forEach { id ->
+            if (merged[id] == true) {
+                merged[id] = false
+                disabled++
+            }
+        }
         enabledIds.forEach { id -> merged[id] = true }
 
         return PresetOutcome(
@@ -98,67 +181,96 @@ object PresetCatalog {
                 )
             ),
             filtersEnabled = enabledIds.size,
-            filtersMissing = missing
+            filtersDisabled = disabled,
+            filtersMissing = missing,
+            matchedFilters = matched
         )
     }
 
-    private fun applyToggles(kind: PresetKind, current: ServerSettings): ServerSettings = when (kind) {
-        PresetKind.SET_AND_FORGET -> current.copy(
-            protectionEnabled = true,
-            safebrowsing = current.safebrowsing.copy(
-                enabled = true,
-                blockDangerousDomains = true,
-                blockNrd = false,
-                homoglyph = false,
-                typosquatting = false,
-                blockingMode = current.safebrowsing.blockingMode.copy(mode = BlockingMode.NULL_IP)
-            ),
-            parental = current.parental.copy(enabled = false),
-            filterLists = current.filterLists.copy(enabled = true)
-        )
+    private fun ServerSettings.withBaseline(
+        nrd: Boolean,
+        homoglyph: Boolean,
+        typosquatting: Boolean,
+        dangerous: Boolean = true,
+        blockBrowserTelemetry: Boolean = true,
+        blockPrivateRelay: Boolean = false,
+        blockKnownScanners: Boolean? = null
+    ): ServerSettings = copy(
+        protectionEnabled = true,
+        blockChromePrefetch = blockBrowserTelemetry,
+        blockFirefoxCanary = blockBrowserTelemetry,
+        blockPrivateRelay = blockPrivateRelay,
+        safebrowsing = safebrowsing.copy(
+            enabled = true,
+            blockDangerousDomains = dangerous,
+            blockNrd = nrd,
+            homoglyph = homoglyph,
+            typosquatting = typosquatting,
+            blockingMode = safebrowsing.blockingMode.copy(mode = BlockingMode.NULL_IP)
+        ),
+        filterLists = filterLists.copy(enabled = true),
+        access = if (blockKnownScanners != null) {
+            access.copy(blockKnownScanners = blockKnownScanners)
+        } else {
+            access
+        }
+    )
 
-        PresetKind.STRICT -> current.copy(
-            protectionEnabled = true,
-            safebrowsing = current.safebrowsing.copy(
-                enabled = true,
-                blockDangerousDomains = true,
-                blockNrd = true,
+    private fun applyToggles(kind: PresetKind, current: ServerSettings): ServerSettings = when (kind) {
+        PresetKind.SET_AND_FORGET -> current
+            .withBaseline(nrd = false, homoglyph = false, typosquatting = false)
+            .let { it.copy(parental = it.parental.copy(enabled = false)) }
+
+        // Seimbang: perlindungan phishing/typo aktif, NRD tetap mati agar minim breakage.
+        PresetKind.BALANCED, PresetKind.HOME_PC -> current
+            .withBaseline(
+                nrd = false,
                 homoglyph = true,
                 typosquatting = true,
-                blockingMode = current.safebrowsing.blockingMode.copy(mode = BlockingMode.NULL_IP)
-            ),
-            filterLists = current.filterLists.copy(enabled = true)
-        )
+                blockKnownScanners = true
+            )
 
-        PresetKind.FAMILY -> current.copy(
-            protectionEnabled = true,
-            safebrowsing = current.safebrowsing.copy(
-                enabled = true,
-                blockDangerousDomains = true,
-                blockingMode = current.safebrowsing.blockingMode.copy(mode = BlockingMode.NULL_IP)
-            ),
-            parental = current.parental.copy(
-                enabled = true,
-                blockAdult = true,
-                enginesSafeSearch = true,
-                youtubeSafeSearch = true
-            ),
-            filterLists = current.filterLists.copy(enabled = true)
-        )
+        PresetKind.STRICT, PresetKind.OFFICE -> current
+            .withBaseline(
+                nrd = true,
+                homoglyph = true,
+                typosquatting = true,
+                blockPrivateRelay = true,
+                blockKnownScanners = true
+            )
 
-        PresetKind.LOW_BLOCKING -> current.copy(
-            protectionEnabled = true,
-            safebrowsing = current.safebrowsing.copy(
-                enabled = true,
-                blockDangerousDomains = false,
-                blockNrd = false,
+        // Harian ringan, zero-breakage.
+        PresetKind.PHONE_LAPTOP -> current
+            .withBaseline(nrd = false, homoglyph = false, typosquatting = false)
+
+        PresetKind.FAMILY -> current
+            .withBaseline(
+                nrd = false,
                 homoglyph = false,
                 typosquatting = false,
-                blockingMode = current.safebrowsing.blockingMode.copy(mode = BlockingMode.NULL_IP)
-            ),
-            parental = current.parental.copy(enabled = false),
-            filterLists = current.filterLists.copy(enabled = true)
-        )
+                blockPrivateRelay = true
+            )
+            .let {
+                it.copy(
+                    parental = it.parental.copy(
+                        enabled = true,
+                        blockAdult = true,
+                        enginesSafeSearch = true,
+                        youtubeSafeSearch = true
+                    )
+                )
+            }
+
+        PresetKind.LOW_BLOCKING -> current
+            .withBaseline(
+                nrd = false,
+                homoglyph = false,
+                typosquatting = false,
+                dangerous = false,
+                blockBrowserTelemetry = false,
+                blockPrivateRelay = false
+            )
+            .let { it.copy(parental = it.parental.copy(enabled = false)) }
     }
 
     fun changes(before: ServerSettings, after: ServerSettings): List<PresetChange> {
@@ -189,6 +301,10 @@ object PresetCatalog {
                 after.safebrowsing.blockingMode.mode.name
             )
         }
+        bool(R.string.chrome_prefetch, before.blockChromePrefetch, after.blockChromePrefetch)
+        bool(R.string.firefox_canary, before.blockFirefoxCanary, after.blockFirefoxCanary)
+        bool(R.string.private_relay, before.blockPrivateRelay, after.blockPrivateRelay)
+        bool(R.string.block_scanners, before.access.blockKnownScanners, after.access.blockKnownScanners)
         bool(R.string.enable_parental, before.parental.enabled, after.parental.enabled)
         bool(R.string.block_adult, before.parental.blockAdult, after.parental.blockAdult)
         bool(R.string.safe_search, before.parental.enginesSafeSearch, after.parental.enginesSafeSearch)

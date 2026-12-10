@@ -36,6 +36,9 @@ import dev.ridho.agdnsc.ui.components.Badge
 import dev.ridho.agdnsc.ui.components.Banner
 import dev.ridho.agdnsc.ui.components.ConfirmDialog
 import dev.ridho.agdnsc.ui.components.Divider
+import dev.ridho.agdnsc.ui.components.SectionCard
+
+private enum class RulesTab { DOMAINS, PACKS, EDITOR }
 
 private data class PendingImportant(val domain: String)
 
@@ -46,7 +49,8 @@ fun UserRulesScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var chipMode by remember { mutableStateOf(true) }
+    var tab by remember { mutableStateOf(RulesTab.DOMAINS) }
+    var expandedPackId by remember { mutableStateOf<String?>(null) }
     var domain by remember { mutableStateOf("") }
     var allow by remember { mutableStateOf(false) }
     var invalid by remember { mutableStateOf(false) }
@@ -91,7 +95,7 @@ fun UserRulesScreen(
             fontWeight = FontWeight.SemiBold
         )
         Text(
-            stringResource(R.string.user_rules_screen_subtitle, state.rules.size, MAX_RULES),
+            stringResource(R.string.user_rules_screen_subtitle, state.rules.size, state.maxRules),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -122,20 +126,26 @@ fun UserRulesScreen(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
-                selected = chipMode,
-                onClick = { chipMode = true },
+                selected = tab == RulesTab.DOMAINS,
+                onClick = { tab = RulesTab.DOMAINS },
                 label = { Text(stringResource(R.string.user_rules_mode_domains)) }
             )
             FilterChip(
-                selected = !chipMode,
-                onClick = { chipMode = false },
+                selected = tab == RulesTab.PACKS,
+                onClick = { tab = RulesTab.PACKS },
+                label = { Text(stringResource(R.string.user_rules_mode_packs)) }
+            )
+            FilterChip(
+                selected = tab == RulesTab.EDITOR,
+                onClick = { tab = RulesTab.EDITOR },
                 label = { Text(stringResource(R.string.user_rules_mode_editor)) }
             )
         }
 
         Spacer(Modifier.height(12.dp))
 
-        if (chipMode) {
+        when (tab) {
+            RulesTab.DOMAINS -> {
             if (domainRules.isEmpty()) {
                 Text(
                     stringResource(R.string.user_rules_domains_empty),
@@ -193,7 +203,7 @@ fun UserRulesScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                TextButton(onClick = { chipMode = false }) {
+                TextButton(onClick = { tab = RulesTab.EDITOR }) {
                     Text(stringResource(R.string.user_rules_switch_editor))
                 }
             }
@@ -257,7 +267,99 @@ fun UserRulesScreen(
                     enabled = !state.readOnly && !state.pending && domain.isNotBlank()
                 ) { Text(stringResource(R.string.add_entry)) }
             }
-        } else {
+        }
+            RulesTab.PACKS -> {
+                Text(
+                    stringResource(R.string.packs_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+                val allowedSet = TroubleshootingPacks.allowedDomains(state.rules)
+                TroubleshootingPacks.all.forEach { pack ->
+                    val allowedCount = pack.domains.count { it in allowedSet }
+                    val allAllowed = allowedCount == pack.domains.size
+                    val expanded = expandedPackId == pack.id
+                    SectionCard(
+                        title = stringResource(pack.titleRes),
+                        subtitle = stringResource(pack.descriptionRes)
+                    ) {
+                        Text(
+                            stringResource(R.string.pack_status_count, allowedCount, pack.domains.size),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        pack.tradeoffRes?.let { res ->
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                stringResource(res),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                        if (expanded) {
+                            Spacer(Modifier.height(6.dp))
+                            pack.domains.forEach { d ->
+                                val isAllowed = d in allowedSet
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        d,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Switch(
+                                        checked = isAllowed,
+                                        enabled = !state.readOnly && !state.pending,
+                                        onCheckedChange = { checked ->
+                                            if (checked) viewModel.setRuleForDomain(d, allow = true)
+                                            else viewModel.removeDomain(d)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TextButton(onClick = {
+                                expandedPackId = if (expanded) null else pack.id
+                            }) {
+                                Text(
+                                    stringResource(
+                                        if (expanded) R.string.pack_hide_domains
+                                        else R.string.pack_inspect_domains
+                                    )
+                                )
+                            }
+                            if (allAllowed) {
+                                TextButton(
+                                    onClick = { viewModel.removePack(pack) },
+                                    enabled = !state.readOnly && !state.pending
+                                ) {
+                                    Text(stringResource(R.string.pack_remove))
+                                }
+                            } else {
+                                Button(
+                                    onClick = { viewModel.applyPack(pack) },
+                                    enabled = !state.readOnly && !state.pending
+                                ) {
+                                    Text(stringResource(R.string.pack_allow_all))
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                }
+            }
+            RulesTab.EDITOR -> {
             OutlinedTextField(
                 value = state.draft,
                 onValueChange = viewModel::setDraft,
@@ -277,8 +379,8 @@ fun UserRulesScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
-                state.rules.size > MAX_RULES -> Text(
-                    stringResource(R.string.user_rules_too_many, state.rules.size, MAX_RULES),
+                state.rules.size > state.maxRules -> Text(
+                    stringResource(R.string.user_rules_too_many, state.rules.size, state.maxRules),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -307,6 +409,7 @@ fun UserRulesScreen(
                     Text(stringResource(R.string.save))
                 }
             }
+        }
         }
     }
 }

@@ -5,7 +5,9 @@ import dev.ridho.agdnsc.domain.model.BlockingMode
 import dev.ridho.agdnsc.domain.model.BlockingModeSettings
 import dev.ridho.agdnsc.domain.model.FilterItem
 import dev.ridho.agdnsc.domain.model.FilterListsSettings
+import dev.ridho.agdnsc.domain.model.FixAction
 import dev.ridho.agdnsc.domain.model.Limit
+import dev.ridho.agdnsc.domain.model.ParentalSettings
 import dev.ridho.agdnsc.domain.model.SafebrowsingSettings
 import dev.ridho.agdnsc.domain.model.ServerSettings
 import dev.ridho.agdnsc.domain.model.Severity
@@ -103,5 +105,25 @@ class HealthAuditTest {
 
         assertEquals(80, report.score)
         assertEquals("filters", report.findings.first().id)
+        assertEquals(FixAction.OpenFilters, report.findings.first().fix)
+    }
+
+    @Test
+    fun `advisory findings detect disabled user rules, parental bypass, filter bloat, and rule limit`() {
+        val bloatedFilters = (1..6).map { FilterItem(it.toString(), true) }
+        val tricky = healthy.copy(
+            userRules = UserRulesSettings(enabled = false, rules = listOf("@@||example.com^"), rulesCount = 1),
+            parental = ParentalSettings(enabled = true),
+            blockPrivateRelay = false,
+            filterLists = FilterListsSettings(enabled = true, filters = bloatedFilters)
+        )
+        val limits = healthyLimits.copy(userRules = Limit(limit = 1, used = 1))
+
+        val report = HealthAudit.evaluate(tricky, devicesCount = 2, limits = limits)
+        val ids = report.findings.map { it.id }.toSet()
+        assertEquals(
+            setOf("user_rules_off", "parental_bypass", "too_many_filters", "user_rules_limit"),
+            ids
+        )
     }
 }

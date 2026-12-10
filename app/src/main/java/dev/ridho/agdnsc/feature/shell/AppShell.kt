@@ -245,6 +245,14 @@ fun AppShell(
                         onOpenQueryLog = { homePage = HomePage.LOG },
                         onOpenDevices = { homePage = HomePage.DEVICES },
                         onOpenPresets = { homePage = HomePage.PRESETS },
+                        onOpenFilters = {
+                            tab = 1
+                            settingsPage = SettingsPage.FILTERS
+                        },
+                        onOpenUserRules = {
+                            tab = 1
+                            settingsPage = SettingsPage.RULES
+                        },
                         onNotify = notifyAction,
                         modifier = Modifier.weight(1f)
                     )

@@ -182,6 +182,8 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             is FixAction.SetProtection -> setProtection(action.enabled)
             is FixAction.SetSafebrowsing -> setSafebrowsing(action.enabled)
             is FixAction.SetBlockingMode -> setBlockingMode(action.mode)
+            is FixAction.SetUserRulesEnabled -> setUserRulesEnabled(action.enabled)
+            is FixAction.SetBlockPrivateRelay -> setBlockPrivateRelay(action.enabled)
             else -> Unit
         }
     }
@@ -246,6 +248,64 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                     _state.update {
                         it.copy(
                             settings = it.settings?.copy(blockingMode = settings.blockingMode),
+                            error = ErrorMapper.userMessage(container.appContext, result.error)
+                        )
+                    }
+                    recompute()
+                }
+            }
+        }
+    }
+
+    private fun setUserRulesEnabled(enabled: Boolean) {
+        val snapshot = _state.value
+        val settings = snapshot.settings ?: return
+        val serverId = snapshot.server?.id ?: return
+        if (snapshot.readOnly) return
+
+        val updated = settings.copy(userRules = settings.userRules.copy(enabled = enabled))
+        _state.update { it.copy(settings = updated) }
+        recompute()
+
+        viewModelScope.launch {
+            val patch = DnsSettingsPatch()
+                .nestedBoolean("user_rules_settings", "enabled", enabled)
+                .build()
+            when (val result = serverRepo.patchSettings(serverId, patch)) {
+                is ApiResult.Success -> refreshQuietly(serverId)
+                is ApiResult.Failure -> {
+                    _state.update {
+                        it.copy(
+                            settings = it.settings?.copy(userRules = settings.userRules),
+                            error = ErrorMapper.userMessage(container.appContext, result.error)
+                        )
+                    }
+                    recompute()
+                }
+            }
+        }
+    }
+
+    private fun setBlockPrivateRelay(enabled: Boolean) {
+        val snapshot = _state.value
+        val settings = snapshot.settings ?: return
+        val serverId = snapshot.server?.id ?: return
+        if (snapshot.readOnly) return
+
+        val updated = settings.copy(blockPrivateRelay = enabled)
+        _state.update { it.copy(settings = updated) }
+        recompute()
+
+        viewModelScope.launch {
+            val patch = DnsSettingsPatch()
+                .blockPrivateRelay(enabled)
+                .build()
+            when (val result = serverRepo.patchSettings(serverId, patch)) {
+                is ApiResult.Success -> refreshQuietly(serverId)
+                is ApiResult.Failure -> {
+                    _state.update {
+                        it.copy(
+                            settings = it.settings?.copy(blockPrivateRelay = settings.blockPrivateRelay),
                             error = ErrorMapper.userMessage(container.appContext, result.error)
                         )
                     }

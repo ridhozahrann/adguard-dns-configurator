@@ -22,6 +22,8 @@ v1.0 target: Simple Mode as the default, full Advanced Mode, no telemetry.
   filter lists, parental control, user rules, access settings.
 - Filter lists: catalog from `GET /oapi/v2/filter_lists`, search, category chips, and a per-filter switch.
 - User rules: editor with one rule per line, line count and basic validation, saved as a whole array.
+- Parental control: blocked web services from `GET /oapi/v1/web_services`, plus a screen time schedule per day.
+- Access rules: add and remove allowed clients, blocked clients, and blocked domain rules.
 - Optimistic update with automatic rollback when a PUT fails, 350 ms debounce per batch.
 - Read-only mode for `VIEWER` accounts.
 - Per-server cache: the UI marks data *stale* after 60 seconds and drops the cache after 7 days.

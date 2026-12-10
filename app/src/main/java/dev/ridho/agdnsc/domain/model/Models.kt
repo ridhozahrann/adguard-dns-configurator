@@ -167,6 +167,9 @@ data class ParentalSettings(
 
 data class BlockedService(val id: String, val enabled: Boolean)
 
+/** Layanan web dari katalog akun (GET /oapi/v1/web_services). */
+data class WebService(val id: String, val name: String)
+
 data class ServerSettings(
     val protectionEnabled: Boolean = false,
     val blockTtlSeconds: Int = 0,

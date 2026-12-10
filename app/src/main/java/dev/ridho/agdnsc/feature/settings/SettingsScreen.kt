@@ -46,6 +46,9 @@ fun SettingsScreen(
     viewModel: SettingsViewModel,
     onOpenFilters: () -> Unit,
     onOpenRules: () -> Unit,
+    onOpenServices: () -> Unit,
+    onOpenSchedule: () -> Unit,
+    onOpenAccess: () -> Unit,
     onMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -175,7 +178,9 @@ fun SettingsScreen(
                 settings = settings,
                 readOnly = state.readOnly,
                 pending = state.pending,
-                onToggle = viewModel::setBoolean
+                onToggle = viewModel::setBoolean,
+                onOpenServices = onOpenServices,
+                onOpenSchedule = onOpenSchedule
             )
         }
 
@@ -195,7 +200,8 @@ fun SettingsScreen(
                     settings = settings,
                     readOnly = state.readOnly,
                     pending = state.pending,
-                    onToggle = viewModel::setBoolean
+                    onToggle = viewModel::setBoolean,
+                    onOpenAccess = onOpenAccess
                 )
             }
         }
@@ -439,7 +445,9 @@ private fun ParentalSection(
     settings: ServerSettings,
     readOnly: Boolean,
     pending: Set<String>,
-    onToggle: (String, Boolean) -> Unit
+    onToggle: (String, Boolean) -> Unit,
+    onOpenServices: () -> Unit,
+    onOpenSchedule: () -> Unit
 ) {
     val parental = settings.parental
     SectionCard(
@@ -488,6 +496,17 @@ private fun ParentalSection(
         if (parental.schedule.isNotEmpty()) {
             KeyValueRow(stringResource(R.string.schedule), stringResource(R.string.configured))
         }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            TextButton(onClick = onOpenServices) {
+                Text(stringResource(R.string.manage_services))
+            }
+            TextButton(onClick = onOpenSchedule) {
+                Text(stringResource(R.string.set_schedule))
+            }
+        }
     }
 }
 
@@ -526,7 +545,8 @@ private fun AccessSection(
     settings: ServerSettings,
     readOnly: Boolean,
     pending: Set<String>,
-    onToggle: (String, Boolean) -> Unit
+    onToggle: (String, Boolean) -> Unit,
+    onOpenAccess: () -> Unit
 ) {
     val access = settings.access
     SectionCard(
@@ -553,6 +573,11 @@ private fun AccessSection(
         KeyValueRow(stringResource(R.string.allowed_clients), "${access.allowedClients.size}")
         KeyValueRow(stringResource(R.string.blocked_clients), "${access.blockedClients.size}")
         KeyValueRow(stringResource(R.string.blocked_domain_rules), "${access.blockedDomainRules.size}")
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(onClick = onOpenAccess) {
+                Text(stringResource(R.string.manage_access))
+            }
+        }
     }
 }
 

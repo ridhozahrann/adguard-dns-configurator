@@ -16,6 +16,7 @@ import dev.ridho.agdnsc.data.dto.SafebrowsingSettingsDto
 import dev.ridho.agdnsc.data.dto.ScheduleDayDto
 import dev.ridho.agdnsc.data.dto.ScheduleTimeDto
 import dev.ridho.agdnsc.data.dto.UserRulesSettingsDto
+import dev.ridho.agdnsc.data.dto.WebServiceDto
 import dev.ridho.agdnsc.domain.model.AccessLevel
 import dev.ridho.agdnsc.domain.model.AccessSettings
 import dev.ridho.agdnsc.domain.model.Account
@@ -38,6 +39,7 @@ import dev.ridho.agdnsc.domain.model.SchedulePeriod
 import dev.ridho.agdnsc.domain.model.ScheduleTime
 import dev.ridho.agdnsc.domain.model.ServerSettings
 import dev.ridho.agdnsc.domain.model.UserRulesSettings
+import dev.ridho.agdnsc.domain.model.WebService
 
 object Mappers {
 
@@ -117,6 +119,8 @@ object Mappers {
         sourceUrl = dto.internalDetails?.sourceUrl ?: dto.custom?.source?.sourceUrl,
         updatedAt = dto.timeUpdated
     )
+
+    fun toDomain(dto: WebServiceDto) = WebService(id = dto.id, name = dto.name)
 
     internal fun toDomain(dto: FilterListsSettingsDto?) = FilterListsSettings(
         enabled = dto?.enabled ?: false,

@@ -44,8 +44,13 @@ import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.di.AppContainer
 import dev.ridho.agdnsc.feature.filters.FilterListsScreen
 import dev.ridho.agdnsc.feature.filters.FilterListsViewModel
+import dev.ridho.agdnsc.feature.access.AccessSettingsScreen
+import dev.ridho.agdnsc.feature.access.AccessSettingsViewModel
 import dev.ridho.agdnsc.feature.home.HomeScreen
 import dev.ridho.agdnsc.feature.home.HomeViewModel
+import dev.ridho.agdnsc.feature.parental.ParentalScheduleScreen
+import dev.ridho.agdnsc.feature.parental.ParentalServicesScreen
+import dev.ridho.agdnsc.feature.parental.ParentalViewModel
 import dev.ridho.agdnsc.feature.rules.UserRulesScreen
 import dev.ridho.agdnsc.feature.rules.UserRulesViewModel
 import dev.ridho.agdnsc.feature.session.SessionViewModel
@@ -85,6 +90,14 @@ fun AppShell(
     val userRulesViewModel: UserRulesViewModel = viewModel(
         key = "user-rules",
         factory = viewModelFactory { initializer { UserRulesViewModel(container) } }
+    )
+    val parentalViewModel: ParentalViewModel = viewModel(
+        key = "parental",
+        factory = viewModelFactory { initializer { ParentalViewModel(container) } }
+    )
+    val accessViewModel: AccessSettingsViewModel = viewModel(
+        key = "access",
+        factory = viewModelFactory { initializer { AccessSettingsViewModel(container) } }
     )
 
     var tab by remember { mutableIntStateOf(0) }
@@ -202,6 +215,9 @@ fun AppShell(
                         viewModel = settingsViewModel,
                         onOpenFilters = { settingsPage = SettingsPage.FILTERS },
                         onOpenRules = { settingsPage = SettingsPage.RULES },
+                        onOpenServices = { settingsPage = SettingsPage.SERVICES },
+                        onOpenSchedule = { settingsPage = SettingsPage.SCHEDULE },
+                        onOpenAccess = { settingsPage = SettingsPage.ACCESS },
                         onMessage = { message -> notifyAction(message, null) },
                         modifier = Modifier.weight(1f)
                     )
@@ -212,6 +228,21 @@ fun AppShell(
                     )
                     SettingsPage.RULES -> UserRulesScreen(
                         viewModel = userRulesViewModel,
+                        onBack = { settingsPage = SettingsPage.SERVER },
+                        modifier = Modifier.weight(1f)
+                    )
+                    SettingsPage.SERVICES -> ParentalServicesScreen(
+                        viewModel = parentalViewModel,
+                        onBack = { settingsPage = SettingsPage.SERVER },
+                        modifier = Modifier.weight(1f)
+                    )
+                    SettingsPage.SCHEDULE -> ParentalScheduleScreen(
+                        viewModel = parentalViewModel,
+                        onBack = { settingsPage = SettingsPage.SERVER },
+                        modifier = Modifier.weight(1f)
+                    )
+                    SettingsPage.ACCESS -> AccessSettingsScreen(
+                        viewModel = accessViewModel,
                         onBack = { settingsPage = SettingsPage.SERVER },
                         modifier = Modifier.weight(1f)
                     )
@@ -258,4 +289,4 @@ fun AppShell(
 }
 
 /** Halaman di dalam tab Settings. */
-private enum class SettingsPage { SERVER, FILTERS, RULES }
+private enum class SettingsPage { SERVER, FILTERS, RULES, SERVICES, SCHEDULE, ACCESS }

@@ -11,10 +11,12 @@ import dev.ridho.agdnsc.core.network.map
 import dev.ridho.agdnsc.data.dto.DnsServerDto
 import dev.ridho.agdnsc.data.dto.DnsServerSettingsDto
 import dev.ridho.agdnsc.data.dto.FilterListsResponseDto
+import dev.ridho.agdnsc.data.dto.WebServiceDto
 import dev.ridho.agdnsc.data.dto.PagedDto
 import dev.ridho.agdnsc.data.mapper.Mappers
 import dev.ridho.agdnsc.domain.model.DnsServer
 import dev.ridho.agdnsc.domain.model.FilterList
+import dev.ridho.agdnsc.domain.model.WebService
 import dev.ridho.agdnsc.domain.model.ServerSettings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -78,6 +80,11 @@ class DnsServerRepository(
     suspend fun listFilterLists(): ApiResult<List<FilterList>> =
         api.getJson<FilterListsResponseDto>(Endpoints.FILTER_LISTS)
             .map { response -> response.items.map { Mappers.toDomain(it) } }
+
+    /** Katalog layanan web untuk parental control. Endpoint mengembalikan array langsung. */
+    suspend fun listWebServices(): ApiResult<List<WebService>> =
+        api.getJson<List<WebServiceDto>>(Endpoints.WEB_SERVICES)
+            .map { items -> items.map { Mappers.toDomain(it) } }
 
     suspend fun rename(serverId: String, name: String): ApiResult<Unit> {
         val body = buildJsonObject { put("name", JsonPrimitive(name.trim())) }

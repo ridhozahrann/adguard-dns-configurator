@@ -1,6 +1,9 @@
 package dev.ridho.agdnsc.data.mapper
 
+import dev.ridho.agdnsc.domain.model.BlockedService
 import dev.ridho.agdnsc.domain.model.FilterItem
+import dev.ridho.agdnsc.domain.model.ScheduleDay
+import dev.ridho.agdnsc.domain.model.ScheduleTime
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -76,6 +79,54 @@ class DnsSettingsPatch {
     /** Mengganti array string, mis. `user_rules_settings.rules`. */
     fun nestedStrings(apiField: String, key: String, values: List<String>): DnsSettingsPatch = apply {
         mergeNested(apiField, key, JsonArray(values.map { JsonPrimitive(it) }))
+    }
+
+    /** Mengganti daftar layanan yang diblokir parental control. */
+    fun blockedServices(items: List<BlockedService>): DnsSettingsPatch = apply {
+        val array = JsonArray(
+            items.map { item ->
+                buildJsonObject {
+                    put("id", JsonPrimitive(item.id))
+                    put("enabled", JsonPrimitive(item.enabled))
+                }
+            }
+        )
+        mergeNested("parental_control_settings", "blocked_services", array)
+    }
+
+    /**
+     * Mengirim jadwal seminggu penuh. Periode per hari bersifat replace, jadi semua hari
+     * harus ikut dikirim agar jadwal hari lain tidak hilang.
+     */
+    fun screenTimeSchedule(days: List<ScheduleDay>): DnsSettingsPatch = apply {
+        val daily = JsonArray(
+            days.map { day ->
+                buildJsonObject {
+                    put("day_of_week", JsonPrimitive(day.dayOfWeek))
+                    put(
+                        "periods",
+                        JsonArray(
+                            day.periods.map { period ->
+                                buildJsonObject {
+                                    put("start", timeJson(period.start))
+                                    put("end", timeJson(period.end))
+                                }
+                            }
+                        )
+                    )
+                }
+            }
+        )
+        mergeNested(
+            "parental_control_settings",
+            "screen_time_schedule",
+            buildJsonObject { put("daily_schedule", daily) }
+        )
+    }
+
+    private fun timeJson(time: ScheduleTime): JsonObject = buildJsonObject {
+        put("hours", JsonPrimitive(time.hours))
+        put("minutes", JsonPrimitive(time.minutes))
     }
 
     private fun mergeNested(apiField: String, key: String, value: JsonElement) {

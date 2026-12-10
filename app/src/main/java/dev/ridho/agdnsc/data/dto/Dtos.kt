@@ -150,6 +150,13 @@ data class FilterListsSettingsDto(
 )
 
 @Serializable
+data class WebServiceDto(
+    val id: String = "",
+    val name: String = "",
+    @SerialName("icon_svg") val iconSvg: String? = null
+)
+
+@Serializable
 data class FilterListItemDto(
     val enabled: Boolean = false,
     @SerialName("filter_id") val filterId: String = ""

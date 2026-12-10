@@ -26,10 +26,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.domain.model.BlockingMode
 import dev.ridho.agdnsc.domain.model.ServerSettings
 import dev.ridho.agdnsc.ui.components.Banner
@@ -59,9 +61,9 @@ fun SettingsScreen(
 
     if (confirmModeOff) {
         ConfirmDialog(
-            title = "Turn blocking off?",
-            text = "Blocked domains load normally again, including ads, trackers, and dangerous sites.",
-            confirmLabel = "Turn off",
+            title = stringResource(R.string.confirm_mode_off_title),
+            text = stringResource(R.string.confirm_mode_off_text),
+            confirmLabel = stringResource(R.string.turn_off),
             danger = true,
             onConfirm = {
                 confirmModeOff = false
@@ -87,18 +89,20 @@ fun SettingsScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (state.offline) item { Banner("Offline mode: changes cannot be saved.") }
-        if (state.readOnly) item { Banner("This account is read-only.") }
-        if (state.stale) item { Banner("Showing saved data, refreshing...") }
+        if (state.offline) item { Banner(stringResource(R.string.settings_offline)) }
+        if (state.readOnly) item { Banner(stringResource(R.string.read_only)) }
+        if (state.stale) item { Banner(stringResource(R.string.settings_stale)) }
 
         item {
+            val modeLabel = stringResource(
+                if (state.advanced) R.string.mode_advanced else R.string.mode_simple
+            )
             SectionCard(
-                title = state.serverName.ifBlank { "Server settings" },
-                subtitle = "Changes are sent to AdGuard DNS right away."
+                title = state.serverName.ifBlank { stringResource(R.string.settings_server_title) },
+                subtitle = stringResource(R.string.settings_subtitle)
             ) {
                 Text(
-                    "Mode: ${if (state.advanced) "Advanced" else "Simple"}. " +
-                        "You can change it in the App tab.",
+                    stringResource(R.string.settings_mode, modeLabel),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -111,7 +115,10 @@ fun SettingsScreen(
                     if (state.loading) {
                         CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
                     } else {
-                        Text("Settings are not available.", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            stringResource(R.string.settings_unavailable),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                     }
                 }
             }
@@ -192,7 +199,7 @@ fun SettingsScreen(
         item {
             Spacer(Modifier.height(4.dp))
             Text(
-                "Filter list editor, user rule editor, parental schedule, and access lists arrive in a later release.",
+                stringResource(R.string.later_note),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -208,20 +215,28 @@ private fun ProtectionSection(
     onToggle: (String, Boolean) -> Unit,
     onEditTtl: () -> Unit
 ) {
-    SectionCard(title = "Protection", subtitle = "Master switch and blocked response behaviour.") {
+    SectionCard(
+        title = stringResource(R.string.protection_title),
+        subtitle = stringResource(R.string.protection_subtitle)
+    ) {
         ToggleRow(
-            title = "Block ads and trackers",
-            subtitle = "Master switch for this server.",
+            title = stringResource(R.string.block_ads),
+            subtitle = stringResource(R.string.block_ads_sub),
             checked = settings.protectionEnabled,
             enabled = !readOnly,
             pending = "protection_enabled" in pending,
-            badge = "Important",
+            badge = stringResource(R.string.important),
             onCheckedChange = { onToggle("protection_enabled", it) }
         )
         Divider()
-        KeyValueRow("Blocked response TTL", "${settings.blockTtlSeconds} seconds")
+        KeyValueRow(
+            stringResource(R.string.ttl_label),
+            stringResource(R.string.ttl_value, settings.blockTtlSeconds)
+        )
         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onEditTtl, enabled = !readOnly) { Text("Edit TTL") }
+            TextButton(onClick = onEditTtl, enabled = !readOnly) {
+                Text(stringResource(R.string.edit_ttl))
+            }
         }
     }
 }
@@ -235,28 +250,28 @@ private fun PrivacySection(
     onToggle: (String, Boolean) -> Unit
 ) {
     SectionCard(
-        title = "Privacy and connection",
-        subtitle = "Blocks data collection mechanisms from the browser and the system."
+        title = stringResource(R.string.privacy_title),
+        subtitle = stringResource(R.string.privacy_subtitle)
     ) {
         ToggleRow(
-            title = "Block Chrome prefetch",
-            subtitle = "Stops Chrome from loading links before you click them.",
+            title = stringResource(R.string.chrome_prefetch),
+            subtitle = stringResource(R.string.chrome_prefetch_sub),
             checked = settings.blockChromePrefetch,
             enabled = !readOnly,
             pending = "block_chrome_prefetch" in pending,
             onCheckedChange = { onToggle("block_chrome_prefetch", it) }
         )
         ToggleRow(
-            title = "Block Firefox Canary",
-            subtitle = "Blocks Firefox experimental telemetry domains.",
+            title = stringResource(R.string.firefox_canary),
+            subtitle = stringResource(R.string.firefox_canary_sub),
             checked = settings.blockFirefoxCanary,
             enabled = !readOnly,
             pending = "block_firefox_canary" in pending,
             onCheckedChange = { onToggle("block_firefox_canary", it) }
         )
         ToggleRow(
-            title = "Block Private Relay",
-            subtitle = "Prevents use of Apple Private Relay.",
+            title = stringResource(R.string.private_relay),
+            subtitle = stringResource(R.string.private_relay_sub),
             checked = settings.blockPrivateRelay,
             enabled = !readOnly,
             pending = "block_private_relay" in pending,
@@ -265,21 +280,21 @@ private fun PrivacySection(
         if (advanced) {
             Divider()
             ToggleRow(
-                title = "Log client IPs",
-                subtitle = "Stores IPs in the query log. Turn off for better privacy.",
+                title = stringResource(R.string.ip_log),
+                subtitle = stringResource(R.string.ip_log_sub),
                 checked = settings.ipLogEnabled,
                 enabled = !readOnly,
                 pending = "ip_log_enabled" in pending,
-                badge = "Advanced",
+                badge = stringResource(R.string.advanced_badge),
                 onCheckedChange = { onToggle("ip_log_enabled", it) }
             )
             ToggleRow(
-                title = "Auto-connect devices",
-                subtitle = "Let devices connect automatically through a link.",
+                title = stringResource(R.string.auto_connect),
+                subtitle = stringResource(R.string.auto_connect_sub),
                 checked = settings.autoConnectDevicesEnabled,
                 enabled = !readOnly,
                 pending = "auto_connect_devices_enabled" in pending,
-                badge = "Advanced",
+                badge = stringResource(R.string.advanced_badge),
                 onCheckedChange = { onToggle("auto_connect_devices_enabled", it) }
             )
         }
@@ -295,42 +310,45 @@ private fun SafebrowsingSection(
     onModeChange: (BlockingMode) -> Unit
 ) {
     val safe = settings.safebrowsing
-    SectionCard(title = "Safebrowsing", subtitle = "Protection from dangerous and fraudulent domains.") {
+    SectionCard(
+        title = stringResource(R.string.safebrowsing_title),
+        subtitle = stringResource(R.string.safebrowsing_subtitle)
+    ) {
         ToggleRow(
-            title = "Enable safebrowsing",
-            subtitle = "Master switch for all security options below.",
+            title = stringResource(R.string.enable_safebrowsing),
+            subtitle = stringResource(R.string.enable_safebrowsing_sub),
             checked = safe.enabled,
             enabled = !readOnly,
             pending = "safebrowsing_settings.enabled" in pending,
             onCheckedChange = { onToggle("safebrowsing_settings.enabled", it) }
         )
         ToggleRow(
-            title = "Block dangerous domains",
-            subtitle = "Phishing, malware, and scams.",
+            title = stringResource(R.string.block_dangerous),
+            subtitle = stringResource(R.string.block_dangerous_sub),
             checked = safe.blockDangerousDomains,
             enabled = safe.enabled && !readOnly,
             pending = "safebrowsing_settings.block_dangerous_domains" in pending,
             onCheckedChange = { onToggle("safebrowsing_settings.block_dangerous_domains", it) }
         )
         ToggleRow(
-            title = "Block newly registered domains",
-            subtitle = "Newly registered domains are often used for fraud.",
+            title = stringResource(R.string.block_nrd),
+            subtitle = stringResource(R.string.block_nrd_sub),
             checked = safe.blockNrd,
             enabled = safe.enabled && !readOnly,
             pending = "safebrowsing_settings.block_nrd" in pending,
             onCheckedChange = { onToggle("safebrowsing_settings.block_nrd", it) }
         )
         ToggleRow(
-            title = "Homoglyph protection (IDN)",
-            subtitle = "Stops domains that look like other letters or characters.",
+            title = stringResource(R.string.homoglyph),
+            subtitle = stringResource(R.string.homoglyph_sub),
             checked = safe.homoglyph,
             enabled = safe.enabled && !readOnly,
             pending = "safebrowsing_settings.homoglyph_protection_enabled" in pending,
             onCheckedChange = { onToggle("safebrowsing_settings.homoglyph_protection_enabled", it) }
         )
         ToggleRow(
-            title = "Typosquatting protection",
-            subtitle = "Stops misspelled domains that look like popular sites.",
+            title = stringResource(R.string.typosquatting),
+            subtitle = stringResource(R.string.typosquatting_sub),
             checked = safe.typosquatting,
             enabled = safe.enabled && !readOnly,
             pending = "safebrowsing_settings.typosquatting_protection_enabled" in pending,
@@ -339,7 +357,7 @@ private fun SafebrowsingSection(
 
         Divider()
         Text(
-            "Blocking mode",
+            stringResource(R.string.blocking_mode),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(top = 4.dp)
@@ -355,20 +373,20 @@ private fun SafebrowsingSection(
                         selected = settings.blockingMode.mode == mode,
                         onClick = { onModeChange(mode) },
                         enabled = !readOnly,
-                        label = { Text(blockingModeLabel(mode)) }
+                        label = { Text(stringResource(blockingModeLabel(mode))) }
                     )
                 }
         }
     }
 }
 
-private fun blockingModeLabel(mode: BlockingMode): String = when (mode) {
-    BlockingMode.NONE -> "Off"
-    BlockingMode.NULL_IP -> "Null IP"
-    BlockingMode.REFUSED -> "Refused"
-    BlockingMode.NXDOMAIN -> "NXDOMAIN"
-    BlockingMode.CUSTOM_IP -> "Custom IP"
-    BlockingMode.UNKNOWN -> "—"
+private fun blockingModeLabel(mode: BlockingMode): Int = when (mode) {
+    BlockingMode.NONE -> R.string.mode_off
+    BlockingMode.NULL_IP -> R.string.mode_null_ip
+    BlockingMode.REFUSED -> R.string.mode_refused
+    BlockingMode.NXDOMAIN -> R.string.mode_nxdomain
+    BlockingMode.CUSTOM_IP -> R.string.mode_null_ip
+    BlockingMode.UNKNOWN -> R.string.no_value
 }
 
 @Composable
@@ -380,21 +398,24 @@ private fun FilterSection(
 ) {
     val filters = settings.filterLists
     val active = filters.filters.count { it.enabled }
-    SectionCard(title = "Filter lists", subtitle = "Filter lists that are active on this server.") {
+    SectionCard(
+        title = stringResource(R.string.filters_title),
+        subtitle = stringResource(R.string.filters_subtitle)
+    ) {
         ToggleRow(
-            title = "Enable all filters",
-            subtitle = "Master switch for filter lists.",
+            title = stringResource(R.string.enable_all_filters),
+            subtitle = stringResource(R.string.enable_all_filters_sub),
             checked = filters.enabled,
             enabled = !readOnly,
             pending = "filter_lists_settings.enabled" in pending,
             onCheckedChange = { onToggle("filter_lists_settings.enabled", it) }
         )
         Divider()
-        KeyValueRow("Installed filters", "${filters.filters.size}")
-        KeyValueRow("Active filters", "$active")
+        KeyValueRow(stringResource(R.string.installed_filters), "${filters.filters.size}")
+        KeyValueRow(stringResource(R.string.active_filters), "$active")
         if (filters.filters.isEmpty()) {
             Text(
-                "No filter is installed yet. Filter management arrives in a later release.",
+                stringResource(R.string.no_filters),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp)
@@ -411,34 +432,37 @@ private fun ParentalSection(
     onToggle: (String, Boolean) -> Unit
 ) {
     val parental = settings.parental
-    SectionCard(title = "Parental control", subtitle = "Content control and safe search.") {
+    SectionCard(
+        title = stringResource(R.string.parental_title),
+        subtitle = stringResource(R.string.parental_subtitle)
+    ) {
         ToggleRow(
-            title = "Enable parental control",
-            subtitle = "Master switch for all options below.",
+            title = stringResource(R.string.enable_parental),
+            subtitle = stringResource(R.string.enable_parental_sub),
             checked = parental.enabled,
             enabled = !readOnly,
             pending = "parental_control_settings.enabled" in pending,
             onCheckedChange = { onToggle("parental_control_settings.enabled", it) }
         )
         ToggleRow(
-            title = "Block adult content",
-            subtitle = "Blocks sites for age 18+.",
+            title = stringResource(R.string.block_adult),
+            subtitle = stringResource(R.string.block_adult_sub),
             checked = parental.blockAdult,
             enabled = parental.enabled && !readOnly,
             pending = "parental_control_settings.block_adult_websites_enabled" in pending,
             onCheckedChange = { onToggle("parental_control_settings.block_adult_websites_enabled", it) }
         )
         ToggleRow(
-            title = "Search engine safe search",
-            subtitle = "Forces safe results on supported search engines.",
+            title = stringResource(R.string.safe_search),
+            subtitle = stringResource(R.string.safe_search_sub),
             checked = parental.enginesSafeSearch,
             enabled = parental.enabled && !readOnly,
             pending = "parental_control_settings.engines_safe_search_enabled" in pending,
             onCheckedChange = { onToggle("parental_control_settings.engines_safe_search_enabled", it) }
         )
         ToggleRow(
-            title = "YouTube safe search",
-            subtitle = "Filters videos that are not suitable for children.",
+            title = stringResource(R.string.youtube_safe),
+            subtitle = stringResource(R.string.youtube_safe_sub),
             checked = parental.youtubeSafeSearch,
             enabled = parental.enabled && !readOnly,
             pending = "parental_control_settings.youtube_safe_search_enabled" in pending,
@@ -446,10 +470,13 @@ private fun ParentalSection(
         )
         if (parental.blockedServices.isNotEmpty()) {
             Divider()
-            KeyValueRow("Blocked services", "${parental.blockedServices.count { it.enabled }}")
+            KeyValueRow(
+                stringResource(R.string.blocked_services),
+                "${parental.blockedServices.count { it.enabled }}"
+            )
         }
         if (parental.schedule.isNotEmpty()) {
-            KeyValueRow("Schedule", "Configured")
+            KeyValueRow(stringResource(R.string.schedule), stringResource(R.string.configured))
         }
     }
 }
@@ -461,19 +488,22 @@ private fun UserRulesSection(
     pending: Set<String>,
     onToggle: (String, Boolean) -> Unit
 ) {
-    SectionCard(title = "User rules", subtitle = "Allow or block specific domains (AdGuard syntax).") {
+    SectionCard(
+        title = stringResource(R.string.user_rules_title),
+        subtitle = stringResource(R.string.user_rules_subtitle)
+    ) {
         ToggleRow(
-            title = "Enable user rules",
-            subtitle = "Turn off for a while without deleting the rules.",
+            title = stringResource(R.string.enable_user_rules),
+            subtitle = stringResource(R.string.enable_user_rules_sub),
             checked = settings.userRules.enabled,
             enabled = !readOnly,
             pending = "user_rules_settings.enabled" in pending,
             onCheckedChange = { onToggle("user_rules_settings.enabled", it) }
         )
         Divider()
-        KeyValueRow("Rule count", "${settings.userRules.rules.size}")
+        KeyValueRow(stringResource(R.string.rule_count), "${settings.userRules.rules.size}")
         Text(
-            "The rule editor arrives in a later release (M2).",
+            stringResource(R.string.editor_later),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 6.dp)
@@ -490,29 +520,29 @@ private fun AccessSection(
 ) {
     val access = settings.access
     SectionCard(
-        title = "Access settings",
-        subtitle = "Limit which clients may use this server."
+        title = stringResource(R.string.access_title),
+        subtitle = stringResource(R.string.access_subtitle)
     ) {
         ToggleRow(
-            title = "Enable access settings",
-            subtitle = "Set the list of allowed and blocked clients.",
+            title = stringResource(R.string.enable_access),
+            subtitle = stringResource(R.string.enable_access_sub),
             checked = access.enabled,
             enabled = !readOnly,
             pending = "access_settings.enabled" in pending,
             onCheckedChange = { onToggle("access_settings.enabled", it) }
         )
         ToggleRow(
-            title = "Block known scanners",
-            subtitle = "Rejects requests from public DNS scanners.",
+            title = stringResource(R.string.block_scanners),
+            subtitle = stringResource(R.string.block_scanners_sub),
             checked = access.blockKnownScanners,
             enabled = access.enabled && !readOnly,
             pending = "access_settings.block_known_scanners" in pending,
             onCheckedChange = { onToggle("access_settings.block_known_scanners", it) }
         )
         Divider()
-        KeyValueRow("Allowed clients", "${access.allowedClients.size}")
-        KeyValueRow("Blocked clients", "${access.blockedClients.size}")
-        KeyValueRow("Blocked domain rules", "${access.blockedDomainRules.size}")
+        KeyValueRow(stringResource(R.string.allowed_clients), "${access.allowedClients.size}")
+        KeyValueRow(stringResource(R.string.blocked_clients), "${access.blockedClients.size}")
+        KeyValueRow(stringResource(R.string.blocked_domain_rules), "${access.blockedDomainRules.size}")
     }
 }
 
@@ -528,11 +558,11 @@ private fun TtlDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Blocked response TTL") },
+        title = { Text(stringResource(R.string.ttl_dialog_title)) },
         text = {
             Column {
                 Text(
-                    "How many seconds clients cache a blocked response (0–3600).",
+                    stringResource(R.string.ttl_dialog_text),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(8.dp))
@@ -542,15 +572,17 @@ private fun TtlDialog(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     isError = !valid,
-                    label = { Text("Seconds") }
+                    label = { Text(stringResource(R.string.seconds)) }
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = { parsed?.let(onConfirm) }, enabled = valid) { Text("Save") }
+            TextButton(onClick = { parsed?.let(onConfirm) }, enabled = valid) {
+                Text(stringResource(R.string.save))
+            }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         }
     )
 }

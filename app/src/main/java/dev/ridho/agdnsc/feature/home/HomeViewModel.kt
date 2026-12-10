@@ -124,7 +124,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                     it.copy(
                         loading = false,
                         stale = cached != null,
-                        error = ErrorMapper.userMessage(result.error)
+                        error = ErrorMapper.userMessage(container.appContext, result.error)
                     )
                 }
                 recompute()
@@ -142,7 +142,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                     recompute()
                 }
                 is ApiResult.Failure -> _state.update {
-                    it.copy(error = ErrorMapper.userMessage(result.error))
+                    it.copy(error = ErrorMapper.userMessage(container.appContext, result.error))
                 }
             }
         }
@@ -168,7 +168,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                     _state.update {
                         it.copy(
                             settings = it.settings?.copy(protectionEnabled = settings.protectionEnabled),
-                            error = ErrorMapper.userMessage(result.error)
+                            error = ErrorMapper.userMessage(container.appContext, result.error)
                         )
                     }
                     recompute()
@@ -216,7 +216,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                     _state.update {
                         it.copy(
                             settings = it.settings?.copy(safebrowsing = settings.safebrowsing),
-                            error = ErrorMapper.userMessage(result.error)
+                            error = ErrorMapper.userMessage(container.appContext, result.error)
                         )
                     }
                     recompute()
@@ -246,7 +246,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                     _state.update {
                         it.copy(
                             settings = it.settings?.copy(blockingMode = settings.blockingMode),
-                            error = ErrorMapper.userMessage(result.error)
+                            error = ErrorMapper.userMessage(container.appContext, result.error)
                         )
                     }
                     recompute()
@@ -261,7 +261,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 it.copy(settings = result.data, stale = false, error = null)
             }
             is ApiResult.Failure -> _state.update {
-                it.copy(error = ErrorMapper.userMessage(result.error))
+                it.copy(error = ErrorMapper.userMessage(container.appContext, result.error))
             }
         }
         recompute()

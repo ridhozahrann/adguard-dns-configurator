@@ -23,8 +23,6 @@ object HealthAudit {
         } else {
             findings += Finding(
                 id = "protection",
-                title = "Protection is off",
-                detail = "All devices on this server are unfiltered.",
                 weight = 25,
                 severity = Severity.CRITICAL,
                 fix = FixAction.SetProtection(true)
@@ -36,8 +34,6 @@ object HealthAudit {
         } else {
             findings += Finding(
                 id = "filters",
-                title = "No active filter list",
-                detail = "Enable at least one filter so ads and trackers are blocked.",
                 weight = 20,
                 severity = Severity.CRITICAL,
                 fix = FixAction.None
@@ -49,8 +45,6 @@ object HealthAudit {
         } else {
             findings += Finding(
                 id = "safebrowsing",
-                title = "Dangerous site protection is off",
-                detail = "Enable safebrowsing to block phishing and malware domains.",
                 weight = 15,
                 severity = Severity.WARNING,
                 fix = FixAction.SetSafebrowsing(true)
@@ -64,8 +58,6 @@ object HealthAudit {
         } else {
             findings += Finding(
                 id = "blocking_mode",
-                title = "Blocking mode is not set",
-                detail = "Use Null IP so blocked pages do not hang.",
                 weight = 10,
                 severity = Severity.WARNING,
                 fix = FixAction.SetBlockingMode(BlockingMode.NULL_IP)
@@ -75,8 +67,6 @@ object HealthAudit {
         if (hasRuleConflict(settings.userRules.rules)) {
             findings += Finding(
                 id = "rule_conflict",
-                title = "Block and allow rules conflict",
-                detail = "A domain is blocked and allowed at the same time.",
                 weight = 10,
                 severity = Severity.WARNING,
                 fix = FixAction.OpenUserRules
@@ -90,8 +80,6 @@ object HealthAudit {
         } else {
             findings += Finding(
                 id = "devices",
-                title = "No device is connected",
-                detail = "Add a device and set its DNS so protection applies.",
                 weight = 10,
                 severity = Severity.WARNING,
                 fix = FixAction.OpenDevices
@@ -104,11 +92,10 @@ object HealthAudit {
         } else {
             findings += Finding(
                 id = "quota",
-                title = "Request quota is almost full",
-                detail = "Usage is ${(limits.requests.fraction * 100).toInt()}% of this month limit.",
                 weight = 10,
                 severity = Severity.WARNING,
-                fix = FixAction.None
+                fix = FixAction.None,
+                arg = (limits.requests.fraction * 100).toInt().toString()
             )
         }
 

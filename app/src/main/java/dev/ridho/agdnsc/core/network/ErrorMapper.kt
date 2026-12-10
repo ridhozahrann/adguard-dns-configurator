@@ -1,6 +1,7 @@
 package dev.ridho.agdnsc.core.network
 
-import java.io.IOException
+import android.content.Context
+import dev.ridho.agdnsc.R
 
 object ErrorMapper {
 
@@ -18,19 +19,21 @@ object ErrorMapper {
 
     fun isOffline(error: ApiError): Boolean = error is ApiError.Network
 
-    fun userMessage(error: ApiError): String = when (error) {
-        ApiError.Unauthorized -> "The API key is invalid or revoked. Please sign in again."
-        is ApiError.Network -> "Cannot reach AdGuard DNS. Check your network."
-        is ApiError.Parse -> "The API response cannot be read. Try again later."
+    fun userMessage(context: Context, error: ApiError): String = when (error) {
+        ApiError.Unauthorized -> context.getString(R.string.err_unauthorized)
+        is ApiError.Network -> context.getString(R.string.err_network)
+        is ApiError.Parse -> context.getString(R.string.err_parse)
         is ApiError.Http -> when (error.code) {
-            "INSUFFICIENT_LICENSE_TYPE" -> "This feature needs a paid plan."
-            "RESOURCE_REACHED_LIMIT" -> "Your account quota is full. Remove a resource first."
-            "FIELD_REACHED_LIMIT" -> "The limit for this field is reached."
-            "TOO_MANY_REQUESTS" -> "Too many requests. Try again in a moment."
-            "ACCESS_FORBIDDEN" -> "This account is read-only."
-            "FIELD_REQUIRED" -> error.fields.firstOrNull()?.message ?: "A required field is empty."
-            "FIELD_WRONG_VALUE" -> error.fields.firstOrNull()?.message ?: "The value is not valid."
-            else -> error.message ?: "Request failed (HTTP ${error.status})."
+            "INSUFFICIENT_LICENSE_TYPE" -> context.getString(R.string.err_license)
+            "RESOURCE_REACHED_LIMIT" -> context.getString(R.string.err_resource_limit)
+            "FIELD_REACHED_LIMIT" -> context.getString(R.string.err_field_limit)
+            "TOO_MANY_REQUESTS" -> context.getString(R.string.err_rate_limited)
+            "ACCESS_FORBIDDEN" -> context.getString(R.string.err_forbidden)
+            "FIELD_REQUIRED" -> error.fields.firstOrNull()?.message
+                ?: context.getString(R.string.err_field_required)
+            "FIELD_WRONG_VALUE" -> error.fields.firstOrNull()?.message
+                ?: context.getString(R.string.err_field_wrong)
+            else -> error.message ?: context.getString(R.string.err_http, error.status)
         }
     }
 }

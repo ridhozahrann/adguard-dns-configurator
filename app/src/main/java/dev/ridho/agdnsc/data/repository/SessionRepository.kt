@@ -49,7 +49,9 @@ class SessionRepository(
     private val authState: AuthState,
     private val settingsCache: SettingsCache,
     private val serverRepository: DnsServerRepository,
-    private val json: Json
+    private val json: Json,
+    /** Peta ApiError ke pesan siap tampil. AppContainer memakai resource berbahasa perangkat. */
+    private val messages: (ApiError) -> String = { "Request failed." }
 ) {
     private val _state = MutableStateFlow(SessionState(SessionStatus.LOADING))
     val state: StateFlow<SessionState> = _state.asStateFlow()
@@ -79,7 +81,7 @@ class SessionRepository(
                 } else if (!restoreFromCache()) {
                     _state.value = SessionState(
                         SessionStatus.SIGNED_OUT,
-                        error = ErrorMapper.userMessage(result.error)
+                        error = messages(result.error)
                     )
                 }
             }
@@ -123,7 +125,7 @@ class SessionRepository(
                         _state.value = SessionState(
                             SessionStatus.SIGNED_IN,
                             current.copy(offline = true),
-                            error = ErrorMapper.userMessage(result.error)
+                            error = messages(result.error)
                         )
                     }
                 }

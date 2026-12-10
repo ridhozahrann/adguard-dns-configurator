@@ -6,6 +6,7 @@ import dev.ridho.agdnsc.core.network.AccountInterceptor
 import dev.ridho.agdnsc.core.network.ApiClient
 import dev.ridho.agdnsc.core.network.AuthInterceptor
 import dev.ridho.agdnsc.core.network.AuthState
+import dev.ridho.agdnsc.core.network.ErrorMapper
 import dev.ridho.agdnsc.core.network.LocaleInterceptor
 import dev.ridho.agdnsc.core.prefs.AppPreferences
 import dev.ridho.agdnsc.core.security.KeyStoreVault
@@ -19,6 +20,8 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 class AppContainer(context: Context) {
+
+    val appContext: Context = context.applicationContext
 
     val json: Json = Json {
         ignoreUnknownKeys = true
@@ -62,7 +65,8 @@ class AppContainer(context: Context) {
         authState = authState,
         settingsCache = settingsCache,
         serverRepository = serverRepository,
-        json = json
+        json = json,
+        messages = { error -> ErrorMapper.userMessage(appContext, error) }
     )
 
     fun setThemeMode(mode: ThemeMode) {

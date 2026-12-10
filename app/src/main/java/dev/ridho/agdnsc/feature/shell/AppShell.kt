@@ -32,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.di.AppContainer
 import dev.ridho.agdnsc.feature.home.HomeScreen
 import dev.ridho.agdnsc.feature.home.HomeViewModel
@@ -78,6 +80,7 @@ fun AppShell(
     var managerOpen by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val undoLabel = stringResource(R.string.undo)
 
     val activeServer = servers.firstOrNull { it.id == activeServerId }
     val data = session.data
@@ -87,7 +90,7 @@ fun AppShell(
         scope.launch {
             val result = snackbarHostState.showSnackbar(
                 message = message,
-                actionLabel = if (undo != null) "Undo" else null,
+                actionLabel = if (undo != null) undoLabel else null,
                 withDismissAction = undo == null,
                 duration = SnackbarDuration.Short
             )
@@ -109,19 +112,19 @@ fun AppShell(
                     selected = tab == 0,
                     onClick = { tab = 0 },
                     icon = { Icon(Icons.Filled.Home, contentDescription = null) },
-                    label = { Text("Home") }
+                    label = { Text(stringResource(R.string.nav_home)) }
                 )
                 NavigationBarItem(
                     selected = tab == 1,
                     onClick = { tab = 1 },
                     icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                    label = { Text("Settings") }
+                    label = { Text(stringResource(R.string.nav_settings)) }
                 )
                 NavigationBarItem(
                     selected = tab == 2,
                     onClick = { tab = 2 },
                     icon = { Icon(Icons.Filled.Person, contentDescription = null) },
-                    label = { Text("App") }
+                    label = { Text(stringResource(R.string.nav_app)) }
                 )
             }
         }
@@ -140,7 +143,7 @@ fun AppShell(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            activeServer?.name ?: "Loading server...",
+                            activeServer?.name ?: stringResource(R.string.loading_server),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -161,13 +164,13 @@ fun AppShell(
                     TextButton(
                         onClick = { switcherOpen = true },
                         enabled = !action.busy
-                    ) { Text("Switch") }
+                    ) { Text(stringResource(R.string.switch_server)) }
                 }
             }
 
             if (readOnly) {
                 Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                    Banner("Read-only account: settings cannot be changed.")
+                    Banner(stringResource(R.string.read_only_account))
                 }
             }
 

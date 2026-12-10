@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -21,10 +20,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.domain.model.DnsServer
 
 @Composable
@@ -42,20 +42,21 @@ fun ServerManagerDialog(
     var renaming by remember { mutableStateOf<DnsServer?>(null) }
     var deleting by remember { mutableStateOf<DnsServer?>(null) }
     var creating by remember { mutableStateOf(false) }
+    val defaultLabel = stringResource(R.string.server_default_badge)
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text("Manage DNS servers") },
+        title = { Text(stringResource(R.string.manage_servers_title)) },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    "Choose the server in use. Renaming or deleting a server is sent to AdGuard DNS right away.",
+                    stringResource(R.string.manage_servers_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(8.dp))
                 if (servers.isEmpty()) {
-                    Text("This account has no server yet.")
+                    Text(stringResource(R.string.no_server_yet))
                 }
                 Column(
                     modifier = Modifier
@@ -73,7 +74,7 @@ fun ServerManagerDialog(
                                     buildString {
                                         if (server.id == activeServerId) append("✓ ")
                                         append(server.name)
-                                        if (server.isDefault) append(" · default")
+                                        if (server.isDefault) append(" · ").append(defaultLabel)
                                     },
                                     style = MaterialTheme.typography.bodyMedium,
                                     textAlign = TextAlign.Start,
@@ -89,18 +90,18 @@ fun ServerManagerDialog(
                                 TextButton(
                                     onClick = { renaming = server },
                                     enabled = !readOnly && !busy
-                                ) { Text("Rename") }
+                                ) { Text(stringResource(R.string.rename)) }
                                 TextButton(
                                     onClick = { deleting = server },
                                     enabled = !readOnly && !busy
-                                ) { Text("Delete") }
+                                ) { Text(stringResource(R.string.delete)) }
                             }
                         }
                     }
                 }
                 if (readOnly) {
                     Text(
-                        "Read-only account: server names cannot be changed.",
+                        stringResource(R.string.read_only_servers),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp)
@@ -110,19 +111,19 @@ fun ServerManagerDialog(
         },
         confirmButton = {
             TextButton(onClick = { creating = true }, enabled = !readOnly && !busy) {
-                Text("Add server")
+                Text(stringResource(R.string.add_server))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
         }
     )
 
     renaming?.let { server ->
         NameDialog(
-            title = "Rename server",
+            title = stringResource(R.string.rename_server),
             initial = server.name,
-            confirmLabel = "Save",
+            confirmLabel = stringResource(R.string.save),
             busy = busy,
             onDismiss = { renaming = null },
             onConfirm = { name ->
@@ -134,9 +135,9 @@ fun ServerManagerDialog(
 
     if (creating) {
         NameDialog(
-            title = "New DNS server",
+            title = stringResource(R.string.new_server),
             initial = "",
-            confirmLabel = "Create",
+            confirmLabel = stringResource(R.string.create),
             busy = busy,
             onDismiss = { creating = false },
             onConfirm = { name ->
@@ -149,13 +150,8 @@ fun ServerManagerDialog(
     deleting?.let { server ->
         AlertDialog(
             onDismissRequest = { if (!busy) deleting = null },
-            title = { Text("Delete server?") },
-            text = {
-                Text(
-                    "Server \"${server.name}\" and its settings will be deleted. " +
-                        "This action cannot be undone."
-                )
-            },
+            title = { Text(stringResource(R.string.delete_server_title)) },
+            text = { Text(stringResource(R.string.delete_server_text, server.name)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -163,10 +159,10 @@ fun ServerManagerDialog(
                         deleting = null
                     },
                     enabled = !busy
-                ) { Text("Delete") }
+                ) { Text(stringResource(R.string.delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { deleting = null }) { Text("Cancel") }
+                TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) }
             }
         )
     }
@@ -192,7 +188,7 @@ private fun NameDialog(
                 value = value,
                 onValueChange = { value = it.take(60) },
                 singleLine = true,
-                label = { Text("Server name") }
+                label = { Text(stringResource(R.string.server_name)) }
             )
         },
         confirmButton = {
@@ -201,7 +197,7 @@ private fun NameDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !busy) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !busy) { Text(stringResource(R.string.cancel)) }
         }
     )
 }

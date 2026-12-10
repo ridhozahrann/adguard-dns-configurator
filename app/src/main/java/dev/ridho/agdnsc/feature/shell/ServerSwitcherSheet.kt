@@ -20,9 +20,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.domain.model.DnsServer
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -37,6 +39,7 @@ fun ServerSwitcherSheet(
 ) {
     var query by remember { mutableStateOf("") }
     val shown = servers.filter { it.name.contains(query.trim(), ignoreCase = true) }
+    val defaultLabel = stringResource(R.string.server_default_badge)
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -46,7 +49,7 @@ fun ServerSwitcherSheet(
                 .padding(bottom = 24.dp)
         ) {
             Text(
-                "Choose a server",
+                stringResource(R.string.choose_server),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -55,14 +58,14 @@ fun ServerSwitcherSheet(
                 value = query,
                 onValueChange = { query = it },
                 singleLine = true,
-                label = { Text("Search server") },
+                label = { Text(stringResource(R.string.search_server)) },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
 
             if (shown.isEmpty()) {
                 Text(
-                    "No server matches the search.",
+                    stringResource(R.string.no_server_match),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -80,7 +83,7 @@ fun ServerSwitcherSheet(
                         buildString {
                             if (server.id == activeServerId) append("✓ ")
                             append(server.name)
-                            if (server.isDefault) append(" · default")
+                            if (server.isDefault) append(" · ").append(defaultLabel)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Start,
@@ -95,8 +98,8 @@ fun ServerSwitcherSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
-                TextButton(onClick = onRefresh) { Text("Refresh data") }
-                TextButton(onClick = onManage) { Text("Manage servers…") }
+                TextButton(onClick = onRefresh) { Text(stringResource(R.string.refresh_data)) }
+                TextButton(onClick = onManage) { Text(stringResource(R.string.manage_servers)) }
             }
         }
     }

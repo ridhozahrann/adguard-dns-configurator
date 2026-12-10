@@ -104,7 +104,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 it.copy(
                     loading = false,
                     stale = cached != null,
-                    error = ErrorMapper.userMessage(result.error)
+                    error = ErrorMapper.userMessage(container.appContext, result.error)
                 )
             }
         }
@@ -201,7 +201,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                     is ApiResult.Failure -> {
                         rollback(batch.keys)
                         _state.update {
-                            it.copy(error = ErrorMapper.userMessage(result.error))
+                            it.copy(error = ErrorMapper.userMessage(container.appContext, result.error))
                         }
                         return
                     }

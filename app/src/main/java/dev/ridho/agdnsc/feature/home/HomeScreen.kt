@@ -29,10 +29,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.domain.model.ConnectionStatus
 import dev.ridho.agdnsc.domain.model.Finding
 import dev.ridho.agdnsc.domain.model.FixAction
@@ -54,6 +56,7 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var confirmProtectionOff by remember { mutableStateOf(false) }
+    val protectionOffMessage = stringResource(R.string.protection_off_snackbar)
 
     LaunchedEffect(Unit) {
         viewModel.checkConnection()
@@ -63,7 +66,7 @@ fun HomeScreen(
         viewModel.events.collect { event ->
             when (event) {
                 HomeEvent.ProtectionTurnedOff -> onNotify(
-                    "Protection is off. Devices on this server are not filtered.",
+                    protectionOffMessage,
                     { viewModel.setProtection(true) }
                 )
             }
@@ -72,10 +75,9 @@ fun HomeScreen(
 
     if (confirmProtectionOff) {
         ConfirmDialog(
-            title = "Turn protection off?",
-            text = "All devices on this server stop filtering ads, trackers, and dangerous sites " +
-                "until you turn protection back on.",
-            confirmLabel = "Turn off",
+            title = stringResource(R.string.confirm_protection_off_title),
+            text = stringResource(R.string.confirm_protection_off_text),
+            confirmLabel = stringResource(R.string.turn_off),
             danger = true,
             onConfirm = {
                 confirmProtectionOff = false
@@ -99,34 +101,33 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End
                     ) {
-                        TextButton(onClick = viewModel::clearError) { Text("Dismiss") }
+                        TextButton(onClick = viewModel::clearError) {
+                            Text(stringResource(R.string.dismiss))
+                        }
                     }
                 }
             }
         }
         if (state.offline) {
-            item { Banner("Offline mode: showing the last saved data.") }
+            item { Banner(stringResource(R.string.home_offline)) }
         }
         if (state.noServers) {
-            item {
-                Banner(
-                    "This account has no DNS server yet. Create one in the AdGuard DNS dashboard, " +
-                        "then refresh the data."
-                )
-            }
+            item { Banner(stringResource(R.string.home_no_server)) }
         }
         if (state.readOnly) {
-            item { Banner("This account is read-only.") }
+            item { Banner(stringResource(R.string.read_only)) }
         }
         if (state.stale) {
             item {
                 Column {
-                    Banner("Data may be out of date.")
+                    Banner(stringResource(R.string.home_stale))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End
                     ) {
-                        TextButton(onClick = viewModel::refresh) { Text("Refresh") }
+                        TextButton(onClick = viewModel::refresh) {
+                            Text(stringResource(R.string.refresh))
+                        }
                     }
                 }
             }
@@ -178,13 +179,16 @@ fun HomeScreen(
         }
 
         item {
-            SectionCard(title = "Manage server", subtitle = "All settings are in the Settings tab.") {
+            SectionCard(
+                title = stringResource(R.string.manage_server_card),
+                subtitle = stringResource(R.string.manage_server_card_sub)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Button(onClick = onOpenSettings, modifier = Modifier.weight(1f)) {
-                        Text("Open all settings")
+                        Text(stringResource(R.string.open_settings))
                     }
                 }
             }
@@ -193,7 +197,7 @@ fun HomeScreen(
         item {
             Spacer(Modifier.height(8.dp))
             Text(
-                "This app is not affiliated with AdGuard. The connection check can differ if you use a VPN or DoH in the browser.",
+                stringResource(R.string.home_disclaimer),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -220,15 +224,15 @@ private fun ProtectionCard(
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
-                if (enabled) "Protection on" else "Protection off",
+                stringResource(if (enabled) R.string.protection_on else R.string.protection_off),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
                 when {
                     serverName.isNotBlank() -> serverName
-                    loading -> "Loading server..."
-                    else -> "No DNS server"
+                    loading -> stringResource(R.string.loading_server)
+                    else -> stringResource(R.string.no_dns_server)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -241,7 +245,11 @@ private fun ProtectionCard(
                     onClick = { onToggle(!enabled) },
                     enabled = !readOnly
                 ) {
-                    Text(if (enabled) "Turn protection off" else "Turn protection on")
+                    Text(
+                        stringResource(
+                            if (enabled) R.string.turn_off_protection else R.string.turn_on_protection
+                        )
+                    )
                 }
             }
         }
@@ -258,8 +266,8 @@ private fun QuotaCard(
     devicesLimit: Long
 ) {
     SectionCard(
-        title = "Monthly quota",
-        subtitle = "Request limit for your account plan."
+        title = stringResource(R.string.quota_title),
+        subtitle = stringResource(R.string.quota_subtitle)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -273,7 +281,7 @@ private fun QuotaCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.weight(1f))
-            Badge(if (license == "STARTER") "Free" else license)
+            Badge(if (license == "STARTER") stringResource(R.string.free_plan) else license)
         }
         Spacer(Modifier.height(10.dp))
         LinearProgressIndicator(
@@ -288,8 +296,14 @@ private fun QuotaCard(
             }
         )
         Spacer(Modifier.height(12.dp))
-        KeyValueRow("Requests used", "${used.withSeparators()} / ${if (limit > 0) limit.withSeparators() else "∞"}")
-        KeyValueRow("Devices", "$devicesUsed / ${if (devicesLimit > 0) devicesLimit.toString() else "∞"}")
+        KeyValueRow(
+            stringResource(R.string.requests_used),
+            "${used.withSeparators()} / ${if (limit > 0) limit.withSeparators() else "∞"}"
+        )
+        KeyValueRow(
+            stringResource(R.string.devices_label),
+            "$devicesUsed / ${if (devicesLimit > 0) devicesLimit.toString() else "∞"}"
+        )
     }
 }
 
@@ -301,7 +315,10 @@ private fun HealthCard(
     loading: Boolean,
     onFix: (FixAction) -> Unit
 ) {
-    SectionCard(title = "Configuration health", subtitle = "Local audit of this server settings.") {
+    SectionCard(
+        title = stringResource(R.string.health_title),
+        subtitle = stringResource(R.string.health_subtitle)
+    ) {
         if (score == null || loading) {
             CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
             return@SectionCard
@@ -327,11 +344,13 @@ private fun HealthCard(
             }
             Spacer(Modifier.width(14.dp))
             Text(
-                when (severity) {
-                    Severity.GOOD -> "Your configuration looks good."
-                    Severity.WARNING -> "A few things can be improved."
-                    else -> "The configuration is risky. Fix the findings below."
-                },
+                stringResource(
+                    when (severity) {
+                        Severity.GOOD -> R.string.health_good
+                        Severity.WARNING -> R.string.health_warning
+                        else -> R.string.health_critical
+                    }
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f)
             )
@@ -339,7 +358,7 @@ private fun HealthCard(
 
         if (findings.isEmpty()) {
             Spacer(Modifier.height(8.dp))
-            Text("No findings.", style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.no_findings), style = MaterialTheme.typography.bodySmall)
             return@SectionCard
         }
 
@@ -352,15 +371,25 @@ private fun HealthCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(finding.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                     Text(
-                        finding.detail,
+                        stringResource(findingTitle(finding.id)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        if (finding.arg != null) {
+                            stringResource(findingDetail(finding.id), finding.arg)
+                        } else {
+                            stringResource(findingDetail(finding.id))
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 if (finding.fix != null && finding.fix != FixAction.None) {
-                    TextButton(onClick = { onFix(finding.fix) }) { Text("Fix") }
+                    TextButton(onClick = { onFix(finding.fix) }) {
+                        Text(stringResource(R.string.fix))
+                    }
                 }
             }
         }
@@ -373,17 +402,26 @@ private fun ConnectionCard(
     checking: Boolean,
     onCheck: () -> Unit
 ) {
-    SectionCard(title = "DNS connection check", subtitle = "Tests whether this device uses AdGuard DNS.") {
+    SectionCard(
+        title = stringResource(R.string.connection_title),
+        subtitle = stringResource(R.string.connection_subtitle)
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            val (label, color) = when (status) {
-                ConnectionStatus.BLOCKED -> "AdGuard DNS is active" to MaterialTheme.colorScheme.primary
-                ConnectionStatus.NOT_BLOCKED -> "Not using AdGuard DNS" to MaterialTheme.colorScheme.error
-                ConnectionStatus.INCONCLUSIVE -> "Inconclusive" to Color(0xFFF59E0B)
-                ConnectionStatus.UNKNOWN -> "Not checked yet" to MaterialTheme.colorScheme.onSurfaceVariant
+            val labelRes = when (status) {
+                ConnectionStatus.BLOCKED -> R.string.conn_blocked
+                ConnectionStatus.NOT_BLOCKED -> R.string.conn_not_blocked
+                ConnectionStatus.INCONCLUSIVE -> R.string.conn_inconclusive
+                ConnectionStatus.UNKNOWN -> R.string.conn_unknown
+            }
+            val color = when (status) {
+                ConnectionStatus.BLOCKED -> MaterialTheme.colorScheme.primary
+                ConnectionStatus.NOT_BLOCKED -> MaterialTheme.colorScheme.error
+                ConnectionStatus.INCONCLUSIVE -> Color(0xFFF59E0B)
+                ConnectionStatus.UNKNOWN -> MaterialTheme.colorScheme.onSurfaceVariant
             }
             Surface(color = color.copy(alpha = 0.14f), shape = MaterialTheme.shapes.small) {
                 Text(
-                    label,
+                    stringResource(labelRes),
                     color = color,
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -393,14 +431,36 @@ private fun ConnectionCard(
             if (checking) {
                 CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
             } else {
-                TextButton(onClick = onCheck) { Text("Check again") }
+                TextButton(onClick = onCheck) { Text(stringResource(R.string.check_again)) }
             }
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            "The test uses the system resolver. A VPN, DoH in the browser, or per-app DNS can change the result.",
+            stringResource(R.string.connection_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
+}
+
+private fun findingTitle(id: String): Int = when (id) {
+    "protection" -> R.string.health_protection_title
+    "filters" -> R.string.health_filters_title
+    "safebrowsing" -> R.string.health_safebrowsing_title
+    "blocking_mode" -> R.string.health_mode_title
+    "rule_conflict" -> R.string.health_conflict_title
+    "devices" -> R.string.health_devices_title
+    "quota" -> R.string.health_quota_title
+    else -> R.string.health_protection_title
+}
+
+private fun findingDetail(id: String): Int = when (id) {
+    "protection" -> R.string.health_protection_detail
+    "filters" -> R.string.health_filters_detail
+    "safebrowsing" -> R.string.health_safebrowsing_detail
+    "blocking_mode" -> R.string.health_mode_detail
+    "rule_conflict" -> R.string.health_conflict_detail
+    "devices" -> R.string.health_devices_detail
+    "quota" -> R.string.health_quota_detail
+    else -> R.string.health_protection_detail
 }

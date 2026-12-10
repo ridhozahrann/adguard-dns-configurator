@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -37,6 +38,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.feature.session.SessionViewModel
 
 private const val API_KEYS_URL = "https://adguard-dns.io/en/dashboard/user-settings/api-keys"
@@ -74,20 +76,23 @@ fun OnboardingScreen(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("DNS", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(
+                        stringResource(R.string.onboarding_logo),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
             Spacer(Modifier.height(20.dp))
             Text(
-                "Manage AdGuard DNS from your phone",
+                stringResource(R.string.onboarding_title),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                "This app changes the configuration in your AdGuard DNS account through the official API. " +
-                    "It is not a VPN and it does not change your device DNS automatically.",
+                stringResource(R.string.onboarding_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -103,14 +108,14 @@ fun OnboardingScreen(
                     initialErrorCleared = true
                     viewModel.clearLoginError()
                 },
-                label = { Text("AdGuard DNS API key") },
-                placeholder = { Text("Paste your API key here") },
+                label = { Text(stringResource(R.string.api_key)) },
+                placeholder = { Text(stringResource(R.string.api_key_hint)) },
                 singleLine = true,
                 visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 trailingIcon = {
                     TextButton(onClick = { visible = !visible }) {
-                        Text(if (visible) "Hide" else "Show")
+                        Text(stringResource(if (visible) R.string.hide else R.string.show))
                     }
                 },
                 isError = error != null,
@@ -135,27 +140,27 @@ fun OnboardingScreen(
                 if (login.loading) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.size(10.dp))
-                    Text("Connecting...")
+                    Text(stringResource(R.string.connecting))
                 } else {
-                    Text("Connect")
+                    Text(stringResource(R.string.connect))
                 }
             }
 
             Spacer(Modifier.height(4.dp))
             TextButton(onClick = { uriHandler.openUri(API_KEYS_URL) }) {
-                Text("How to create an API key")
+                Text(stringResource(R.string.how_to_create_key))
             }
 
             Spacer(Modifier.height(24.dp))
             Column(modifier = Modifier.fillMaxWidth()) {
-                InfoLine("1", "Open the AdGuard DNS dashboard → User preferences → API keys.")
-                InfoLine("2", "Create a new API key, then copy it (it is shown only once).")
-                InfoLine("3", "Paste it above. The key is stored encrypted on this device.")
+                InfoLine("1", stringResource(R.string.step_1))
+                InfoLine("2", stringResource(R.string.step_2))
+                InfoLine("3", stringResource(R.string.step_3))
             }
 
             Spacer(Modifier.height(24.dp))
             Text(
-                "Not affiliated with AdGuard. The API key is sent only to api.adguard-dns.io.",
+                stringResource(R.string.onboarding_disclaimer),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center

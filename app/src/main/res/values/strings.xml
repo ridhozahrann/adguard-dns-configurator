@@ -1,4 +1,247 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">DNS Configurator</string>
+
+    <!-- Shell -->
+    <string name="nav_home">Home</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_app">App</string>
+    <string name="switch_server">Switch</string>
+    <string name="loading_server">Loading server…</string>
+    <string name="read_only_account">Read-only account: settings cannot be changed.</string>
+    <string name="read_only">This account is read-only.</string>
+
+    <!-- Server switcher -->
+    <string name="choose_server">Choose a server</string>
+    <string name="search_server">Search server</string>
+    <string name="no_server_match">No server matches the search.</string>
+    <string name="refresh_data">Refresh data</string>
+    <string name="manage_servers">Manage servers…</string>
+    <string name="server_default_badge">default</string>
+
+    <!-- Server manager -->
+    <string name="manage_servers_title">Manage DNS servers</string>
+    <string name="manage_servers_subtitle">Choose the server in use. Renaming or deleting a server is sent to AdGuard DNS right away.</string>
+    <string name="no_server_yet">This account has no server yet.</string>
+    <string name="rename">Rename</string>
+    <string name="delete">Delete</string>
+    <string name="add_server">Add server</string>
+    <string name="close">Close</string>
+    <string name="rename_server">Rename server</string>
+    <string name="new_server">New DNS server</string>
+    <string name="save">Save</string>
+    <string name="create">Create</string>
+    <string name="cancel">Cancel</string>
+    <string name="server_name">Server name</string>
+    <string name="delete_server_title">Delete server?</string>
+    <string name="delete_server_text">Server \"%1$s\" and its settings will be deleted. This action cannot be undone.</string>
+    <string name="read_only_servers">Read-only account: server names cannot be changed.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_logo">DNS</string>
+    <string name="onboarding_title">Manage AdGuard DNS from your phone</string>
+    <string name="onboarding_subtitle">This app changes the configuration in your AdGuard DNS account through the official API. It is not a VPN and it does not change your device DNS automatically.</string>
+    <string name="api_key">AdGuard DNS API key</string>
+    <string name="api_key_hint">Paste your API key here</string>
+    <string name="show">Show</string>
+    <string name="hide">Hide</string>
+    <string name="connect">Connect</string>
+    <string name="connecting">Connecting…</string>
+    <string name="how_to_create_key">How to create an API key</string>
+    <string name="step_1">Open the AdGuard DNS dashboard → User preferences → API keys.</string>
+    <string name="step_2">Create a new API key, then copy it (it is shown only once).</string>
+    <string name="step_3">Paste it above. The key is stored encrypted on this device.</string>
+    <string name="onboarding_disclaimer">Not affiliated with AdGuard. The API key is sent only to api.adguard-dns.io.</string>
+    <string name="main_loading_account">Loading account…</string>
+
+    <!-- Home -->
+    <string name="home_offline">Offline mode: showing the last saved data.</string>
+    <string name="home_no_server">This account has no DNS server yet. Create one in the AdGuard DNS dashboard, then refresh the data.</string>
+    <string name="home_stale">Data may be out of date.</string>
+    <string name="refresh">Refresh</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="protection_on">Protection on</string>
+    <string name="protection_off">Protection off</string>
+    <string name="no_dns_server">No DNS server</string>
+    <string name="turn_off_protection">Turn protection off</string>
+    <string name="turn_on_protection">Turn protection on</string>
+    <string name="confirm_protection_off_title">Turn protection off?</string>
+    <string name="confirm_protection_off_text">All devices on this server stop filtering ads, trackers, and dangerous sites until you turn protection back on.</string>
+    <string name="turn_off">Turn off</string>
+    <string name="protection_off_snackbar">Protection is off. Devices on this server are not filtered.</string>
+    <string name="undo">Undo</string>
+    <string name="quota_title">Monthly quota</string>
+    <string name="quota_subtitle">Request limit for your account plan.</string>
+    <string name="free_plan">Free</string>
+    <string name="requests_used">Requests used</string>
+    <string name="devices_label">Devices</string>
+    <string name="health_title">Configuration health</string>
+    <string name="health_subtitle">Local audit of this server settings.</string>
+    <string name="health_good">Your configuration looks good.</string>
+    <string name="health_warning">A few things can be improved.</string>
+    <string name="health_critical">The configuration is risky. Fix the findings below.</string>
+    <string name="no_findings">No findings.</string>
+    <string name="fix">Fix</string>
+    <string name="connection_title">DNS connection check</string>
+    <string name="connection_subtitle">Tests whether this device uses AdGuard DNS.</string>
+    <string name="conn_blocked">AdGuard DNS is active</string>
+    <string name="conn_not_blocked">Not using AdGuard DNS</string>
+    <string name="conn_inconclusive">Inconclusive</string>
+    <string name="conn_unknown">Not checked yet</string>
+    <string name="check_again">Check again</string>
+    <string name="connection_note">The test uses the system resolver. A VPN, DoH in the browser, or per-app DNS can change the result.</string>
+    <string name="manage_server_card">Manage server</string>
+    <string name="manage_server_card_sub">All settings are in the Settings tab.</string>
+    <string name="open_settings">Open all settings</string>
+    <string name="home_disclaimer">This app is not affiliated with AdGuard. The connection check can differ if you use a VPN or DoH in the browser.</string>
+
+    <!-- Health findings -->
+    <string name="health_protection_title">Protection is off</string>
+    <string name="health_protection_detail">All devices on this server are unfiltered.</string>
+    <string name="health_filters_title">No active filter list</string>
+    <string name="health_filters_detail">Enable at least one filter so ads and trackers are blocked.</string>
+    <string name="health_safebrowsing_title">Dangerous site protection is off</string>
+    <string name="health_safebrowsing_detail">Enable safebrowsing to block phishing and malware domains.</string>
+    <string name="health_mode_title">Blocking mode is not set</string>
+    <string name="health_mode_detail">Use Null IP so blocked pages do not hang.</string>
+    <string name="health_conflict_title">Block and allow rules conflict</string>
+    <string name="health_conflict_detail">A domain is blocked and allowed at the same time.</string>
+    <string name="health_devices_title">No device is connected</string>
+    <string name="health_devices_detail">Add a device and set its DNS so protection applies.</string>
+    <string name="health_quota_title">Request quota is almost full</string>
+    <string name="health_quota_detail">Usage is %1$s%% of this month limit.</string>
+
+    <!-- Server settings -->
+    <string name="settings_server_title">Server settings</string>
+    <string name="settings_subtitle">Changes are sent to AdGuard DNS right away.</string>
+    <string name="settings_mode">Mode: %1$s. You can change it in the App tab.</string>
+    <string name="mode_simple">Simple</string>
+    <string name="mode_advanced">Advanced</string>
+    <string name="settings_unavailable">Settings are not available.</string>
+    <string name="later_note">Filter list editor, user rule editor, parental schedule, and access lists arrive in a later release.</string>
+    <string name="protection_title">Protection</string>
+    <string name="protection_subtitle">Master switch and blocked response behaviour.</string>
+    <string name="block_ads">Block ads and trackers</string>
+    <string name="block_ads_sub">Master switch for this server.</string>
+    <string name="important">Important</string>
+    <string name="ttl_label">Blocked response TTL</string>
+    <string name="ttl_value">%1$d seconds</string>
+    <string name="edit_ttl">Edit TTL</string>
+    <string name="privacy_title">Privacy and connection</string>
+    <string name="privacy_subtitle">Blocks data collection mechanisms from the browser and the system.</string>
+    <string name="chrome_prefetch">Block Chrome prefetch</string>
+    <string name="chrome_prefetch_sub">Stops Chrome from loading links before you click them.</string>
+    <string name="firefox_canary">Block Firefox Canary</string>
+    <string name="firefox_canary_sub">Blocks Firefox experimental telemetry domains.</string>
+    <string name="private_relay">Block Private Relay</string>
+    <string name="private_relay_sub">Prevents use of Apple Private Relay.</string>
+    <string name="ip_log">Log client IPs</string>
+    <string name="ip_log_sub">Stores IPs in the query log. Turn off for better privacy.</string>
+    <string name="auto_connect">Auto-connect devices</string>
+    <string name="auto_connect_sub">Let devices connect automatically through a link.</string>
+    <string name="advanced_badge">Advanced</string>
+    <string name="safebrowsing_title">Safebrowsing</string>
+    <string name="safebrowsing_subtitle">Protection from dangerous and fraudulent domains.</string>
+    <string name="enable_safebrowsing">Enable safebrowsing</string>
+    <string name="enable_safebrowsing_sub">Master switch for all security options below.</string>
+    <string name="block_dangerous">Block dangerous domains</string>
+    <string name="block_dangerous_sub">Phishing, malware, and scams.</string>
+    <string name="block_nrd">Block newly registered domains</string>
+    <string name="block_nrd_sub">Newly registered domains are often used for fraud.</string>
+    <string name="homoglyph">Homoglyph protection (IDN)</string>
+    <string name="homoglyph_sub">Stops domains that look like other letters or characters.</string>
+    <string name="typosquatting">Typosquatting protection</string>
+    <string name="typosquatting_sub">Stops misspelled domains that look like popular sites.</string>
+    <string name="blocking_mode">Blocking mode</string>
+    <string name="mode_off">Off</string>
+    <string name="mode_null_ip">Null IP</string>
+    <string name="mode_refused">Refused</string>
+    <string name="mode_nxdomain">NXDOMAIN</string>
+    <string name="confirm_mode_off_title">Turn blocking off?</string>
+    <string name="confirm_mode_off_text">Blocked domains load normally again, including ads, trackers, and dangerous sites.</string>
+    <string name="filters_title">Filter lists</string>
+    <string name="filters_subtitle">Filter lists that are active on this server.</string>
+    <string name="enable_all_filters">Enable all filters</string>
+    <string name="enable_all_filters_sub">Master switch for filter lists.</string>
+    <string name="installed_filters">Installed filters</string>
+    <string name="active_filters">Active filters</string>
+    <string name="no_filters">No filter is installed yet. Filter management arrives in a later release.</string>
+    <string name="parental_title">Parental control</string>
+    <string name="parental_subtitle">Content control and safe search.</string>
+    <string name="enable_parental">Enable parental control</string>
+    <string name="enable_parental_sub">Master switch for all options below.</string>
+    <string name="block_adult">Block adult content</string>
+    <string name="block_adult_sub">Blocks sites for age 18+.</string>
+    <string name="safe_search">Search engine safe search</string>
+    <string name="safe_search_sub">Forces safe results on supported search engines.</string>
+    <string name="youtube_safe">YouTube safe search</string>
+    <string name="youtube_safe_sub">Filters videos that are not suitable for children.</string>
+    <string name="blocked_services">Blocked services</string>
+    <string name="schedule">Schedule</string>
+    <string name="configured">Configured</string>
+    <string name="user_rules_title">User rules</string>
+    <string name="user_rules_subtitle">Allow or block specific domains (AdGuard syntax).</string>
+    <string name="enable_user_rules">Enable user rules</string>
+    <string name="enable_user_rules_sub">Turn off for a while without deleting the rules.</string>
+    <string name="rule_count">Rule count</string>
+    <string name="editor_later">The rule editor arrives in a later release (M2).</string>
+    <string name="access_title">Access settings</string>
+    <string name="access_subtitle">Limit which clients may use this server.</string>
+    <string name="enable_access">Enable access settings</string>
+    <string name="enable_access_sub">Set the list of allowed and blocked clients.</string>
+    <string name="block_scanners">Block known scanners</string>
+    <string name="block_scanners_sub">Rejects requests from public DNS scanners.</string>
+    <string name="allowed_clients">Allowed clients</string>
+    <string name="blocked_clients">Blocked clients</string>
+    <string name="blocked_domain_rules">Blocked domain rules</string>
+    <string name="ttl_dialog_title">Blocked response TTL</string>
+    <string name="ttl_dialog_text">How many seconds clients cache a blocked response (0–3600).</string>
+    <string name="seconds">Seconds</string>
+    <string name="settings_offline">Offline mode: changes cannot be saved.</string>
+    <string name="settings_stale">Showing saved data, refreshing…</string>
+
+    <!-- App settings -->
+    <string name="appearance">Appearance</string>
+    <string name="appearance_sub">Applies to the whole app.</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="dynamic_note">Dynamic color follows your wallpaper on Android 12 and newer.</string>
+    <string name="mode_section">Mode</string>
+    <string name="mode_section_sub">Simple hides technical options; Advanced shows everything.</string>
+    <string name="advanced_mode">Advanced mode</string>
+    <string name="advanced_mode_sub">Show IP logging, auto-connect, and access settings.</string>
+    <string name="account">Account</string>
+    <string name="account_sub">Session on this device.</string>
+    <string name="email">Email</string>
+    <string name="plan">Plan</string>
+    <string name="access_level">Access</string>
+    <string name="sign_out">Sign out</string>
+    <string name="sign_out_title">Sign out?</string>
+    <string name="sign_out_text">The API key is deleted from this device. Your AdGuard DNS configuration stays the same.</string>
+    <string name="about">About</string>
+    <string name="version">Version</string>
+    <string name="about_text">This app is not affiliated with AdGuard. It changes configuration only through the official AdGuard DNS API.</string>
+    <string name="no_value">—</string>
+
+    <!-- Session actions -->
+    <string name="server_renamed">Server renamed.</string>
+    <string name="server_created">New server created.</string>
+    <string name="server_deleted">Server deleted.</string>
+
+    <!-- Errors -->
+    <string name="err_unauthorized">The API key is invalid or revoked. Please sign in again.</string>
+    <string name="err_network">Cannot reach AdGuard DNS. Check your network.</string>
+    <string name="err_parse">The API response cannot be read. Try again later.</string>
+    <string name="err_license">This feature needs a paid plan.</string>
+    <string name="err_resource_limit">Your account quota is full. Remove a resource first.</string>
+    <string name="err_field_limit">The limit for this field is reached.</string>
+    <string name="err_rate_limited">Too many requests. Try again in a moment.</string>
+    <string name="err_forbidden">This account is read-only.</string>
+    <string name="err_field_required">A required field is empty.</string>
+    <string name="err_field_wrong">The value is not valid.</string>
+    <string name="err_http">Request failed (HTTP %1$d).</string>
+    <string name="err_no_account">No accessible account.</string>
+    <string name="err_server_name_required">Server name is required.</string>
 </resources>

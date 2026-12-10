@@ -2,9 +2,10 @@ package dev.ridho.agdnsc.feature.session
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.core.network.ApiResult
 import dev.ridho.agdnsc.core.network.ErrorMapper
-import dev.ridho.agdnsc.data.repository.SessionRepository
+import dev.ridho.agdnsc.di.AppContainer
 import dev.ridho.agdnsc.domain.model.DnsServer
 import dev.ridho.agdnsc.domain.model.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +25,9 @@ data class ServerActionState(
     val error: String? = null
 )
 
-class SessionViewModel(private val repository: SessionRepository) : ViewModel() {
+class SessionViewModel(private val container: AppContainer) : ViewModel() {
+
+    private val repository = container.sessionRepository
 
     val state: StateFlow<SessionState> = repository.state
     val servers: StateFlow<List<DnsServer>> = repository.servers
@@ -47,7 +50,7 @@ class SessionViewModel(private val repository: SessionRepository) : ViewModel() 
             when (val result = repository.signIn(apiKey)) {
                 is ApiResult.Success -> _login.value = LoginUiState()
                 is ApiResult.Failure -> _login.value = LoginUiState(
-                    error = ErrorMapper.userMessage(result.error)
+                    error = ErrorMapper.userMessage(container.appContext, result.error)
                 )
             }
         }
@@ -59,30 +62,36 @@ class SessionViewModel(private val repository: SessionRepository) : ViewModel() 
 
     fun refresh() = viewModelScope.launch { repository.refresh() }
 
-    fun renameServer(serverId: String, name: String) =
-        runAction("Server renamed.") { repository.renameServer(serverId, name) }
+    fun renameServer(serverId: String, name: String) = runAction(R.string.server_renamed) {
+        repository.renameServer(serverId, name)
+    }
 
-    fun createServer(name: String) =
-        runAction("New server created.") { repository.createServer(name) }
+    fun createServer(name: String) = runAction(R.string.server_created) {
+        repository.createServer(name)
+    }
 
-    fun deleteServer(serverId: String) =
-        runAction("Server deleted.") { repository.deleteServer(serverId) }
+    fun deleteServer(serverId: String) = runAction(R.string.server_deleted) {
+        repository.deleteServer(serverId)
+    }
 
     fun consumeAction() = _action.update { ServerActionState() }
 
     fun clearLoginError() = _login.update { it.copy(error = null) }
 
     private fun runAction(
-        successMessage: String,
+        successMessageRes: Int,
         block: suspend () -> ApiResult<Unit>
     ) {
         if (_action.value.busy) return
         _action.value = ServerActionState(busy = true)
         viewModelScope.launch {
             when (val result = block()) {
-                is ApiResult.Success -> _action.value = ServerActionState(message = successMessage)
-                is ApiResult.Failure -> _action.value =
-                    ServerActionState(error = ErrorMapper.userMessage(result.error))
+                is ApiResult.Success -> _action.value = ServerActionState(
+                    message = container.appContext.getString(successMessageRes)
+                )
+                is ApiResult.Failure -> _action.value = ServerActionState(
+                    error = ErrorMapper.userMessage(container.appContext, result.error)
+                )
             }
         }
     }

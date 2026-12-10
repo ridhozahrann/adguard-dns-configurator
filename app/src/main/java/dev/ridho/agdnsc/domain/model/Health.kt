@@ -16,11 +16,11 @@ enum class Severity { GOOD, WARNING, CRITICAL }
 
 data class Finding(
     val id: String,
-    val title: String,
-    val detail: String,
     val weight: Int,
     val severity: Severity,
-    val fix: FixAction? = null
+    val fix: FixAction? = null,
+    /** Optional value for the detail text, for example the quota percentage. */
+    val arg: String? = null
 )
 
 sealed interface FixAction {

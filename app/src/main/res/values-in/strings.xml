@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DNS Configurator</string>
+
+    <!-- Shell -->
+    <string name="nav_home">Beranda</string>
+    <string name="nav_settings">Setelan</string>
+    <string name="nav_app">Aplikasi</string>
+    <string name="switch_server">Ganti</string>
+    <string name="loading_server">Memuat server…</string>
+    <string name="read_only_account">Akun read-only: pengaturan tidak bisa diubah.</string>
+    <string name="read_only">Akun ini hanya bisa dilihat.</string>
+
+    <!-- Server switcher -->
+    <string name="choose_server">Pilih server</string>
+    <string name="search_server">Cari server</string>
+    <string name="no_server_match">Tidak ada server yang cocok.</string>
+    <string name="refresh_data">Segarkan data</string>
+    <string name="manage_servers">Kelola server…</string>
+    <string name="server_default_badge">default</string>
+
+    <!-- Server manager -->
+    <string name="manage_servers_title">Kelola server DNS</string>
+    <string name="manage_servers_subtitle">Pilih server yang dipakai. Ubah nama atau hapus server langsung dikirim ke AdGuard DNS.</string>
+    <string name="no_server_yet">Belum ada server di akun ini.</string>
+    <string name="rename">Ubah nama</string>
+    <string name="delete">Hapus</string>
+    <string name="add_server">Tambah server</string>
+    <string name="close">Tutup</string>
+    <string name="rename_server">Ubah nama server</string>
+    <string name="new_server">Server DNS baru</string>
+    <string name="save">Simpan</string>
+    <string name="create">Buat</string>
+    <string name="cancel">Batal</string>
+    <string name="server_name">Nama server</string>
+    <string name="delete_server_title">Hapus server?</string>
+    <string name="delete_server_text">Server \"%1$s\" akan dihapus beserta pengaturannya. Tindakan ini tidak bisa dibatalkan.</string>
+    <string name="read_only_servers">Akun read-only: nama server tidak bisa diubah.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_logo">DNS</string>
+    <string name="onboarding_title">Kelola AdGuard DNS dari ponsel</string>
+    <string name="onboarding_subtitle">Aplikasi ini mengubah konfigurasi di akun AdGuard DNS kamu lewat API resmi. Ini bukan VPN dan tidak mengubah DNS perangkat secara otomatis.</string>
+    <string name="api_key">API key AdGuard DNS</string>
+    <string name="api_key_hint">Tempel API key di sini</string>
+    <string name="show">Lihat</string>
+    <string name="hide">Sembunyi</string>
+    <string name="connect">Hubungkan</string>
+    <string name="connecting">Menghubungkan…</string>
+    <string name="how_to_create_key">Cara membuat API key</string>
+    <string name="step_1">Buka dashboard AdGuard DNS → User preferences → API keys.</string>
+    <string name="step_2">Buat API key baru, lalu salin (hanya ditampilkan sekali).</string>
+    <string name="step_3">Tempel di atas. Key disimpan terenkripsi di perangkat ini.</string>
+    <string name="onboarding_disclaimer">Tidak berafiliasi dengan AdGuard. API key hanya dikirim ke api.adguard-dns.io.</string>
+    <string name="main_loading_account">Memuat akun…</string>
+
+    <!-- Home -->
+    <string name="home_offline">Mode offline: menampilkan data terakhir yang tersimpan.</string>
+    <string name="home_no_server">Belum ada server DNS di akun ini. Buat server di dashboard AdGuard DNS, lalu segarkan data.</string>
+    <string name="home_stale">Data mungkin sudah usang.</string>
+    <string name="refresh">Segarkan</string>
+    <string name="dismiss">Tutup</string>
+    <string name="protection_on">Proteksi aktif</string>
+    <string name="protection_off">Proteksi nonaktif</string>
+    <string name="no_dns_server">Tidak ada server DNS</string>
+    <string name="turn_off_protection">Matikan proteksi</string>
+    <string name="turn_on_protection">Aktifkan proteksi</string>
+    <string name="confirm_protection_off_title">Matikan proteksi?</string>
+    <string name="confirm_protection_off_text">Semua perangkat di server ini berhenti memfilter iklan, pelacak, dan situs berbahaya sampai proteksi dinyalakan lagi.</string>
+    <string name="turn_off">Matikan</string>
+    <string name="protection_off_snackbar">Proteksi nonaktif. Perangkat di server ini tidak difilter.</string>
+    <string name="undo">Urungkan</string>
+    <string name="quota_title">Kuota bulan ini</string>
+    <string name="quota_subtitle">Batas permintaan sesuai paket akun.</string>
+    <string name="free_plan">Free</string>
+    <string name="requests_used">Permintaan terpakai</string>
+    <string name="devices_label">Device</string>
+    <string name="health_title">Kesehatan konfigurasi</string>
+    <string name="health_subtitle">Audit lokal dari pengaturan server ini.</string>
+    <string name="health_good">Konfigurasi sudah baik.</string>
+    <string name="health_warning">Ada beberapa hal yang bisa diperbaiki.</string>
+    <string name="health_critical">Konfigurasi berisiko. Perbaiki temuan di bawah.</string>
+    <string name="no_findings">Tidak ada temuan.</string>
+    <string name="fix">Perbaiki</string>
+    <string name="connection_title">Cek koneksi DNS</string>
+    <string name="connection_subtitle">Menguji apakah perangkat ini memakai AdGuard DNS.</string>
+    <string name="conn_blocked">DNS AdGuard aktif</string>
+    <string name="conn_not_blocked">Belum memakai AdGuard DNS</string>
+    <string name="conn_inconclusive">Tidak pasti</string>
+    <string name="conn_unknown">Belum dicek</string>
+    <string name="check_again">Cek ulang</string>
+    <string name="connection_note">Tes memakai resolver sistem. VPN, DoH di browser, atau DNS per aplikasi dapat mengubah hasil.</string>
+    <string name="manage_server_card">Kelola server</string>
+    <string name="manage_server_card_sub">Pengaturan lengkap ada di tab Setelan.</string>
+    <string name="open_settings">Buka semua pengaturan</string>
+    <string name="home_disclaimer">Aplikasi tidak berafiliasi dengan AdGuard. Hasil cek koneksi dapat berbeda bila memakai VPN atau DoH di browser.</string>
+
+    <!-- Health findings -->
+    <string name="health_protection_title">Proteksi dimatikan</string>
+    <string name="health_protection_detail">Semua perangkat di server ini tidak difilter.</string>
+    <string name="health_filters_title">Belum ada filter list aktif</string>
+    <string name="health_filters_detail">Aktifkan minimal satu filter agar iklan dan pelacak diblokir.</string>
+    <string name="health_safebrowsing_title">Perlindungan situs berbahaya mati</string>
+    <string name="health_safebrowsing_detail">Aktifkan safebrowsing untuk memblokir domain phishing dan malware.</string>
+    <string name="health_mode_title">Mode blokir belum diatur</string>
+    <string name="health_mode_detail">Gunakan Null IP agar halaman yang diblokir tidak menggantung.</string>
+    <string name="health_conflict_title">Aturan blokir dan izin bentrok</string>
+    <string name="health_conflict_detail">Ada domain yang sekaligus diblokir dan diizinkan.</string>
+    <string name="health_devices_title">Belum ada device terhubung</string>
+    <string name="health_devices_detail">Tambahkan device dan pasang DNS-nya agar proteksi berlaku.</string>
+    <string name="health_quota_title">Kuota permintaan hampir penuh</string>
+    <string name="health_quota_detail">Pemakaian sudah %1$s%% dari batas bulan ini.</string>
+
+    <!-- Server settings -->
+    <string name="settings_server_title">Pengaturan server</string>
+    <string name="settings_subtitle">Perubahan langsung dikirim ke AdGuard DNS.</string>
+    <string name="settings_mode">Mode: %1$s. Bisa diubah di tab Aplikasi.</string>
+    <string name="mode_simple">Sederhana</string>
+    <string name="mode_advanced">Lanjutan</string>
+    <string name="settings_unavailable">Pengaturan belum tersedia.</string>
+    <string name="later_note">Editor daftar filter, aturan pengguna, jadwal parental, dan access list tersedia di rilis berikutnya.</string>
+    <string name="protection_title">Proteksi</string>
+    <string name="protection_subtitle">Sakelar utama dan perilaku respons blokir.</string>
+    <string name="block_ads">Blokir iklan &amp; pelacak</string>
+    <string name="block_ads_sub">Sakelar utama untuk server ini.</string>
+    <string name="important">Penting</string>
+    <string name="ttl_label">TTL respons blokir</string>
+    <string name="ttl_value">%1$d detik</string>
+    <string name="edit_ttl">Ubah TTL</string>
+    <string name="privacy_title">Privasi &amp; koneksi</string>
+    <string name="privacy_subtitle">Memblokir mekanisme pengumpulan data dari browser dan sistem.</string>
+    <string name="chrome_prefetch">Blokir Chrome prefetch</string>
+    <string name="chrome_prefetch_sub">Cegah Chrome memuat tautan sebelum diklik.</string>
+    <string name="firefox_canary">Blokir Firefox Canary</string>
+    <string name="firefox_canary_sub">Blokir domain telemetri eksperimental Firefox.</string>
+    <string name="private_relay">Blokir Private Relay</string>
+    <string name="private_relay_sub">Cegah penggunaan Apple Private Relay.</string>
+    <string name="ip_log">Catat IP klien</string>
+    <string name="ip_log_sub">Menyimpan IP di query log. Matikan untuk privasi lebih baik.</string>
+    <string name="auto_connect">Auto-connect device</string>
+    <string name="auto_connect_sub">Izinkan perangkat terhubung otomatis lewat tautan.</string>
+    <string name="advanced_badge">Lanjutan</string>
+    <string name="safebrowsing_title">Safebrowsing</string>
+    <string name="safebrowsing_subtitle">Perlindungan dari domain berbahaya dan penipuan.</string>
+    <string name="enable_safebrowsing">Aktifkan safebrowsing</string>
+    <string name="enable_safebrowsing_sub">Sakelar induk untuk semua opsi keamanan di bawah.</string>
+    <string name="block_dangerous">Blokir domain berbahaya</string>
+    <string name="block_dangerous_sub">Phishing, malware, dan scam.</string>
+    <string name="block_nrd">Blokir domain baru (NRD)</string>
+    <string name="block_nrd_sub">Domain yang baru terdaftar sering dipakai untuk penipuan.</string>
+    <string name="homoglyph">Proteksi homoglyph (IDN)</string>
+    <string name="homoglyph_sub">Cegah domain yang menyerupai huruf/karakter lain.</string>
+    <string name="typosquatting">Proteksi typosquatting</string>
+    <string name="typosquatting_sub">Cegah domain salah ketik yang mirip situs populer.</string>
+    <string name="blocking_mode">Mode pemblokiran</string>
+    <string name="mode_off">Nonaktif</string>
+    <string name="mode_null_ip">Null IP</string>
+    <string name="mode_refused">Refused</string>
+    <string name="mode_nxdomain">NXDOMAIN</string>
+    <string name="confirm_mode_off_title">Matikan pemblokiran?</string>
+    <string name="confirm_mode_off_text">Domain yang diblokir akan terbuka lagi, termasuk iklan, pelacak, dan situs berbahaya.</string>
+    <string name="filters_title">Filter lists</string>
+    <string name="filters_subtitle">Daftar filter yang aktif di server ini.</string>
+    <string name="enable_all_filters">Aktifkan semua filter</string>
+    <string name="enable_all_filters_sub">Sakelar induk untuk daftar filter.</string>
+    <string name="installed_filters">Filter terpasang</string>
+    <string name="active_filters">Filter aktif</string>
+    <string name="no_filters">Belum ada filter terpasang. Pengelolaan daftar filter hadir di rilis berikutnya.</string>
+    <string name="parental_title">Parental control</string>
+    <string name="parental_subtitle">Kontrol konten dan safe search.</string>
+    <string name="enable_parental">Aktifkan parental control</string>
+    <string name="enable_parental_sub">Sakelar induk untuk semua opsi di bawah.</string>
+    <string name="block_adult">Blokir konten dewasa</string>
+    <string name="block_adult_sub">Memblokir situs untuk usia 18+.</string>
+    <string name="safe_search">Safe search mesin pencari</string>
+    <string name="safe_search_sub">Memaksa hasil pencarian aman pada mesin pencari yang didukung.</string>
+    <string name="youtube_safe">Safe search YouTube</string>
+    <string name="youtube_safe_sub">Menyaring video yang tidak sesuai untuk anak.</string>
+    <string name="blocked_services">Layanan diblokir</string>
+    <string name="schedule">Jadwal</string>
+    <string name="configured">Diatur</string>
+    <string name="user_rules_title">Aturan pengguna</string>
+    <string name="user_rules_subtitle">Blokir/izinkan domain khusus (syntax AdGuard).</string>
+    <string name="enable_user_rules">Aktifkan aturan pengguna</string>
+    <string name="enable_user_rules_sub">Matikan sementara tanpa menghapus aturan.</string>
+    <string name="rule_count">Jumlah aturan</string>
+    <string name="editor_later">Editor aturan hadir di rilis berikutnya (M2).</string>
+    <string name="access_title">Access settings</string>
+    <string name="access_subtitle">Batasi klien yang boleh memakai server ini.</string>
+    <string name="enable_access">Aktifkan access settings</string>
+    <string name="enable_access_sub">Atur daftar klien yang diizinkan/diblokir.</string>
+    <string name="block_scanners">Blokir scanner dikenal</string>
+    <string name="block_scanners_sub">Tolak permintaan dari pemindai DNS publik.</string>
+    <string name="allowed_clients">Allowed clients</string>
+    <string name="blocked_clients">Blocked clients</string>
+    <string name="blocked_domain_rules">Blocked domain rules</string>
+    <string name="ttl_dialog_title">TTL respons blokir</string>
+    <string name="ttl_dialog_text">Berapa detik respons blokir disimpan di cache klien (0–3600).</string>
+    <string name="seconds">Detik</string>
+    <string name="settings_offline">Mode offline: perubahan tidak dapat disimpan.</string>
+    <string name="settings_stale">Menampilkan data tersimpan, sedang menyegarkan…</string>
+
+    <!-- App settings -->
+    <string name="appearance">Tampilan</string>
+    <string name="appearance_sub">Berlaku untuk seluruh aplikasi.</string>
+    <string name="theme">Tema</string>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Terang</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="dynamic_note">Dynamic color mengikuti wallpaper di Android 12 ke atas.</string>
+    <string name="mode_section">Mode</string>
+    <string name="mode_section_sub">Sederhana menyembunyikan opsi teknis; Lanjutan menampilkan semua.</string>
+    <string name="advanced_mode">Mode lanjutan</string>
+    <string name="advanced_mode_sub">Tampilkan IP logging, auto-connect, dan access settings.</string>
+    <string name="account">Akun</string>
+    <string name="account_sub">Sesi di perangkat ini.</string>
+    <string name="email">Email</string>
+    <string name="plan">Paket</string>
+    <string name="access_level">Akses</string>
+    <string name="sign_out">Keluar</string>
+    <string name="sign_out_title">Keluar akun?</string>
+    <string name="sign_out_text">API key dihapus dari perangkat ini. Konfigurasi AdGuard DNS kamu tidak berubah.</string>
+    <string name="about">Tentang</string>
+    <string name="version">Versi</string>
+    <string name="about_text">Aplikasi ini tidak berafiliasi dengan AdGuard. Konfigurasi hanya diubah lewat API resmi AdGuard DNS.</string>
+    <string name="no_value">—</string>
+
+    <!-- Session actions -->
+    <string name="server_renamed">Nama server diperbarui.</string>
+    <string name="server_created">Server baru dibuat.</string>
+    <string name="server_deleted">Server dihapus.</string>
+
+    <!-- Errors -->
+    <string name="err_unauthorized">API key tidak valid atau sudah dicabut. Silakan masuk ulang.</string>
+    <string name="err_network">Tidak ada koneksi ke AdGuard DNS. Periksa jaringan kamu.</string>
+    <string name="err_parse">Respons API tidak dapat dibaca. Coba lagi nanti.</string>
+    <string name="err_license">Fitur ini membutuhkan paket berbayar.</string>
+    <string name="err_resource_limit">Kuota akun sudah penuh. Hapus salah satu resource dulu.</string>
+    <string name="err_field_limit">Batas jumlah aturan tercapai.</string>
+    <string name="err_rate_limited">Terlalu banyak permintaan. Coba lagi beberapa saat.</string>
+    <string name="err_forbidden">Akun ini hanya bisa dilihat (read-only).</string>
+    <string name="err_field_required">Ada kolom yang wajib diisi.</string>
+    <string name="err_field_wrong">Nilai tidak valid.</string>
+    <string name="err_http">Permintaan gagal (HTTP %1$d).</string>
+    <string name="err_no_account">Tidak ada akun yang bisa diakses.</string>
+    <string name="err_server_name_required">Nama server wajib diisi.</string>
+</resources>

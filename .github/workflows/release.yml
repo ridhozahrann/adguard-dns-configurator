@@ -1,0 +1,60 @@
+name: Release
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Decode keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.AGDNSC_KEYSTORE }}
+        run: echo "$KEYSTORE_BASE64" | base64 --decode > keystore.jks
+
+      - name: Set signing env vars
+        env:
+          STOREPASS: ${{ secrets.AGDNSC_KEYSTORE_PASSWORD }}
+          KEYALIAS: ${{ secrets.AGDNSC_KEY_ALIAS }}
+          KEYPASS: ${{ secrets.AGDNSC_KEY_PASSWORD }}
+        run: |
+          echo "AGDNSC_KEYSTORE=keystore.jks" >> $GITHUB_ENV
+          echo "AGDNSC_KEYSTORE_PASSWORD=$STOREPASS" >> $GITHUB_ENV
+          echo "AGDNSC_KEY_ALIAS=$KEYALIAS" >> $GITHUB_ENV
+          echo "AGDNSC_KEY_PASSWORD=$KEYPASS" >> $GITHUB_ENV
+
+      - name: Extract version
+        id: version
+        run: echo "version=$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | cut -d'"' -f2)" >> $GITHUB_OUTPUT
+
+      - name: Build release APK
+        run: ./gradlew assembleRelease --stacktrace
+
+      - name: Find release APK
+        id: apk
+        run: echo "path=$(find app/build/outputs/apk/release -name '*.apk' | head -n1)" >> $GITHUB_OUTPUT
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: v${{ steps.version.outputs.version }}
+          files: ${{ steps.apk.outputs.path }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

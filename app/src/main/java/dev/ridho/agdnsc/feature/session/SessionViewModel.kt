@@ -18,6 +18,12 @@ data class LoginUiState(
     val error: String? = null
 )
 
+data class ServerActionState(
+    val busy: Boolean = false,
+    val message: String? = null,
+    val error: String? = null
+)
+
 class SessionViewModel(private val repository: SessionRepository) : ViewModel() {
 
     val state: StateFlow<SessionState> = repository.state
@@ -26,6 +32,9 @@ class SessionViewModel(private val repository: SessionRepository) : ViewModel() 
 
     private val _login = MutableStateFlow(LoginUiState())
     val login: StateFlow<LoginUiState> = _login.asStateFlow()
+
+    private val _action = MutableStateFlow(ServerActionState())
+    val action: StateFlow<ServerActionState> = _action.asStateFlow()
 
     init {
         viewModelScope.launch { repository.bootstrap() }
@@ -50,5 +59,31 @@ class SessionViewModel(private val repository: SessionRepository) : ViewModel() 
 
     fun refresh() = viewModelScope.launch { repository.refresh() }
 
+    fun renameServer(serverId: String, name: String) =
+        runAction("Nama server diperbarui.") { repository.renameServer(serverId, name) }
+
+    fun createServer(name: String) =
+        runAction("Server baru dibuat.") { repository.createServer(name) }
+
+    fun deleteServer(serverId: String) =
+        runAction("Server dihapus.") { repository.deleteServer(serverId) }
+
+    fun consumeAction() = _action.update { ServerActionState() }
+
     fun clearLoginError() = _login.update { it.copy(error = null) }
+
+    private fun runAction(
+        successMessage: String,
+        block: suspend () -> ApiResult<Unit>
+    ) {
+        if (_action.value.busy) return
+        _action.value = ServerActionState(busy = true)
+        viewModelScope.launch {
+            when (val result = block()) {
+                is ApiResult.Success -> _action.value = ServerActionState(message = successMessage)
+                is ApiResult.Failure -> _action.value =
+                    ServerActionState(error = ErrorMapper.userMessage(result.error))
+            }
+        }
+    }
 }

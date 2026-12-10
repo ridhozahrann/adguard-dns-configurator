@@ -44,18 +44,19 @@ class AppContainer(context: Context) {
 
     private val settingsCache = SettingsCache(File(context.cacheDir, "settings"), json)
 
+    val serverRepository = DnsServerRepository(
+        api = api,
+        cache = settingsCache,
+        json = json
+    )
+
     val sessionRepository = SessionRepository(
         api = api,
         vault = vault,
         prefs = prefs,
         authState = authState,
         settingsCache = settingsCache,
-        json = json
-    )
-
-    val serverRepository = DnsServerRepository(
-        api = api,
-        cache = settingsCache,
+        serverRepository = serverRepository,
         json = json
     )
 }

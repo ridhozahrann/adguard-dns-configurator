@@ -14,11 +14,11 @@ import javax.crypto.spec.GCMParameterSpec
  * Menyimpan API key dengan AES-256-GCM, kunci di AndroidKeyStore.
  * Ciphertext (iv + data) disimpan di SharedPreferences biasa.
  */
-class KeyStoreVault(context: Context) {
+class KeyStoreVault(context: Context) : ApiKeyVault {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun put(apiKey: String) {
+    override fun put(apiKey: String) {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         cipher.updateAAD(AAD)
@@ -27,7 +27,7 @@ class KeyStoreVault(context: Context) {
         prefs.edit().putString(KEY_BLOB, Base64.encodeToString(blob, Base64.NO_WRAP)).apply()
     }
 
-    fun get(): String? {
+    override fun get(): String? {
         val encoded = prefs.getString(KEY_BLOB, null) ?: return null
         return try {
             val blob = Base64.decode(encoded, Base64.NO_WRAP)
@@ -44,7 +44,7 @@ class KeyStoreVault(context: Context) {
         }
     }
 
-    fun clear() {
+    override fun clear() {
         prefs.edit().remove(KEY_BLOB).apply()
         runCatching {
             val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }

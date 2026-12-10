@@ -19,6 +19,26 @@ android {
         versionName = "0.1.0"
     }
 
+    // Signing release dari environment, mis. di CI:
+    // AGDNSC_KEYSTORE, AGDNSC_KEYSTORE_PASSWORD, AGDNSC_KEY_ALIAS, AGDNSC_KEY_PASSWORD.
+    val keystorePath = System.getenv("AGDNSC_KEYSTORE")
+    val keystorePassword = System.getenv("AGDNSC_KEYSTORE_PASSWORD")
+    val keyAliasEnv = System.getenv("AGDNSC_KEY_ALIAS")
+    val keyPasswordEnv = System.getenv("AGDNSC_KEY_PASSWORD")
+    val hasSigning = listOf(keystorePath, keystorePassword, keyAliasEnv, keyPasswordEnv)
+        .all { !it.isNullOrBlank() }
+
+    signingConfigs {
+        if (hasSigning) {
+            create("release") {
+                storeFile = file(keystorePath!!)
+                storePassword = keystorePassword
+                keyAlias = keyAliasEnv
+                keyPassword = keyPasswordEnv
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -27,6 +47,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (hasSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

@@ -2,11 +2,11 @@ package dev.ridho.agdnsc.core.prefs
 
 import android.content.Context
 
-class AppPreferences(context: Context) {
+class AppPreferences(context: Context) : SessionPrefs {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    var accountId: Long?
+    override var accountId: Long?
         get() = prefs.getLong(KEY_ACCOUNT_ID, NO_ACCOUNT).takeIf { it != NO_ACCOUNT }
         set(value) {
             prefs.edit().apply {
@@ -14,7 +14,7 @@ class AppPreferences(context: Context) {
             }.apply()
         }
 
-    var serverId: String?
+    override var serverId: String?
         get() = prefs.getString(KEY_SERVER_ID, null)
         set(value) {
             prefs.edit().apply {
@@ -26,19 +26,19 @@ class AppPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_ADVANCED, false)
         set(value) = prefs.edit().putBoolean(KEY_ADVANCED, value).apply()
 
-    var cachedSessionJson: String?
+    override var cachedSessionJson: String?
         get() = prefs.getString(KEY_SESSION_CACHE, null)
         set(value) = prefs.edit().putString(KEY_SESSION_CACHE, value).apply()
 
-    var cachedServersJson: String?
+    override var cachedServersJson: String?
         get() = prefs.getString(KEY_SERVERS_CACHE, null)
         set(value) = prefs.edit().putString(KEY_SERVERS_CACHE, value).apply()
 
-    var lastSyncAt: Long
+    override var lastSyncAt: Long
         get() = prefs.getLong(KEY_LAST_SYNC, 0)
         set(value) = prefs.edit().putLong(KEY_LAST_SYNC, value).apply()
 
-    fun clearSession() {
+    override fun clearSession() {
         prefs.edit()
             .remove(KEY_ACCOUNT_ID)
             .remove(KEY_SERVER_ID)

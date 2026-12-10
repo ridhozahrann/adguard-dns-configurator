@@ -7,15 +7,12 @@ import dev.ridho.agdnsc.core.network.ApiResult
 import dev.ridho.agdnsc.core.network.AuthState
 import dev.ridho.agdnsc.core.network.Endpoints
 import dev.ridho.agdnsc.core.network.ErrorMapper
-import dev.ridho.agdnsc.core.network.collectAllPages
-import dev.ridho.agdnsc.core.network.map
-import dev.ridho.agdnsc.core.prefs.AppPreferences
-import dev.ridho.agdnsc.core.security.KeyStoreVault
+import dev.ridho.agdnsc.core.prefs.SessionPrefs
+import dev.ridho.agdnsc.core.security.ApiKeyVault
 import dev.ridho.agdnsc.data.dto.AccessibleAccountDto
 import dev.ridho.agdnsc.data.dto.AccountLimitsDto
 import dev.ridho.agdnsc.data.dto.DnsServerDto
 import dev.ridho.agdnsc.data.dto.LicenseInfoDto
-import dev.ridho.agdnsc.data.dto.PagedDto
 import dev.ridho.agdnsc.data.dto.UserInfoDto
 import dev.ridho.agdnsc.data.mapper.Mappers
 import dev.ridho.agdnsc.domain.model.AccessLevel
@@ -33,6 +30,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 
 @Serializable
 private data class CachedSessionDto(
@@ -45,10 +44,11 @@ private data class CachedSessionDto(
 
 class SessionRepository(
     private val api: ApiClient,
-    private val vault: KeyStoreVault,
-    private val prefs: AppPreferences,
+    private val vault: ApiKeyVault,
+    private val prefs: SessionPrefs,
     private val authState: AuthState,
     private val settingsCache: SettingsCache,
+    private val serverRepository: DnsServerRepository,
     private val json: Json
 ) {
     private val _state = MutableStateFlow(SessionState(SessionStatus.LOADING))
@@ -138,6 +138,67 @@ class SessionRepository(
         prefs.serverId = serverId
     }
 
+    // ---- Server CRUD ---------------------------------------------------------
+
+    suspend fun renameServer(serverId: String, name: String): ApiResult<Unit> {
+        val clean = name.trim()
+        if (clean.isEmpty()) {
+            return ApiResult.Failure(
+                ApiError.Http(400, "FIELD_REQUIRED", "Nama server wajib diisi.")
+            )
+        }
+        val body = buildJsonObject { put("name", JsonPrimitive(clean)) }
+        return when (val result = api.put(Endpoints.server(serverId), body)) {
+            is ApiResult.Success -> {
+                refreshQuietly()
+                ApiResult.Success(Unit)
+            }
+            is ApiResult.Failure -> ApiResult.Failure(result.error)
+        }
+    }
+
+    suspend fun createServer(name: String): ApiResult<Unit> {
+        val clean = name.trim()
+        if (clean.isEmpty()) {
+            return ApiResult.Failure(
+                ApiError.Http(400, "FIELD_REQUIRED", "Nama server wajib diisi.")
+            )
+        }
+        val body = buildJsonObject { put("name", JsonPrimitive(clean)) }
+        return when (val result = api.post(Endpoints.DNS_SERVERS_V1, body)) {
+            is ApiResult.Success -> {
+                refreshQuietly()
+                ApiResult.Success(Unit)
+            }
+            is ApiResult.Failure -> ApiResult.Failure(result.error)
+        }
+    }
+
+    suspend fun deleteServer(serverId: String): ApiResult<Unit> {
+        return when (val result = api.delete(Endpoints.server(serverId))) {
+            is ApiResult.Success -> {
+                refreshQuietly()
+                ApiResult.Success(Unit)
+            }
+            is ApiResult.Failure -> ApiResult.Failure(result.error)
+        }
+    }
+
+    /** Muat ulang daftar server + limits setelah mutasi, tanpa melempar error ke UI. */
+    private suspend fun refreshQuietly() {
+        val result = serverRepository.listServers()
+        if (result !is ApiResult.Success) return
+
+        _servers.value = result.data
+        val active = _activeServerId.value
+        if (result.data.any { it.id == active }) return
+
+        val next = result.data.firstOrNull { it.isDefault }?.id
+            ?: result.data.firstOrNull()?.id
+        _activeServerId.value = next
+        prefs.serverId = next
+    }
+
     suspend fun switchAccount(accountId: Long): ApiResult<Unit> = mutex.withLock {
         prefs.accountId = accountId
         authState.accountId = accountId
@@ -203,7 +264,7 @@ class SessionRepository(
         }
 
         val servers = when (val result = loadServers()) {
-            is ApiResult.Success -> result.data.map { Mappers.toDomain(it) }
+            is ApiResult.Success -> result.data
             is ApiResult.Failure -> return ApiResult.Failure(result.error)
         }
 
@@ -218,28 +279,7 @@ class SessionRepository(
         return ApiResult.Success(Loaded(data, servers))
     }
 
-    private suspend fun loadServers(): ApiResult<List<DnsServerDto>> {
-        when (val v2 = collectServers(Endpoints.DNS_SERVERS_V2)) {
-            is ApiResult.Success -> return v2
-            is ApiResult.Failure -> {
-                val error = v2.error
-                val fallback = error is ApiError.Http && (error.status == 404 || error.status == 410)
-                if (!fallback) return v2
-            }
-        }
-
-        return collectServers(Endpoints.DNS_SERVERS_V1)
-    }
-
-    private suspend fun collectServers(path: String): ApiResult<List<DnsServerDto>> =
-        collectAllPages { cursor ->
-            val query = buildMap {
-                put("limit", "100")
-                if (!cursor.isNullOrBlank()) put("page_cursor", cursor)
-            }
-            api.getJson<PagedDto<DnsServerDto>>(path, query)
-                .map { page -> page.items to page.navigation?.next?.pageCursor }
-        }
+    private suspend fun loadServers(): ApiResult<List<DnsServer>> = serverRepository.listServers()
 
     private fun applyLoaded(loaded: Loaded) {
         _servers.value = loaded.servers

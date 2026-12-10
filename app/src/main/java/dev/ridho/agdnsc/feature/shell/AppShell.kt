@@ -23,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +56,7 @@ fun AppShell(
     val session by sessionViewModel.state.collectAsStateWithLifecycle()
     val servers by sessionViewModel.servers.collectAsStateWithLifecycle()
     val activeServerId by sessionViewModel.activeServerId.collectAsStateWithLifecycle()
+    val action by sessionViewModel.action.collectAsStateWithLifecycle()
 
     val homeViewModel: HomeViewModel = viewModel(
         key = "home",
@@ -67,6 +69,7 @@ fun AppShell(
 
     var tab by remember { mutableIntStateOf(0) }
     var menuOpen by remember { mutableStateOf(false) }
+    var managerOpen by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -76,6 +79,12 @@ fun AppShell(
 
     val notify: (String) -> Unit = { message ->
         scope.launch { snackbarHostState.showSnackbar(message) }
+    }
+
+    LaunchedEffect(action.message, action.error) {
+        val text = action.message ?: action.error ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(text)
+        sessionViewModel.consumeAction()
     }
 
     Scaffold(
@@ -130,7 +139,10 @@ fun AppShell(
                     }
 
                     Box {
-                        TextButton(onClick = { menuOpen = true }) { Text("Ganti") }
+                        TextButton(
+                            onClick = { menuOpen = true },
+                            enabled = !action.busy
+                        ) { Text("Ganti") }
                         DropdownMenu(
                             expanded = menuOpen,
                             onDismissRequest = { menuOpen = false }
@@ -153,6 +165,13 @@ fun AppShell(
                                 )
                             }
                             HorizontalDivider()
+                            DropdownMenuItem(
+                                text = { Text("Kelola server…") },
+                                onClick = {
+                                    managerOpen = true
+                                    menuOpen = false
+                                }
+                            )
                             DropdownMenuItem(
                                 text = { Text("Segarkan data") },
                                 onClick = {
@@ -192,5 +211,19 @@ fun AppShell(
                 )
             }
         }
+    }
+
+    if (managerOpen) {
+        ServerManagerDialog(
+            servers = servers,
+            activeServerId = activeServerId,
+            readOnly = readOnly,
+            busy = action.busy,
+            onDismiss = { managerOpen = false },
+            onSelect = { sessionViewModel.selectServer(it) },
+            onRename = { id, name -> sessionViewModel.renameServer(id, name) },
+            onCreate = { name -> sessionViewModel.createServer(name) },
+            onDelete = { id -> sessionViewModel.deleteServer(id) }
+        )
     }
 }

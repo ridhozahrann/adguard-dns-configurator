@@ -3,10 +3,16 @@ package dev.ridho.agdnsc.data.repository
 import dev.ridho.agdnsc.core.cache.Cached
 import dev.ridho.agdnsc.core.cache.SettingsCache
 import dev.ridho.agdnsc.core.network.ApiClient
+import dev.ridho.agdnsc.core.network.ApiError
 import dev.ridho.agdnsc.core.network.ApiResult
 import dev.ridho.agdnsc.core.network.Endpoints
+import dev.ridho.agdnsc.core.network.collectAllPages
+import dev.ridho.agdnsc.core.network.map
+import dev.ridho.agdnsc.data.dto.DnsServerDto
 import dev.ridho.agdnsc.data.dto.DnsServerSettingsDto
+import dev.ridho.agdnsc.data.dto.PagedDto
 import dev.ridho.agdnsc.data.mapper.Mappers
+import dev.ridho.agdnsc.domain.model.DnsServer
 import dev.ridho.agdnsc.domain.model.ServerSettings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -38,6 +44,33 @@ class DnsServerRepository(
             is ApiResult.Failure -> ApiResult.Failure(result.error)
         }
     }
+
+    /**
+     * Daftar server dengan paginasi cursor.
+     * Coba v2 dulu; 404/410 (v1 dihapus Jan 2027) → fallback ke v1.
+     */
+    suspend fun listServers(limit: Int = 100): ApiResult<List<DnsServer>> {
+        val v2 = collectServers(Endpoints.DNS_SERVERS_V2, limit)
+        if (v2 is ApiResult.Success) return v2
+
+        val error = (v2 as ApiResult.Failure).error
+        val fallback = error is ApiError.Http && (error.status == 404 || error.status == 410)
+        if (!fallback) return v2
+
+        return collectServers(Endpoints.DNS_SERVERS_V1, limit)
+    }
+
+    private suspend fun collectServers(path: String, limit: Int): ApiResult<List<DnsServer>> =
+        collectAllPages { cursor ->
+            val query = buildMap {
+                put("limit", limit.toString())
+                if (!cursor.isNullOrBlank()) put("page_cursor", cursor)
+            }
+            api.getJson<PagedDto<DnsServerDto>>(path, query)
+                .map { page ->
+                    page.items.map { Mappers.toDomain(it) } to page.navigation?.next?.pageCursor
+                }
+        }
 
     suspend fun rename(serverId: String, name: String): ApiResult<Unit> {
         val body = buildJsonObject { put("name", JsonPrimitive(name.trim())) }

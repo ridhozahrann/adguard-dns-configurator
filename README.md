@@ -14,6 +14,7 @@ Target rilis v1.0: Simple Mode sebagai default, Advanced Mode lengkap, tanpa tel
 
 - Onboarding API key; disimpan terenkripsi di **Android Keystore** (AES-256-GCM).
 - Multi-account dan pemilih DNS server.
+- Kelola server: pilih server, ubah nama, buat server baru, hapus server (dengan konfirmasi).
 - Home: status proteksi, kuota & lisensi, skor kesehatan konfigurasi, cek koneksi DNS.
 - Semua toggle server settings: proteksi, privasi (prefetch/Canary/Private Relay), safebrowsing,
   filter lists, parental control, user rules, access settings.
@@ -77,7 +78,7 @@ Keputusan penting:
 
 ## Test
 
-33 unit test JVM (+1 smoke test live opsional) mencakup:
+43 unit test JVM (+1 smoke test live opsional) mencakup:
 
 | Area | Test |
 | :--- | :--- |
@@ -89,12 +90,26 @@ Keputusan penting:
 | Paging | penggabungan halaman + cursor berulang |
 | Cache | stale 60 detik, kedaluwarsa 7 hari, file rusak |
 | API client | 401, 429 + `Retry-After`, field error, PUT 200 kosong, header auth |
+| Login | urutan call benar, key hanya disimpan saat sukses, 401 tidak menyimpan key |
+| Daftar server | v2 404 → fallback v1 |
+| Rollback | semua field kembali persis, field tak dikenal aman |
+| Debounce | 3 perubahan cepat → 1 eksekusi |
+| Read-only | VIEWER dan level tak dikenal tidak bisa mengubah |
 
 Smoke test live dijalankan hanya jika env `ADGUARD_API_KEY`, `ADGUARD_ACCOUNT_ID`, dan
 `ADGUARD_SERVER_ID` diset. Test mengirim patch no-op lewat `DnsServerRepository` asli lalu memastikan
 settings tidak berubah.
 
 Fixture ada di `app/src/test/resources/fixtures/`.
+
+## CI & signing
+
+`.github/workflows/ci.yml` menjalankan `testDebugUnitTest` dan `assembleDebug` di setiap push ke `main`
+dan setiap pull request.
+
+Build release ditandatangani hanya jika environment variable berikut diset:
+`AGDNSC_KEYSTORE`, `AGDNSC_KEYSTORE_PASSWORD`, `AGDNSC_KEY_ALIAS`, `AGDNSC_KEY_PASSWORD`.
+Tanpa variabel itu, `assembleRelease` tetap jalan dan menghasilkan APK unsigned.
 
 ## Verifikasi API
 

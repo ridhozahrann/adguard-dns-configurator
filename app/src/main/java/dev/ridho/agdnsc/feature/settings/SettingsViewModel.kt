@@ -4,13 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.ridho.agdnsc.core.network.ApiResult
 import dev.ridho.agdnsc.core.network.ErrorMapper
+import dev.ridho.agdnsc.core.util.Debouncer
 import dev.ridho.agdnsc.data.mapper.DnsSettingsPatch
 import dev.ridho.agdnsc.di.AppContainer
 import dev.ridho.agdnsc.domain.model.BlockingMode
 import dev.ridho.agdnsc.domain.model.ServerSettings
 import dev.ridho.agdnsc.domain.model.SessionStatus
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,9 +40,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(SettingsUiState())
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
 
-    private val pendingChanges = linkedMapOf<String, Any>()
+    private val pendingChanges = linkedMapOf<String, Any?>()
     private val previousValues = mutableMapOf<String, Any?>()
-    private var debounceJob: Job? = null
+    private val debouncer = Debouncer(viewModelScope, DEBOUNCE_MS)
     private var flushing = false
 
     init {
@@ -117,10 +116,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         val settings = current.settings ?: return
         if (current.readOnly) return
 
-        previousValues.putIfAbsent(field, readField(settings, field))
+        previousValues.putIfAbsent(field, SettingsFields.read(settings, field))
         _state.update {
             it.copy(
-                settings = writeField(it.settings ?: settings, field, value),
+                settings = SettingsFields.write(it.settings ?: settings, field, value),
                 pending = it.pending + field,
                 error = null
             )
@@ -176,11 +175,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun scheduleFlush() {
         if (flushing) return
-        debounceJob?.cancel()
-        debounceJob = viewModelScope.launch {
-            delay(DEBOUNCE_MS)
-            flushLoop()
-        }
+        debouncer.schedule { flushLoop() }
     }
 
     private suspend fun flushLoop() {
@@ -219,7 +214,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    private fun buildPatch(batch: Map<String, Any>): DnsSettingsPatch {
+    private fun buildPatch(batch: Map<String, Any?>): DnsSettingsPatch {
         val patch = DnsSettingsPatch()
         batch.forEach { (field, value) ->
             when (field) {
@@ -281,79 +276,12 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             var settings = state.settings
             keys.forEach { field ->
                 if (settings != null && previousValues.containsKey(field)) {
-                    settings = writeField(settings, field, previousValues[field])
+                    settings = SettingsFields.write(settings, field, previousValues[field])
                 }
             }
             state.copy(settings = settings, pending = state.pending - keys)
         }
         keys.forEach { previousValues.remove(it) }
-    }
-
-    private fun readField(settings: ServerSettings, field: String): Any? = when (field) {
-        "protection_enabled" -> settings.protectionEnabled
-        "ip_log_enabled" -> settings.ipLogEnabled
-        "block_chrome_prefetch" -> settings.blockChromePrefetch
-        "block_firefox_canary" -> settings.blockFirefoxCanary
-        "block_private_relay" -> settings.blockPrivateRelay
-        "auto_connect_devices_enabled" -> settings.autoConnectDevicesEnabled
-        "block_ttl_seconds" -> settings.blockTtlSeconds
-        "blocking_mode_settings" -> settings.blockingMode.mode
-        "safebrowsing_settings.enabled" -> settings.safebrowsing.enabled
-        "safebrowsing_settings.block_dangerous_domains" -> settings.safebrowsing.blockDangerousDomains
-        "safebrowsing_settings.block_nrd" -> settings.safebrowsing.blockNrd
-        "safebrowsing_settings.homoglyph_protection_enabled" -> settings.safebrowsing.homoglyph
-        "safebrowsing_settings.typosquatting_protection_enabled" -> settings.safebrowsing.typosquatting
-        "parental_control_settings.enabled" -> settings.parental.enabled
-        "parental_control_settings.block_adult_websites_enabled" -> settings.parental.blockAdult
-        "parental_control_settings.engines_safe_search_enabled" -> settings.parental.enginesSafeSearch
-        "parental_control_settings.youtube_safe_search_enabled" -> settings.parental.youtubeSafeSearch
-        "filter_lists_settings.enabled" -> settings.filterLists.enabled
-        "user_rules_settings.enabled" -> settings.userRules.enabled
-        "access_settings.enabled" -> settings.access.enabled
-        "access_settings.block_known_scanners" -> settings.access.blockKnownScanners
-        else -> null
-    }
-
-    private fun writeField(settings: ServerSettings, field: String, value: Any?): ServerSettings = when (field) {
-        "protection_enabled" -> settings.copy(protectionEnabled = value as? Boolean ?: false)
-        "ip_log_enabled" -> settings.copy(ipLogEnabled = value as? Boolean ?: false)
-        "block_chrome_prefetch" -> settings.copy(blockChromePrefetch = value as? Boolean ?: false)
-        "block_firefox_canary" -> settings.copy(blockFirefoxCanary = value as? Boolean ?: false)
-        "block_private_relay" -> settings.copy(blockPrivateRelay = value as? Boolean ?: false)
-        "auto_connect_devices_enabled" -> settings.copy(autoConnectDevicesEnabled = value as? Boolean ?: false)
-        "block_ttl_seconds" -> settings.copy(blockTtlSeconds = value as? Int ?: settings.blockTtlSeconds)
-        "blocking_mode_settings" -> settings.copy(
-            blockingMode = settings.blockingMode.copy(
-                mode = value as? BlockingMode ?: BlockingMode.UNKNOWN
-            )
-        )
-        "safebrowsing_settings.enabled" ->
-            settings.copy(safebrowsing = settings.safebrowsing.copy(enabled = value as? Boolean ?: false))
-        "safebrowsing_settings.block_dangerous_domains" ->
-            settings.copy(safebrowsing = settings.safebrowsing.copy(blockDangerousDomains = value as? Boolean ?: false))
-        "safebrowsing_settings.block_nrd" ->
-            settings.copy(safebrowsing = settings.safebrowsing.copy(blockNrd = value as? Boolean ?: false))
-        "safebrowsing_settings.homoglyph_protection_enabled" ->
-            settings.copy(safebrowsing = settings.safebrowsing.copy(homoglyph = value as? Boolean ?: false))
-        "safebrowsing_settings.typosquatting_protection_enabled" ->
-            settings.copy(safebrowsing = settings.safebrowsing.copy(typosquatting = value as? Boolean ?: false))
-        "parental_control_settings.enabled" ->
-            settings.copy(parental = settings.parental.copy(enabled = value as? Boolean ?: false))
-        "parental_control_settings.block_adult_websites_enabled" ->
-            settings.copy(parental = settings.parental.copy(blockAdult = value as? Boolean ?: false))
-        "parental_control_settings.engines_safe_search_enabled" ->
-            settings.copy(parental = settings.parental.copy(enginesSafeSearch = value as? Boolean ?: false))
-        "parental_control_settings.youtube_safe_search_enabled" ->
-            settings.copy(parental = settings.parental.copy(youtubeSafeSearch = value as? Boolean ?: false))
-        "filter_lists_settings.enabled" ->
-            settings.copy(filterLists = settings.filterLists.copy(enabled = value as? Boolean ?: false))
-        "user_rules_settings.enabled" ->
-            settings.copy(userRules = settings.userRules.copy(enabled = value as? Boolean ?: false))
-        "access_settings.enabled" ->
-            settings.copy(access = settings.access.copy(enabled = value as? Boolean ?: false))
-        "access_settings.block_known_scanners" ->
-            settings.copy(access = settings.access.copy(blockKnownScanners = value as? Boolean ?: false))
-        else -> settings
     }
 
     private companion object {

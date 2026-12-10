@@ -255,4 +255,13 @@
     <string name="custom_badge">Custom</string>
     <string name="filter_rules_count">%1$s rules</string>
     <string name="manage_filters">Manage filters</string>
+    <string name="edit_rules">Edit rules</string>
+    <string name="user_rules_screen_title">User rules</string>
+    <string name="user_rules_screen_subtitle">%1$d of %2$d rules</string>
+    <string name="user_rules_hint">One rule per line</string>
+    <string name="user_rules_off_banner">User rules are off for this server. Turn on the switch on the Settings tab to apply them.</string>
+    <string name="user_rules_invalid_line">Line %1$d contains a space. Each rule must be one line without spaces.</string>
+    <string name="user_rules_too_many">Too many rules: %1$d of %2$d allowed.</string>
+    <string name="user_rules_saved">Rules saved.</string>
+    <string name="user_rules_format_hint">Use AdGuard syntax, for example ||example.org^ or @@||example.org^.</string>
 </resources>

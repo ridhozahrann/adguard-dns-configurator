@@ -46,6 +46,8 @@ import dev.ridho.agdnsc.feature.filters.FilterListsScreen
 import dev.ridho.agdnsc.feature.filters.FilterListsViewModel
 import dev.ridho.agdnsc.feature.home.HomeScreen
 import dev.ridho.agdnsc.feature.home.HomeViewModel
+import dev.ridho.agdnsc.feature.rules.UserRulesScreen
+import dev.ridho.agdnsc.feature.rules.UserRulesViewModel
 import dev.ridho.agdnsc.feature.session.SessionViewModel
 import dev.ridho.agdnsc.feature.settings.SettingsScreen
 import dev.ridho.agdnsc.feature.settings.SettingsViewModel
@@ -80,9 +82,13 @@ fun AppShell(
         key = "filter-lists",
         factory = viewModelFactory { initializer { FilterListsViewModel(container) } }
     )
+    val userRulesViewModel: UserRulesViewModel = viewModel(
+        key = "user-rules",
+        factory = viewModelFactory { initializer { UserRulesViewModel(container) } }
+    )
 
     var tab by remember { mutableIntStateOf(0) }
-    var filterListsOpen by remember { mutableStateOf(false) }
+    var settingsPage by remember { mutableStateOf(SettingsPage.SERVER) }
     var switcherOpen by remember { mutableStateOf(false) }
     var managerOpen by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -123,7 +129,10 @@ fun AppShell(
                 )
                 NavigationBarItem(
                     selected = tab == 1,
-                    onClick = { tab = 1 },
+                    onClick = {
+                        tab = 1
+                        settingsPage = SettingsPage.SERVER
+                    },
                     icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
                     label = { Text(stringResource(R.string.nav_settings)) }
                 )
@@ -188,17 +197,22 @@ fun AppShell(
                     onNotify = notifyAction,
                     modifier = Modifier.weight(1f)
                 )
-                1 -> if (filterListsOpen) {
-                    FilterListsScreen(
-                        viewModel = filterListsViewModel,
-                        onBack = { filterListsOpen = false },
+                1 -> when (settingsPage) {
+                    SettingsPage.SERVER -> SettingsScreen(
+                        viewModel = settingsViewModel,
+                        onOpenFilters = { settingsPage = SettingsPage.FILTERS },
+                        onOpenRules = { settingsPage = SettingsPage.RULES },
+                        onMessage = { message -> notifyAction(message, null) },
                         modifier = Modifier.weight(1f)
                     )
-                } else {
-                    SettingsScreen(
-                        viewModel = settingsViewModel,
-                        onOpenFilters = { filterListsOpen = true },
-                        onMessage = { message -> notifyAction(message, null) },
+                    SettingsPage.FILTERS -> FilterListsScreen(
+                        viewModel = filterListsViewModel,
+                        onBack = { settingsPage = SettingsPage.SERVER },
+                        modifier = Modifier.weight(1f)
+                    )
+                    SettingsPage.RULES -> UserRulesScreen(
+                        viewModel = userRulesViewModel,
+                        onBack = { settingsPage = SettingsPage.SERVER },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -242,3 +256,6 @@ fun AppShell(
         )
     }
 }
+
+/** Halaman di dalam tab Settings. */
+private enum class SettingsPage { SERVER, FILTERS, RULES }

@@ -39,4 +39,17 @@ class DnsSettingsPatchTest {
         assertTrue(settings["enabled"]!!.jsonPrimitive.boolean)
         assertEquals(1, settings["filter_list"]!!.jsonArray.size)
     }
+
+    @Test
+    fun `user rules patch replaces the array`() {
+        val patch = DnsSettingsPatch()
+            .nestedStrings("user_rules_settings", "rules", listOf("||a.example^", "@@||b.example^"))
+
+        val rules = patch.build()["user_rules_settings"]!!
+            .jsonObject["rules"]!!
+            .jsonArray
+
+        assertEquals(2, rules.size)
+        assertEquals("||a.example^", rules[0].jsonPrimitive.content)
+    }
 }

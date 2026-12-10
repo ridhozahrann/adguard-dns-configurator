@@ -73,6 +73,11 @@ class DnsSettingsPatch {
         mergeNested("filter_lists_settings", "filter_list", array)
     }
 
+    /** Mengganti array string, mis. `user_rules_settings.rules`. */
+    fun nestedStrings(apiField: String, key: String, values: List<String>): DnsSettingsPatch = apply {
+        mergeNested(apiField, key, JsonArray(values.map { JsonPrimitive(it) }))
+    }
+
     private fun mergeNested(apiField: String, key: String, value: JsonElement) {
         val existing = fields[apiField] as? JsonObject ?: JsonObject(emptyMap())
         fields[apiField] = JsonObject(existing + (key to value))

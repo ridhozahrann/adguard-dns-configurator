@@ -45,6 +45,7 @@ import dev.ridho.agdnsc.ui.components.ToggleRow
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     onOpenFilters: () -> Unit,
+    onOpenRules: () -> Unit,
     onMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -183,7 +184,8 @@ fun SettingsScreen(
                 settings = settings,
                 readOnly = state.readOnly,
                 pending = state.pending,
-                onToggle = viewModel::setBoolean
+                onToggle = viewModel::setBoolean,
+                onOpenRules = onOpenRules
             )
         }
 
@@ -494,7 +496,8 @@ private fun UserRulesSection(
     settings: ServerSettings,
     readOnly: Boolean,
     pending: Set<String>,
-    onToggle: (String, Boolean) -> Unit
+    onToggle: (String, Boolean) -> Unit,
+    onOpenRules: () -> Unit
 ) {
     SectionCard(
         title = stringResource(R.string.user_rules_title),
@@ -510,12 +513,11 @@ private fun UserRulesSection(
         )
         Divider()
         KeyValueRow(stringResource(R.string.rule_count), "${settings.userRules.rules.size}")
-        Text(
-            stringResource(R.string.editor_later),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 6.dp)
-        )
+        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = onOpenRules) {
+                Text(stringResource(R.string.edit_rules))
+            }
+        }
     }
 }
 

@@ -21,6 +21,7 @@ v1.0 target: Simple Mode as the default, full Advanced Mode, no telemetry.
 - All server setting toggles: protection, privacy (prefetch/Canary/Private Relay), safebrowsing,
   filter lists, parental control, user rules, access settings.
 - Filter lists: catalog from `GET /oapi/v2/filter_lists`, search, category chips, and a per-filter switch.
+- User rules: editor with one rule per line, line count and basic validation, saved as a whole array.
 - Optimistic update with automatic rollback when a PUT fails, 350 ms debounce per batch.
 - Read-only mode for `VIEWER` accounts.
 - Per-server cache: the UI marks data *stale* after 60 seconds and drops the cache after 7 days.

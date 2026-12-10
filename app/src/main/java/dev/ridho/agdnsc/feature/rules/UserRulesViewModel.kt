@@ -1,0 +1,131 @@
+package dev.ridho.agdnsc.feature.rules
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.ridho.agdnsc.core.network.ApiResult
+import dev.ridho.agdnsc.core.network.ErrorMapper
+import dev.ridho.agdnsc.data.mapper.DnsSettingsPatch
+import dev.ridho.agdnsc.di.AppContainer
+import dev.ridho.agdnsc.domain.model.SessionStatus
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class UserRulesUiState(
+    val loading: Boolean = true,
+    val serverId: String? = null,
+    val rulesEnabled: Boolean = false,
+    val savedRules: List<String> = emptyList(),
+    val draft: String = "",
+    val pending: Boolean = false,
+    val readOnly: Boolean = false,
+    val error: String? = null,
+    val message: String? = null
+) {
+    /** Baris kosong dibuang, spasi di ujung dipangkas. */
+    val rules: List<String>
+        get() = draft.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
+
+    /** Nomor baris (mulai 1) yang berisi spasi di tengah, atau null jika semua valid. */
+    val invalidLine: Int?
+        get() = rules.indexOfFirst { it.any(Char::isWhitespace) }.takeIf { it >= 0 }?.plus(1)
+
+    val dirty: Boolean get() = rules != savedRules
+    val canSave: Boolean get() = dirty && invalidLine == null && rules.size <= MAX_RULES
+}
+
+const val MAX_RULES = 5000
+
+class UserRulesViewModel(private val container: AppContainer) : ViewModel() {
+
+    private val sessionRepo = container.sessionRepository
+    private val serverRepo = container.serverRepository
+
+    private val _state = MutableStateFlow(UserRulesUiState())
+    val state: StateFlow<UserRulesUiState> = _state.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            combine(sessionRepo.activeServerId, sessionRepo.state) { id, session -> id to session }
+                .collectLatest { (serverId, session) ->
+                    _state.update {
+                        it.copy(
+                            serverId = serverId,
+                            readOnly = session.data?.accessLevel?.canEdit == false
+                        )
+                    }
+                    if (session.status == SessionStatus.SIGNED_IN && serverId != null) {
+                        load(serverId)
+                    }
+                }
+        }
+    }
+
+    private suspend fun load(serverId: String) {
+        _state.update { it.copy(loading = true) }
+        when (val result = serverRepo.fetchSettings(serverId)) {
+            is ApiResult.Success -> {
+                val rules = result.data.userRules.rules
+                _state.update {
+                    it.copy(
+                        loading = false,
+                        rulesEnabled = result.data.userRules.enabled,
+                        savedRules = rules,
+                        draft = rules.joinToString("\n"),
+                        error = null
+                    )
+                }
+            }
+            is ApiResult.Failure -> _state.update {
+                it.copy(
+                    loading = false,
+                    error = ErrorMapper.userMessage(container.appContext, result.error)
+                )
+            }
+        }
+    }
+
+    fun setDraft(value: String) = _state.update { it.copy(draft = value, message = null) }
+
+    fun refresh() {
+        val serverId = _state.value.serverId ?: return
+        viewModelScope.launch { load(serverId) }
+    }
+
+    fun clearError() = _state.update { it.copy(error = null) }
+
+    fun save() {
+        val current = _state.value
+        val serverId = current.serverId ?: return
+        if (current.readOnly || current.pending || !current.canSave) return
+
+        val rules = current.rules
+        _state.update { it.copy(pending = true, error = null, message = null) }
+
+        viewModelScope.launch {
+            val patch = DnsSettingsPatch()
+                .nestedStrings("user_rules_settings", "rules", rules)
+                .build()
+
+            when (val result = serverRepo.patchSettings(serverId, patch)) {
+                is ApiResult.Success -> _state.update {
+                    it.copy(savedRules = rules, pending = false, message = SAVED)
+                }
+                is ApiResult.Failure -> _state.update {
+                    it.copy(
+                        pending = false,
+                        error = ErrorMapper.userMessage(container.appContext, result.error)
+                    )
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val SAVED = "SAVED"
+    }
+}

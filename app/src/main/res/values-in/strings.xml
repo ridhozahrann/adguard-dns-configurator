@@ -255,4 +255,13 @@
     <string name="custom_badge">Kustom</string>
     <string name="filter_rules_count">%1$s aturan</string>
     <string name="manage_filters">Kelola filter</string>
+    <string name="edit_rules">Edit aturan</string>
+    <string name="user_rules_screen_title">Aturan pengguna</string>
+    <string name="user_rules_screen_subtitle">%1$d dari %2$d aturan</string>
+    <string name="user_rules_hint">Satu aturan per baris</string>
+    <string name="user_rules_off_banner">Aturan pengguna mati untuk server ini. Nyalakan sakelarnya di tab Settings supaya berlaku.</string>
+    <string name="user_rules_invalid_line">Baris %1$d berisi spasi. Satu aturan harus satu baris tanpa spasi.</string>
+    <string name="user_rules_too_many">Aturan terlalu banyak: %1$d dari %2$d.</string>
+    <string name="user_rules_saved">Aturan tersimpan.</string>
+    <string name="user_rules_format_hint">Pakai sintaks AdGuard, misalnya ||example.org^ atau @@||example.org^.</string>
 </resources>

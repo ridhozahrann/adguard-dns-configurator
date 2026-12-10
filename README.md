@@ -1,148 +1,148 @@
-# DNS Configurator untuk AdGuard DNS
+# DNS Configurator for AdGuard DNS
 
-Aplikasi Android tidak resmi untuk mengelola konfigurasi **AdGuard DNS** lewat REST API resminya.
-Proyek ini **tidak berafiliasi dengan AdGuard** dan tidak memakai logo/merek AdGuard.
+An unofficial Android app to manage **AdGuard DNS** configuration through its official REST API.
+This project is **not affiliated with AdGuard** and does not use the AdGuard logo or trademark.
 
-Target rilis v1.0: Simple Mode sebagai default, Advanced Mode lengkap, tanpa telemetri.
+v1.0 target: Simple Mode as the default, full Advanced Mode, no telemetry.
 
-> Status: **M0 + M1 selesai** — build debug & release lolos, unit test hijau.
-> Semantik API utama sudah diverifikasi dengan akun STARTER nyata (lihat *Verifikasi API*).
+> Status: **M0 + M1 done** — debug and release builds pass, unit tests green.
+> Core API behaviour is verified against a real STARTER account (see *API verification*).
 
 ---
 
-## Fitur M0 + M1
+## M0 + M1 features
 
-- Onboarding API key; disimpan terenkripsi di **Android Keystore** (AES-256-GCM).
-- Multi-account dan pemilih DNS server.
-- Kelola server: pilih server, ubah nama, buat server baru, hapus server (dengan konfirmasi).
-- Home: status proteksi, kuota & lisensi, skor kesehatan konfigurasi, cek koneksi DNS.
-- Semua toggle server settings: proteksi, privasi (prefetch/Canary/Private Relay), safebrowsing,
+- API key onboarding; the key is stored encrypted in the **Android Keystore** (AES-256-GCM).
+- Multi-account support and a DNS server switcher.
+- Server management: select a server, rename it, create a new server, delete a server (with confirmation).
+- Home: protection status, quota and license, configuration health score, DNS connection check.
+- All server setting toggles: protection, privacy (prefetch/Canary/Private Relay), safebrowsing,
   filter lists, parental control, user rules, access settings.
-- Optimistic update + rollback otomatis saat PUT gagal, debounce 350 ms per batch.
-- Mode read-only untuk akun `VIEWER`.
-- Cache per server: UI menandai data *stale* setelah 60 detik, cache dibuang setelah 7 hari.
-- Mapping error terstruktur (`INSUFFICIENT_LICENSE_TYPE`, `RESOURCE_REACHED_LIMIT`, 401, 429, offline).
-- Pagination cursor untuk daftar server (v2, fallback v1).
+- Optimistic update with automatic rollback when a PUT fails, 350 ms debounce per batch.
+- Read-only mode for `VIEWER` accounts.
+- Per-server cache: the UI marks data *stale* after 60 seconds and drops the cache after 7 days.
+- Structured error mapping (`INSUFFICIENT_LICENSE_TYPE`, `RESOURCE_REACHED_LIMIT`, 401, 429, offline).
+- Cursor pagination for the server list (v2, with v1 fallback).
 
-Belum masuk M1 (direncanakan M2+): editor filter lists, editor user rules berbasis chip,
-jadwal parental, devices CRUD, DoH auth, query log, statistik.
+Not in M1 yet (planned for M2+): filter list editor, chip-based user rules editor,
+parental schedule, devices CRUD, DoH auth, query log, statistics.
 
-## Menjalankan
+## Running
 
-Prasyarat: JDK 21, Android SDK (compileSdk 36), Gradle wrapper sudah disertakan.
+Requirements: JDK 21, Android SDK (compileSdk 36). The Gradle wrapper is included.
 
-`gradle.properties` sengaja tidak menyimpan `org.gradle.java.home` (path tiap mesin berbeda).
-Set `JAVA_HOME` ke JDK 21 sebelum menjalankan Gradle, atau jalankan dari Android Studio.
+`gradle.properties` deliberately does not store `org.gradle.java.home`, because that path differs
+per machine. Set `JAVA_HOME` to JDK 21 before running Gradle, or run the build from Android Studio.
 
 ```powershell
-.\gradlew.bat assembleDebug          # APK debug
-.\gradlew.bat testDebugUnitTest      # unit test JVM
-.\gradlew.bat assembleRelease        # APK release (minify + shrink)
+.\gradlew.bat assembleDebug          # debug APK
+.\gradlew.bat testDebugUnitTest      # JVM unit tests
+.\gradlew.bat assembleRelease        # release APK (minify + shrink)
 ```
 
-APK debug: `app\build\outputs\apk\debug\app-debug.apk`.
+Debug APK: `app\build\outputs\apk\debug\app-debug.apk`.
 
-`local.properties` berisi `sdk.dir` dan tidak di-commit.
+`local.properties` holds `sdk.dir` and is not committed.
 
-## Arsitektur
+## Architecture
 
 ```
 app/src/main/java/dev/ridho/agdnsc/
 ├── core/
-│   ├── cache/        # cache JSON per server + aturan stale/kedaluwarsa
-│   ├── network/      # ApiClient (OkHttp), ApiResult, interceptor, paging, error mapper
-│   ├── prefs/        # SharedPreferences non-sensitif
-│   └── security/     # KeyStoreVault
+│   ├── cache/        # JSON cache per server + stale/expiry rules
+│   ├── network/      # ApiClient (OkHttp), ApiResult, interceptors, paging, error mapper
+│   ├── prefs/        # non-sensitive SharedPreferences
+│   └── security/     # ApiKeyVault, KeyStoreVault
 ├── data/
-│   ├── dto/          # DTO kotlinx.serialization (semua field punya default)
+│   ├── dto/          # kotlinx.serialization DTOs (every field has a default)
 │   ├── mapper/       # DTO ⇄ domain, DnsSettingsPatch
 │   └── repository/   # SessionRepository, DnsServerRepository
-├── domain/model/     # model domain murni
+├── domain/model/     # pure domain models
 ├── feature/          # onboarding, session, home, settings, shell
 ├── di/AppContainer.kt
-└── ui/               # theme + komponen Compose
+└── ui/               # theme + Compose components
 ```
 
-Keputusan penting:
+Key decisions:
 
-- **Tanpa Retrofit/Hilt/Room** di tahap ini; DI manual lewat `AppContainer`.
-- `ignoreUnknownKeys = true` + enum disimpan sebagai `String?` di DTO → field/enum baru dari API
-  tidak membuat aplikasi crash.
-- Patch PUT hanya berisi field yang berubah. **Nested object juga dikirim parsial** (hanya subfield
-  yang berubah), karena verifikasi API menunjukkan nested update bersifat *merge*, bukan replace.
-  Ini menghindari penghapusan jadwal parental, filter list, dan field baru yang belum dikenal.
+- **No Retrofit/Hilt/Room** at this stage; manual DI through `AppContainer`.
+- `ignoreUnknownKeys = true` and enums stored as `String?` in DTOs, so new fields or enums
+  from the API cannot crash the app.
+- A PUT patch contains only the changed fields. **Nested objects are also sent partially**
+  (changed subfields only), because API verification showed nested updates are *merged*, not replaced.
+  This avoids wiping the parental schedule, the filter list, and unknown future fields.
 
-## Keamanan
+## Security
 
-- API key hanya dikirim ke `https://api.adguard-dns.io` (HTTPS, cleartext dimatikan).
-- Tidak ada analytics/crash reporting/telemetry.
-- `allowBackup=false` dan `dataExtractionRules` mengecualikan data sensitif.
-- API key dienkripsi dengan kunci non-exportable di Android Keystore.
+- The API key is sent only to `https://api.adguard-dns.io` (HTTPS, cleartext disabled).
+- No analytics, crash reporting, or telemetry.
+- `allowBackup=false` and `dataExtractionRules` exclude sensitive data.
+- The API key is encrypted with a non-exportable key in the Android Keystore.
 
-## Test
+## Tests
 
-43 unit test JVM (+1 smoke test live opsional) mencakup:
+43 JVM unit tests (+1 optional live smoke test) cover:
 
 | Area | Test |
 | :--- | :--- |
-| Patch builder | 1 toggle → 1 key; nested hanya subfield berubah |
-| Mapper | field tak dikenal, enum baru, filter list tidak terhapus |
-| Limits | nilai > `Int.MAX_VALUE` tidak overflow |
-| Health audit | skor 100 / 75 / 0, deteksi konflik aturan |
-| Connection probe | blocked / not blocked / inconclusive via resolver palsu |
-| Paging | penggabungan halaman + cursor berulang |
-| Cache | stale 60 detik, kedaluwarsa 7 hari, file rusak |
-| API client | 401, 429 + `Retry-After`, field error, PUT 200 kosong, header auth |
-| Login | urutan call benar, key hanya disimpan saat sukses, 401 tidak menyimpan key |
-| Daftar server | v2 404 → fallback v1 |
-| Rollback | semua field kembali persis, field tak dikenal aman |
-| Debounce | 3 perubahan cepat → 1 eksekusi |
-| Read-only | VIEWER dan level tak dikenal tidak bisa mengubah |
+| Patch builder | 1 toggle → 1 key; nested object sends only changed subfields |
+| Mapper | unknown fields, new enums, filter list is not wiped |
+| Limits | values above `Int.MAX_VALUE` do not overflow |
+| Health audit | score 100 / 75 / 0, rule conflict detection |
+| Connection probe | blocked / not blocked / inconclusive via a fake resolver |
+| Paging | page merging and repeated cursor guard |
+| Cache | stale after 60 s, expired after 7 days, corrupt file |
+| API client | 401, 429 + `Retry-After`, field errors, empty 200 on PUT, auth headers |
+| Login | correct call order, key saved only on success, 401 saves nothing |
+| Server list | v2 404 → v1 fallback |
+| Rollback | every field restored exactly, unknown field is safe |
+| Debounce | 3 quick changes → 1 execution |
+| Read-only | VIEWER and unknown levels cannot change settings |
 
-Smoke test live dijalankan hanya jika env `ADGUARD_API_KEY`, `ADGUARD_ACCOUNT_ID`, dan
-`ADGUARD_SERVER_ID` diset. Test mengirim patch no-op lewat `DnsServerRepository` asli lalu memastikan
-settings tidak berubah.
+The live smoke test runs only when `ADGUARD_API_KEY`, `ADGUARD_ACCOUNT_ID`, and `ADGUARD_SERVER_ID`
+are set. It sends a no-op patch through the real `DnsServerRepository` and checks that settings
+did not change.
 
-Fixture ada di `app/src/test/resources/fixtures/`.
+Fixtures are in `app/src/test/resources/fixtures/`.
 
 ## CI & signing
 
-`.github/workflows/ci.yml` menjalankan `testDebugUnitTest` dan `assembleDebug` di setiap push ke `main`
-dan setiap pull request.
+`.github/workflows/ci.yml` runs `testDebugUnitTest` and `assembleDebug` on every push to `main`
+and on every pull request.
 
-Build release ditandatangani hanya jika environment variable berikut diset:
+A release build is signed only when these environment variables are set:
 `AGDNSC_KEYSTORE`, `AGDNSC_KEYSTORE_PASSWORD`, `AGDNSC_KEY_ALIAS`, `AGDNSC_KEY_PASSWORD`.
-Tanpa variabel itu, `assembleRelease` tetap jalan dan menghasilkan APK unsigned.
+Without them, `assembleRelease` still runs and produces an unsigned APK.
 
-## Verifikasi API
+## API verification
 
-Sembilan asumsi API diuji dengan akun **STARTER** nyata (10 Des 2026) memakai
-`tools/verify-api.ps1`. Ringkasan:
+Nine API assumptions were tested against a real **STARTER** account (10 Dec 2026) with
+`tools/verify-api.ps1`. Summary:
 
-| # | Asumsi | Hasil |
+| # | Assumption | Result |
 | :--- | :--- | :--- |
-| 1 | Partial PUT | ✅ field lain tidak berubah |
-| 2 | Nested object | ✅ **merge parsial**, bukan replace |
-| 3 | Maks 5 periode/hari | ✅ 6 ditolak `FIELD_REACHED_LIMIT`, 5 diterima |
-| 4 | Batas TTL | ✅ maks **3600** detik (schema API) |
-| 5 | `filter_list` array | ✅ **replace penuh**; array tanpa filter tertentu menghapusnya |
-| 6 | PUT 200 body kosong | ✅ |
-| 7 | Rate limit | ⏳ tidak terpicu pada 30 request; tanpa header rate-limit |
-| 8 | VIEWER GET settings | ⏳ butuh akun shared |
-| 9 | v1 fallback | ✅ masih hidup |
+| 1 | Partial PUT | ✅ other fields unchanged |
+| 2 | Nested object | ✅ **partial merge**, not replace |
+| 3 | Max 5 periods per day | ✅ 6 rejected with `FIELD_REACHED_LIMIT`, 5 accepted |
+| 4 | TTL bound | ✅ max **3600** seconds (API schema) |
+| 5 | `filter_list` array | ✅ **full replace**; an array without a filter removes it |
+| 6 | Empty 200 on PUT | ✅ |
+| 7 | Rate limit | ⏳ not triggered in 30 requests; no rate-limit header |
+| 8 | VIEWER GET settings | ⏳ needs a shared account |
+| 9 | v1 fallback | ✅ still alive |
 
-Temuan lain: `GET /v1/user` mengembalikan `{"email":null}` untuk auth API key; email pemilik ada di
-`owner_email` pada `/v1/accounts`. `access_settings` ternyata bisa di-PUT pada plan STARTER, sehingga
-gating paket berbayar dihapus. `periods` dan `filter_list` sama-sama **array replace**; hari dengan
-`periods: []` hilang dari response. Detail lengkap ada di `TECHSPEC-M0-M1.md` §18.
+Other findings: `GET /v1/user` returns `{"email":null}` for API key auth; the owner email is in
+`owner_email` on `/v1/accounts`. `access_settings` can be PUT on the STARTER plan, so the paid-plan
+gating was removed. Both `periods` and `filter_list` are **array replaces**; a day with
+`periods: []` disappears from the response. Full details are in `TECHSPEC-M0-M1.md` §18.
 
-Untuk mengulang verifikasi:
+To repeat the verification:
 
 ```powershell
 pwsh tools/verify-api.ps1 -ApiKey "<API_KEY>" -AccountId <ACCOUNT_ID> -ServerId "<SERVER_ID>" -Write
 ```
 
-## Dokumen
+## Documents
 
-- `PRD.md` — kebutuhan produk & pemetaan API.
-- `TECHSPEC-M0-M1.md` — desain teknis, DTO, rencana test, definition of done.
+- `PRD.md` — product requirements and API mapping (currently in Indonesian).
+- `TECHSPEC-M0-M1.md` — technical design, DTOs, test plan, definition of done (currently in Indonesian).

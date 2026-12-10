@@ -1,0 +1,278 @@
+package dev.ridho.agdnsc.feature.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.ridho.agdnsc.core.network.ApiResult
+import dev.ridho.agdnsc.core.network.ErrorMapper
+import dev.ridho.agdnsc.data.mapper.DnsSettingsPatch
+import dev.ridho.agdnsc.di.AppContainer
+import dev.ridho.agdnsc.domain.model.AccountLimits
+import dev.ridho.agdnsc.domain.model.BlockingMode
+import dev.ridho.agdnsc.domain.model.ConnectionStatus
+import dev.ridho.agdnsc.domain.model.DnsServer
+import dev.ridho.agdnsc.domain.model.FixAction
+import dev.ridho.agdnsc.domain.model.HealthReport
+import dev.ridho.agdnsc.domain.model.LicenseInfo
+import dev.ridho.agdnsc.domain.model.ServerSettings
+import dev.ridho.agdnsc.domain.model.SessionState
+import dev.ridho.agdnsc.domain.model.SessionStatus
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class HomeUiState(
+    val loading: Boolean = true,
+    val server: DnsServer? = null,
+    val settings: ServerSettings? = null,
+    val license: LicenseInfo? = null,
+    val limits: AccountLimits? = null,
+    val health: HealthReport? = null,
+    val connection: ConnectionStatus = ConnectionStatus.UNKNOWN,
+    val checkingConnection: Boolean = false,
+    val stale: Boolean = false,
+    val offline: Boolean = false,
+    val readOnly: Boolean = false,
+    val noServers: Boolean = false,
+    val error: String? = null
+)
+
+class HomeViewModel(private val container: AppContainer) : ViewModel() {
+
+    private val sessionRepo = container.sessionRepository
+    private val serverRepo = container.serverRepository
+    private val probe = ConnectionProbe()
+
+    private val _state = MutableStateFlow(HomeUiState())
+    val state: StateFlow<HomeUiState> = _state.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            combine(
+                sessionRepo.activeServerId,
+                sessionRepo.state,
+                sessionRepo.servers
+            ) { serverId, session, servers -> Triple(serverId, session, servers) }
+                .collectLatest { (serverId, session, servers) ->
+                    if (session.status != SessionStatus.SIGNED_IN) return@collectLatest
+                    if (serverId == null || servers.isEmpty()) {
+                        _state.update {
+                            it.copy(
+                                loading = false,
+                                noServers = true,
+                                server = null,
+                                license = session.data?.license,
+                                limits = session.data?.limits,
+                                offline = session.data?.offline == true
+                            )
+                        }
+                        return@collectLatest
+                    }
+                    _state.update { it.copy(noServers = false) }
+                    load(serverId, session, servers)
+                }
+        }
+    }
+
+    private suspend fun load(
+        serverId: String,
+        session: SessionState,
+        servers: List<DnsServer>
+    ) {
+        val server = servers.firstOrNull { it.id == serverId }
+        val data = session.data
+
+        _state.update {
+            it.copy(
+                loading = true,
+                server = server,
+                license = data?.license,
+                limits = data?.limits,
+                offline = data?.offline == true,
+                readOnly = data?.accessLevel?.canEdit == false
+            )
+        }
+
+        val cached = serverRepo.cachedSettings(serverId)
+        if (cached != null) {
+            _state.update { it.copy(settings = cached.value, stale = true) }
+            recompute()
+        }
+
+        when (val result = serverRepo.fetchSettings(serverId)) {
+            is ApiResult.Success -> {
+                _state.update {
+                    it.copy(settings = result.data, stale = false, loading = false, error = null)
+                }
+                recompute()
+            }
+            is ApiResult.Failure -> {
+                _state.update {
+                    it.copy(
+                        loading = false,
+                        stale = cached != null,
+                        error = ErrorMapper.userMessage(result.error)
+                    )
+                }
+                recompute()
+            }
+        }
+    }
+
+    fun refresh() {
+        viewModelScope.launch {
+            sessionRepo.refresh()
+            val serverId = sessionRepo.activeServerId.value ?: return@launch
+            when (val result = serverRepo.fetchSettings(serverId)) {
+                is ApiResult.Success -> {
+                    _state.update { it.copy(settings = result.data, error = null) }
+                    recompute()
+                }
+                is ApiResult.Failure -> _state.update {
+                    it.copy(error = ErrorMapper.userMessage(result.error))
+                }
+            }
+        }
+    }
+
+    fun setProtection(enabled: Boolean) {
+        val snapshot = _state.value
+        val settings = snapshot.settings ?: return
+        val serverId = snapshot.server?.id ?: return
+        if (snapshot.readOnly) return
+
+        _state.update { it.copy(settings = settings.copy(protectionEnabled = enabled)) }
+        recompute()
+
+        viewModelScope.launch {
+            val patch = DnsSettingsPatch().protectionEnabled(enabled).build()
+            when (val result = serverRepo.patchSettings(serverId, patch)) {
+                is ApiResult.Success -> refreshQuietly(serverId)
+                is ApiResult.Failure -> {
+                    _state.update {
+                        it.copy(
+                            settings = it.settings?.copy(protectionEnabled = settings.protectionEnabled),
+                            error = ErrorMapper.userMessage(result.error)
+                        )
+                    }
+                    recompute()
+                }
+            }
+        }
+    }
+
+    fun applyFix(action: FixAction) {
+        when (action) {
+            is FixAction.SetProtection -> setProtection(action.enabled)
+            is FixAction.SetSafebrowsing -> setSafebrowsing(action.enabled)
+            is FixAction.SetBlockingMode -> setBlockingMode(action.mode)
+            else -> Unit
+        }
+    }
+
+    private fun setSafebrowsing(enabled: Boolean) {
+        val snapshot = _state.value
+        val settings = snapshot.settings ?: return
+        val serverId = snapshot.server?.id ?: return
+        if (snapshot.readOnly) return
+
+        val updated = settings.copy(
+            safebrowsing = settings.safebrowsing.copy(
+                enabled = enabled,
+                blockDangerousDomains = if (enabled) true else settings.safebrowsing.blockDangerousDomains
+            )
+        )
+        _state.update { it.copy(settings = updated) }
+        recompute()
+
+        viewModelScope.launch {
+            val patch = DnsSettingsPatch()
+                .nestedBoolean("safebrowsing_settings", "enabled", enabled)
+                .apply {
+                    if (enabled) {
+                        nestedBoolean("safebrowsing_settings", "block_dangerous_domains", true)
+                    }
+                }
+                .build()
+            when (val result = serverRepo.patchSettings(serverId, patch)) {
+                is ApiResult.Success -> refreshQuietly(serverId)
+                is ApiResult.Failure -> {
+                    _state.update {
+                        it.copy(
+                            settings = it.settings?.copy(safebrowsing = settings.safebrowsing),
+                            error = ErrorMapper.userMessage(result.error)
+                        )
+                    }
+                    recompute()
+                }
+            }
+        }
+    }
+
+    private fun setBlockingMode(mode: BlockingMode) {
+        val snapshot = _state.value
+        val settings = snapshot.settings ?: return
+        val serverId = snapshot.server?.id ?: return
+        if (snapshot.readOnly) return
+
+        val updated = settings.copy(blockingMode = settings.blockingMode.copy(mode = mode))
+        _state.update { it.copy(settings = updated) }
+        recompute()
+
+        viewModelScope.launch {
+            val apiValue = mode.apiValue ?: return@launch
+            val patch = DnsSettingsPatch()
+                .nestedString("blocking_mode_settings", "blocking_mode", apiValue)
+                .build()
+            when (val result = serverRepo.patchSettings(serverId, patch)) {
+                is ApiResult.Success -> refreshQuietly(serverId)
+                is ApiResult.Failure -> {
+                    _state.update {
+                        it.copy(
+                            settings = it.settings?.copy(blockingMode = settings.blockingMode),
+                            error = ErrorMapper.userMessage(result.error)
+                        )
+                    }
+                    recompute()
+                }
+            }
+        }
+    }
+
+    private suspend fun refreshQuietly(serverId: String) {
+        when (val result = serverRepo.fetchSettings(serverId)) {
+            is ApiResult.Success -> _state.update {
+                it.copy(settings = result.data, stale = false, error = null)
+            }
+            is ApiResult.Failure -> _state.update {
+                it.copy(error = ErrorMapper.userMessage(result.error))
+            }
+        }
+        recompute()
+    }
+
+    fun checkConnection() {
+        if (_state.value.checkingConnection) return
+        _state.update { it.copy(checkingConnection = true) }
+        viewModelScope.launch {
+            val status = probe.check()
+            _state.update { it.copy(connection = status, checkingConnection = false) }
+        }
+    }
+
+    fun clearError() = _state.update { it.copy(error = null) }
+
+    private fun recompute() {
+        val current = _state.value
+        val settings = current.settings ?: return
+        val report = HealthAudit.evaluate(
+            settings = settings,
+            devicesCount = current.server?.devicesCount ?: 0,
+            limits = current.limits ?: AccountLimits()
+        )
+        _state.update { it.copy(health = report) }
+    }
+}

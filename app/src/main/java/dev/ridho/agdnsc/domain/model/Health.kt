@@ -1,0 +1,40 @@
+package dev.ridho.agdnsc.domain.model
+
+data class HealthReport(
+    val score: Int,
+    val findings: List<Finding>
+) {
+    val severity: Severity
+        get() = when {
+            score >= 80 -> Severity.GOOD
+            score >= 50 -> Severity.WARNING
+            else -> Severity.CRITICAL
+        }
+}
+
+enum class Severity { GOOD, WARNING, CRITICAL }
+
+data class Finding(
+    val id: String,
+    val title: String,
+    val detail: String,
+    val weight: Int,
+    val severity: Severity,
+    val fix: FixAction? = null
+)
+
+sealed interface FixAction {
+    data class SetProtection(val enabled: Boolean) : FixAction
+    data class SetSafebrowsing(val enabled: Boolean) : FixAction
+    data class SetBlockingMode(val mode: BlockingMode) : FixAction
+    data object OpenUserRules : FixAction
+    data object OpenDevices : FixAction
+    data object None : FixAction
+}
+
+enum class ConnectionStatus {
+    UNKNOWN,
+    BLOCKED,
+    NOT_BLOCKED,
+    INCONCLUSIVE
+}

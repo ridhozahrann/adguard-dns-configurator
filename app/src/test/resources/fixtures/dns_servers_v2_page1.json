@@ -1,0 +1,9 @@
+{
+  "items": [
+    { "id": "srv-1", "name": "Home", "default": true, "devices_count": 3 },
+    { "id": "srv-2", "name": "Office", "default": false, "devices_count": 1 }
+  ],
+  "navigation": {
+    "next": { "page_cursor": "cursor-page-2", "page_number": 2 }
+  }
+}

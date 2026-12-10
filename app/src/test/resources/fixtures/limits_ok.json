@@ -1,0 +1,8 @@
+{
+  "requests": { "limit": 3000000000, "used": 3000000000 },
+  "devices": { "limit": 5, "used": 2 },
+  "dns_servers": { "limit": 3, "used": 1 },
+  "user_rules": { "limit": 500, "used": 12 },
+  "access_rules": { "limit": 50, "used": 0 },
+  "dedicated_ipv4": { "limit": 0, "used": 0 }
+}

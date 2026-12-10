@@ -1,0 +1,5 @@
+{
+  "items": [
+    { "id": "srv-3", "name": "Travel", "default": false, "devices_count": 0 }
+  ]
+}

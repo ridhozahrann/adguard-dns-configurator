@@ -1,0 +1,93 @@
+package dev.ridho.agdnsc
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.ridho.agdnsc.di.AppContainer
+import dev.ridho.agdnsc.domain.model.SessionStatus
+import dev.ridho.agdnsc.feature.onboarding.OnboardingScreen
+import dev.ridho.agdnsc.feature.session.SessionViewModel
+import dev.ridho.agdnsc.feature.shell.AppShell
+import dev.ridho.agdnsc.ui.theme.AdgnscTheme
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+
+        val container = (application as App).container
+
+        setContent {
+            AdgnscTheme {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
+                    AppRoot(container)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppRoot(container: AppContainer) {
+    val sessionViewModel: SessionViewModel = viewModel(
+        factory = viewModelFactory {
+            initializer { SessionViewModel(container.sessionRepository) }
+        }
+    )
+    val state by sessionViewModel.state.collectAsStateWithLifecycle()
+
+    when (state.status) {
+        SessionStatus.LOADING -> LoadingScreen()
+        SessionStatus.SIGNED_OUT -> OnboardingScreen(
+            viewModel = sessionViewModel,
+            initialError = state.error
+        )
+        SessionStatus.SIGNED_IN -> AppShell(
+            container = container,
+            sessionViewModel = sessionViewModel
+        )
+    }
+}
+
+@Composable
+private fun LoadingScreen() {
+    Scaffold { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            CircularProgressIndicator(modifier = Modifier.size(32.dp))
+            Text(
+                "Memuat akun...",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 12.dp)
+            )
+        }
+    }
+}

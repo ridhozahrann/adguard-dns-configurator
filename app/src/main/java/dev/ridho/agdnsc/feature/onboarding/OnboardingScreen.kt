@@ -79,15 +79,15 @@ fun OnboardingScreen(
             }
             Spacer(Modifier.height(20.dp))
             Text(
-                "Kelola AdGuard DNS dari ponsel",
+                "Manage AdGuard DNS from your phone",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                "Aplikasi ini mengubah konfigurasi di akun AdGuard DNS kamu lewat API resmi. " +
-                    "Ini bukan VPN dan tidak mengubah DNS perangkat secara otomatis.",
+                "This app changes the configuration in your AdGuard DNS account through the official API. " +
+                    "It is not a VPN and it does not change your device DNS automatically.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -103,14 +103,14 @@ fun OnboardingScreen(
                     initialErrorCleared = true
                     viewModel.clearLoginError()
                 },
-                label = { Text("API key AdGuard DNS") },
-                placeholder = { Text("Tempel API key di sini") },
+                label = { Text("AdGuard DNS API key") },
+                placeholder = { Text("Paste your API key here") },
                 singleLine = true,
                 visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 trailingIcon = {
                     TextButton(onClick = { visible = !visible }) {
-                        Text(if (visible) "Sembunyi" else "Lihat")
+                        Text(if (visible) "Hide" else "Show")
                     }
                 },
                 isError = error != null,
@@ -135,27 +135,27 @@ fun OnboardingScreen(
                 if (login.loading) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.size(10.dp))
-                    Text("Menghubungkan...")
+                    Text("Connecting...")
                 } else {
-                    Text("Hubungkan")
+                    Text("Connect")
                 }
             }
 
             Spacer(Modifier.height(4.dp))
             TextButton(onClick = { uriHandler.openUri(API_KEYS_URL) }) {
-                Text("Cara membuat API key")
+                Text("How to create an API key")
             }
 
             Spacer(Modifier.height(24.dp))
             Column(modifier = Modifier.fillMaxWidth()) {
-                InfoLine("1", "Buka dashboard AdGuard DNS → User preferences → API keys.")
-                InfoLine("2", "Buat API key baru, lalu salin (hanya ditampilkan sekali).")
-                InfoLine("3", "Tempel di atas. Key disimpan terenkripsi di perangkat ini.")
+                InfoLine("1", "Open the AdGuard DNS dashboard → User preferences → API keys.")
+                InfoLine("2", "Create a new API key, then copy it (it is shown only once).")
+                InfoLine("3", "Paste it above. The key is stored encrypted on this device.")
             }
 
             Spacer(Modifier.height(24.dp))
             Text(
-                "Tidak berafiliasi dengan AdGuard. API key hanya dikirim ke api.adguard-dns.io.",
+                "Not affiliated with AdGuard. The API key is sent only to api.adguard-dns.io.",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center

@@ -19,18 +19,18 @@ object ErrorMapper {
     fun isOffline(error: ApiError): Boolean = error is ApiError.Network
 
     fun userMessage(error: ApiError): String = when (error) {
-        ApiError.Unauthorized -> "API key tidak valid atau sudah dicabut. Silakan masuk ulang."
-        is ApiError.Network -> "Tidak ada koneksi ke AdGuard DNS. Periksa jaringan kamu."
-        is ApiError.Parse -> "Respons API tidak dapat dibaca. Coba lagi nanti."
+        ApiError.Unauthorized -> "The API key is invalid or revoked. Please sign in again."
+        is ApiError.Network -> "Cannot reach AdGuard DNS. Check your network."
+        is ApiError.Parse -> "The API response cannot be read. Try again later."
         is ApiError.Http -> when (error.code) {
-            "INSUFFICIENT_LICENSE_TYPE" -> "Fitur ini membutuhkan paket berbayar."
-            "RESOURCE_REACHED_LIMIT" -> "Kuota akun sudah penuh. Hapus salah satu resource dulu."
-            "FIELD_REACHED_LIMIT" -> "Batas jumlah aturan tercapai."
-            "TOO_MANY_REQUESTS" -> "Terlalu banyak permintaan. Coba lagi beberapa saat."
-            "ACCESS_FORBIDDEN" -> "Akun ini hanya bisa dilihat (read-only)."
-            "FIELD_REQUIRED" -> error.fields.firstOrNull()?.message ?: "Ada kolom yang wajib diisi."
-            "FIELD_WRONG_VALUE" -> error.fields.firstOrNull()?.message ?: "Nilai tidak valid."
-            else -> error.message ?: "Permintaan gagal (HTTP ${error.status})."
+            "INSUFFICIENT_LICENSE_TYPE" -> "This feature needs a paid plan."
+            "RESOURCE_REACHED_LIMIT" -> "Your account quota is full. Remove a resource first."
+            "FIELD_REACHED_LIMIT" -> "The limit for this field is reached."
+            "TOO_MANY_REQUESTS" -> "Too many requests. Try again in a moment."
+            "ACCESS_FORBIDDEN" -> "This account is read-only."
+            "FIELD_REQUIRED" -> error.fields.firstOrNull()?.message ?: "A required field is empty."
+            "FIELD_WRONG_VALUE" -> error.fields.firstOrNull()?.message ?: "The value is not valid."
+            else -> error.message ?: "Request failed (HTTP ${error.status})."
         }
     }
 }

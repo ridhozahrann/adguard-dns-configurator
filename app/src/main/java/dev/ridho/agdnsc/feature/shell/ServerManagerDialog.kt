@@ -40,17 +40,17 @@ fun ServerManagerDialog(
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text("Kelola server DNS") },
+        title = { Text("Manage DNS servers") },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    "Pilih server yang dipakai. Ubah nama atau hapus server langsung dikirim ke AdGuard DNS.",
+                    "Choose the server in use. Renaming or deleting a server is sent to AdGuard DNS right away.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(8.dp))
                 if (servers.isEmpty()) {
-                    Text("Belum ada server di akun ini.")
+                    Text("This account has no server yet.")
                 }
                 servers.forEach { server ->
                     Row(
@@ -62,7 +62,7 @@ fun ServerManagerDialog(
                                 buildString {
                                     append(server.name)
                                     if (server.isDefault) append(" · default")
-                                    if (server.id == activeServerId) append(" · aktif")
+                                    if (server.id == activeServerId) append(" · active")
                                 },
                                 style = MaterialTheme.typography.bodyMedium
                             )
@@ -71,16 +71,16 @@ fun ServerManagerDialog(
                         TextButton(
                             onClick = { renaming = server },
                             enabled = !readOnly && !busy
-                        ) { Text("Ubah") }
+                        ) { Text("Rename") }
                         TextButton(
                             onClick = { deleting = server },
                             enabled = !readOnly && !busy
-                        ) { Text("Hapus") }
+                        ) { Text("Delete") }
                     }
                 }
                 if (readOnly) {
                     Text(
-                        "Akun read-only: nama server tidak bisa diubah.",
+                        "Read-only account: server names cannot be changed.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp)
@@ -90,19 +90,19 @@ fun ServerManagerDialog(
         },
         confirmButton = {
             TextButton(onClick = { creating = true }, enabled = !readOnly && !busy) {
-                Text("Tambah server")
+                Text("Add server")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Tutup") }
+            TextButton(onClick = onDismiss) { Text("Close") }
         }
     )
 
     renaming?.let { server ->
         NameDialog(
-            title = "Ubah nama server",
+            title = "Rename server",
             initial = server.name,
-            confirmLabel = "Simpan",
+            confirmLabel = "Save",
             busy = busy,
             onDismiss = { renaming = null },
             onConfirm = { name ->
@@ -114,9 +114,9 @@ fun ServerManagerDialog(
 
     if (creating) {
         NameDialog(
-            title = "Server DNS baru",
+            title = "New DNS server",
             initial = "",
-            confirmLabel = "Buat",
+            confirmLabel = "Create",
             busy = busy,
             onDismiss = { creating = false },
             onConfirm = { name ->
@@ -129,11 +129,11 @@ fun ServerManagerDialog(
     deleting?.let { server ->
         AlertDialog(
             onDismissRequest = { if (!busy) deleting = null },
-            title = { Text("Hapus server?") },
+            title = { Text("Delete server?") },
             text = {
                 Text(
-                    "Server \"${server.name}\" akan dihapus beserta pengaturannya. " +
-                        "Tindakan ini tidak bisa dibatalkan."
+                    "Server \"${server.name}\" and its settings will be deleted. " +
+                        "This action cannot be undone."
                 )
             },
             confirmButton = {
@@ -143,10 +143,10 @@ fun ServerManagerDialog(
                         deleting = null
                     },
                     enabled = !busy
-                ) { Text("Hapus") }
+                ) { Text("Delete") }
             },
             dismissButton = {
-                TextButton(onClick = { deleting = null }) { Text("Batal") }
+                TextButton(onClick = { deleting = null }) { Text("Cancel") }
             }
         )
     }
@@ -172,7 +172,7 @@ private fun NameDialog(
                 value = value,
                 onValueChange = { value = it.take(60) },
                 singleLine = true,
-                label = { Text("Nama server") }
+                label = { Text("Server name") }
             )
         },
         confirmButton = {
@@ -181,7 +181,7 @@ private fun NameDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !busy) { Text("Batal") }
+            TextButton(onClick = onDismiss, enabled = !busy) { Text("Cancel") }
         }
     )
 }

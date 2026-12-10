@@ -144,7 +144,7 @@ class SessionRepository(
         val clean = name.trim()
         if (clean.isEmpty()) {
             return ApiResult.Failure(
-                ApiError.Http(400, "FIELD_REQUIRED", "Nama server wajib diisi.")
+                ApiError.Http(400, "FIELD_REQUIRED", "Server name is required.")
             )
         }
         val body = buildJsonObject { put("name", JsonPrimitive(clean)) }
@@ -161,7 +161,7 @@ class SessionRepository(
         val clean = name.trim()
         if (clean.isEmpty()) {
             return ApiResult.Failure(
-                ApiError.Http(400, "FIELD_REQUIRED", "Nama server wajib diisi.")
+                ApiError.Http(400, "FIELD_REQUIRED", "Server name is required.")
             )
         }
         val body = buildJsonObject { put("name", JsonPrimitive(clean)) }
@@ -243,7 +243,7 @@ class SessionRepository(
             is ApiResult.Failure -> return ApiResult.Failure(result.error)
         }
         if (accounts.isEmpty()) {
-            return ApiResult.Failure(ApiError.Http(500, "UNKNOWN", "Tidak ada akun yang bisa diakses."))
+            return ApiResult.Failure(ApiError.Http(500, "UNKNOWN", "No accessible account."))
         }
 
         val preferred = prefs.accountId?.let { id -> accounts.firstOrNull { it.accountId == id } }

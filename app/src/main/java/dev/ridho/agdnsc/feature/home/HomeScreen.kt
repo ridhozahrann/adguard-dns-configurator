@@ -59,21 +59,21 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (state.offline) {
-            item { Banner("Mode offline: menampilkan data terakhir yang tersimpan.") }
+            item { Banner("Offline mode: showing the last saved data.") }
         }
         if (state.noServers) {
             item {
                 Banner(
-                    "Belum ada server DNS di akun ini. Buat server di dashboard AdGuard DNS, " +
-                        "lalu segarkan data."
+                    "This account has no DNS server yet. Create one in the AdGuard DNS dashboard, " +
+                        "then refresh the data."
                 )
             }
         }
         if (state.readOnly) {
-            item { Banner("Akun ini hanya bisa dilihat (read-only).") }
+            item { Banner("This account is read-only.") }
         }
         if (state.stale) {
-            item { Banner("Data mungkin sudah usang. Tarik untuk memperbarui.") }
+            item { Banner("Data may be out of date. Pull to refresh.") }
         }
 
         item {
@@ -116,13 +116,13 @@ fun HomeScreen(
         }
 
         item {
-            SectionCard(title = "Kelola server", subtitle = "Pengaturan lengkap ada di tab Settings.") {
+            SectionCard(title = "Manage server", subtitle = "All settings are in the Settings tab.") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Button(onClick = onOpenSettings, modifier = Modifier.weight(1f)) {
-                        Text("Buka semua pengaturan")
+                        Text("Open all settings")
                     }
                 }
             }
@@ -131,7 +131,7 @@ fun HomeScreen(
         item {
             Spacer(Modifier.height(8.dp))
             Text(
-                "Aplikasi tidak berafiliasi dengan AdGuard. Hasil cek koneksi dapat berbeda bila memakai VPN atau DoH di browser.",
+                "This app is not affiliated with AdGuard. The connection check can differ if you use a VPN or DoH in the browser.",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -158,15 +158,15 @@ private fun ProtectionCard(
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
-                if (enabled) "Proteksi aktif" else "Proteksi nonaktif",
+                if (enabled) "Protection on" else "Protection off",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
                 when {
                     serverName.isNotBlank() -> serverName
-                    loading -> "Memuat server..."
-                    else -> "Tidak ada server DNS"
+                    loading -> "Loading server..."
+                    else -> "No DNS server"
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -179,7 +179,7 @@ private fun ProtectionCard(
                     onClick = { onToggle(!enabled) },
                     enabled = !readOnly
                 ) {
-                    Text(if (enabled) "Matikan proteksi" else "Aktifkan proteksi")
+                    Text(if (enabled) "Turn protection off" else "Turn protection on")
                 }
             }
         }
@@ -196,8 +196,8 @@ private fun QuotaCard(
     devicesLimit: Long
 ) {
     SectionCard(
-        title = "Kuota bulan ini",
-        subtitle = "Batas permintaan sesuai paket akun."
+        title = "Monthly quota",
+        subtitle = "Request limit for your account plan."
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -226,8 +226,8 @@ private fun QuotaCard(
             }
         )
         Spacer(Modifier.height(12.dp))
-        KeyValueRow("Permintaan terpakai", "${used.withSeparators()} / ${if (limit > 0) limit.withSeparators() else "∞"}")
-        KeyValueRow("Device", "$devicesUsed / ${if (devicesLimit > 0) devicesLimit.toString() else "∞"}")
+        KeyValueRow("Requests used", "${used.withSeparators()} / ${if (limit > 0) limit.withSeparators() else "∞"}")
+        KeyValueRow("Devices", "$devicesUsed / ${if (devicesLimit > 0) devicesLimit.toString() else "∞"}")
     }
 }
 
@@ -239,7 +239,7 @@ private fun HealthCard(
     loading: Boolean,
     onFix: (FixAction) -> Unit
 ) {
-    SectionCard(title = "Kesehatan konfigurasi", subtitle = "Audit lokal dari pengaturan server ini.") {
+    SectionCard(title = "Configuration health", subtitle = "Local audit of this server settings.") {
         if (score == null || loading) {
             CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
             return@SectionCard
@@ -266,9 +266,9 @@ private fun HealthCard(
             Spacer(Modifier.width(14.dp))
             Text(
                 when (severity) {
-                    Severity.GOOD -> "Konfigurasi sudah baik."
-                    Severity.WARNING -> "Ada beberapa hal yang bisa diperbaiki."
-                    else -> "Konfigurasi berisiko. Perbaiki temuan di bawah."
+                    Severity.GOOD -> "Your configuration looks good."
+                    Severity.WARNING -> "A few things can be improved."
+                    else -> "The configuration is risky. Fix the findings below."
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f)
@@ -277,7 +277,7 @@ private fun HealthCard(
 
         if (findings.isEmpty()) {
             Spacer(Modifier.height(8.dp))
-            Text("Tidak ada temuan.", style = MaterialTheme.typography.bodySmall)
+            Text("No findings.", style = MaterialTheme.typography.bodySmall)
             return@SectionCard
         }
 
@@ -298,7 +298,7 @@ private fun HealthCard(
                     )
                 }
                 if (finding.fix != null && finding.fix != FixAction.None) {
-                    TextButton(onClick = { onFix(finding.fix) }) { Text("Perbaiki") }
+                    TextButton(onClick = { onFix(finding.fix) }) { Text("Fix") }
                 }
             }
         }
@@ -311,13 +311,13 @@ private fun ConnectionCard(
     checking: Boolean,
     onCheck: () -> Unit
 ) {
-    SectionCard(title = "Cek koneksi DNS", subtitle = "Menguji apakah perangkat ini memakai AdGuard DNS.") {
+    SectionCard(title = "DNS connection check", subtitle = "Tests whether this device uses AdGuard DNS.") {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val (label, color) = when (status) {
-                ConnectionStatus.BLOCKED -> "DNS AdGuard aktif" to MaterialTheme.colorScheme.primary
-                ConnectionStatus.NOT_BLOCKED -> "Belum memakai AdGuard DNS" to MaterialTheme.colorScheme.error
-                ConnectionStatus.INCONCLUSIVE -> "Tidak pasti" to Color(0xFFF59E0B)
-                ConnectionStatus.UNKNOWN -> "Belum dicek" to MaterialTheme.colorScheme.onSurfaceVariant
+                ConnectionStatus.BLOCKED -> "AdGuard DNS is active" to MaterialTheme.colorScheme.primary
+                ConnectionStatus.NOT_BLOCKED -> "Not using AdGuard DNS" to MaterialTheme.colorScheme.error
+                ConnectionStatus.INCONCLUSIVE -> "Inconclusive" to Color(0xFFF59E0B)
+                ConnectionStatus.UNKNOWN -> "Not checked yet" to MaterialTheme.colorScheme.onSurfaceVariant
             }
             Surface(color = color.copy(alpha = 0.14f), shape = MaterialTheme.shapes.small) {
                 Text(
@@ -331,12 +331,12 @@ private fun ConnectionCard(
             if (checking) {
                 CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
             } else {
-                TextButton(onClick = onCheck) { Text("Cek ulang") }
+                TextButton(onClick = onCheck) { Text("Check again") }
             }
         }
         Spacer(Modifier.height(8.dp))
         Text(
-            "Tes memakai resolver sistem. VPN, DoH di browser, atau DNS per aplikasi dapat mengubah hasil.",
+            "The test uses the system resolver. A VPN, DoH in the browser, or per-app DNS can change the result.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

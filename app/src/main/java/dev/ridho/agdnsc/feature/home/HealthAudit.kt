@@ -23,8 +23,8 @@ object HealthAudit {
         } else {
             findings += Finding(
                 id = "protection",
-                title = "Proteksi dimatikan",
-                detail = "Semua perangkat di server ini tidak difilter.",
+                title = "Protection is off",
+                detail = "All devices on this server are unfiltered.",
                 weight = 25,
                 severity = Severity.CRITICAL,
                 fix = FixAction.SetProtection(true)
@@ -36,8 +36,8 @@ object HealthAudit {
         } else {
             findings += Finding(
                 id = "filters",
-                title = "Belum ada filter list aktif",
-                detail = "Aktifkan minimal satu filter agar iklan dan pelacak diblokir.",
+                title = "No active filter list",
+                detail = "Enable at least one filter so ads and trackers are blocked.",
                 weight = 20,
                 severity = Severity.CRITICAL,
                 fix = FixAction.None
@@ -49,8 +49,8 @@ object HealthAudit {
         } else {
             findings += Finding(
                 id = "safebrowsing",
-                title = "Perlindungan situs berbahaya mati",
-                detail = "Aktifkan safebrowsing untuk memblokir domain phishing dan malware.",
+                title = "Dangerous site protection is off",
+                detail = "Enable safebrowsing to block phishing and malware domains.",
                 weight = 15,
                 severity = Severity.WARNING,
                 fix = FixAction.SetSafebrowsing(true)
@@ -64,8 +64,8 @@ object HealthAudit {
         } else {
             findings += Finding(
                 id = "blocking_mode",
-                title = "Mode blokir belum diatur",
-                detail = "Gunakan Null IP agar halaman yang diblokir tidak menggantung.",
+                title = "Blocking mode is not set",
+                detail = "Use Null IP so blocked pages do not hang.",
                 weight = 10,
                 severity = Severity.WARNING,
                 fix = FixAction.SetBlockingMode(BlockingMode.NULL_IP)
@@ -75,8 +75,8 @@ object HealthAudit {
         if (hasRuleConflict(settings.userRules.rules)) {
             findings += Finding(
                 id = "rule_conflict",
-                title = "Aturan blokir dan izin bentrok",
-                detail = "Ada domain yang sekaligus diblokir dan diizinkan.",
+                title = "Block and allow rules conflict",
+                detail = "A domain is blocked and allowed at the same time.",
                 weight = 10,
                 severity = Severity.WARNING,
                 fix = FixAction.OpenUserRules
@@ -90,8 +90,8 @@ object HealthAudit {
         } else {
             findings += Finding(
                 id = "devices",
-                title = "Belum ada device terhubung",
-                detail = "Tambahkan device dan pasang DNS-nya agar proteksi berlaku.",
+                title = "No device is connected",
+                detail = "Add a device and set its DNS so protection applies.",
                 weight = 10,
                 severity = Severity.WARNING,
                 fix = FixAction.OpenDevices
@@ -104,8 +104,8 @@ object HealthAudit {
         } else {
             findings += Finding(
                 id = "quota",
-                title = "Kuota permintaan hampir penuh",
-                detail = "Pemakaian sudah ${(limits.requests.fraction * 100).toInt()}% dari batas bulan ini.",
+                title = "Request quota is almost full",
+                detail = "Usage is ${(limits.requests.fraction * 100).toInt()}% of this month limit.",
                 weight = 10,
                 severity = Severity.WARNING,
                 fix = FixAction.None

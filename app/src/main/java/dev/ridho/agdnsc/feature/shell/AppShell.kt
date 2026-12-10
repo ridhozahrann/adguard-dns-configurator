@@ -120,7 +120,7 @@ fun AppShell(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            activeServer?.name ?: "Memuat server...",
+                            activeServer?.name ?: "Loading server...",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -142,7 +142,7 @@ fun AppShell(
                         TextButton(
                             onClick = { menuOpen = true },
                             enabled = !action.busy
-                        ) { Text("Ganti") }
+                        ) { Text("Switch") }
                         DropdownMenu(
                             expanded = menuOpen,
                             onDismissRequest = { menuOpen = false }
@@ -166,21 +166,21 @@ fun AppShell(
                             }
                             HorizontalDivider()
                             DropdownMenuItem(
-                                text = { Text("Kelola server…") },
+                                text = { Text("Manage servers…") },
                                 onClick = {
                                     managerOpen = true
                                     menuOpen = false
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Segarkan data") },
+                                text = { Text("Refresh data") },
                                 onClick = {
                                     sessionViewModel.refresh()
                                     menuOpen = false
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Keluar akun") },
+                                text = { Text("Sign out") },
                                 onClick = {
                                     sessionViewModel.signOut()
                                     menuOpen = false
@@ -193,7 +193,7 @@ fun AppShell(
 
             if (readOnly) {
                 Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                    Banner("Akun ini read-only: pengaturan tidak bisa diubah.")
+                    Banner("Read-only account: settings cannot be changed.")
                 }
             }
 

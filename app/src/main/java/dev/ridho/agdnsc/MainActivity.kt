@@ -84,7 +84,7 @@ private fun LoadingScreen() {
         ) {
             CircularProgressIndicator(modifier = Modifier.size(32.dp))
             Text(
-                "Memuat akun...",
+                "Loading account...",
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = 12.dp)
             )

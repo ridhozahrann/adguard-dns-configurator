@@ -60,13 +60,13 @@ class SessionViewModel(private val repository: SessionRepository) : ViewModel() 
     fun refresh() = viewModelScope.launch { repository.refresh() }
 
     fun renameServer(serverId: String, name: String) =
-        runAction("Nama server diperbarui.") { repository.renameServer(serverId, name) }
+        runAction("Server renamed.") { repository.renameServer(serverId, name) }
 
     fun createServer(name: String) =
-        runAction("Server baru dibuat.") { repository.createServer(name) }
+        runAction("New server created.") { repository.createServer(name) }
 
     fun deleteServer(serverId: String) =
-        runAction("Server dihapus.") { repository.deleteServer(serverId) }
+        runAction("Server deleted.") { repository.deleteServer(serverId) }
 
     fun consumeAction() = _action.update { ServerActionState() }
 

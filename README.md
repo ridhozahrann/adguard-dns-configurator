@@ -31,6 +31,9 @@ jadwal parental, devices CRUD, DoH auth, query log, statistik.
 
 Prasyarat: JDK 21, Android SDK (compileSdk 36), Gradle wrapper sudah disertakan.
 
+`gradle.properties` sengaja tidak menyimpan `org.gradle.java.home` (path tiap mesin berbeda).
+Set `JAVA_HOME` ke JDK 21 sebelum menjalankan Gradle, atau jalankan dari Android Studio.
+
 ```powershell
 .\gradlew.bat assembleDebug          # APK debug
 .\gradlew.bat testDebugUnitTest      # unit test JVM

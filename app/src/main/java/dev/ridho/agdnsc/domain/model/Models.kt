@@ -170,6 +170,36 @@ data class BlockedService(val id: String, val enabled: Boolean)
 /** Layanan web dari katalog akun (GET /oapi/v1/web_services). */
 data class WebService(val id: String, val name: String)
 
+data class StatsSummary(
+    val queries: Long = 0,
+    val blocked: Long = 0,
+    val companies: Int = 0
+) {
+    val ratio: Float get() = if (queries <= 0) 0f else blocked.toFloat() / queries.toFloat()
+}
+
+data class StatsBucket(val timeMillis: Long, val queries: Long, val blocked: Long)
+
+data class DomainStat(val domain: String, val queries: Long, val blocked: Long)
+
+data class QueryLogEntry(
+    val domain: String,
+    val deviceId: String?,
+    val timeMillis: Long,
+    val blocked: Boolean,
+    val filterId: String?,
+    val category: String?,
+    val requestType: String?
+)
+
+data class Device(
+    val id: String,
+    val name: String,
+    val type: String?,
+    val protectionEnabled: Boolean,
+    val serverId: String?
+)
+
 data class ServerSettings(
     val protectionEnabled: Boolean = false,
     val blockTtlSeconds: Int = 0,

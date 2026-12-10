@@ -45,16 +45,25 @@ import dev.ridho.agdnsc.di.AppContainer
 import dev.ridho.agdnsc.feature.filters.FilterListsScreen
 import dev.ridho.agdnsc.feature.filters.FilterListsViewModel
 import dev.ridho.agdnsc.feature.access.AccessSettingsScreen
+import dev.ridho.agdnsc.feature.backup.BackupViewModel
 import dev.ridho.agdnsc.feature.access.AccessSettingsViewModel
+import dev.ridho.agdnsc.feature.devices.DevicesScreen
+import dev.ridho.agdnsc.feature.devices.DevicesViewModel
 import dev.ridho.agdnsc.feature.home.HomeScreen
 import dev.ridho.agdnsc.feature.home.HomeViewModel
 import dev.ridho.agdnsc.feature.parental.ParentalScheduleScreen
+import dev.ridho.agdnsc.feature.presets.PresetsScreen
+import dev.ridho.agdnsc.feature.presets.PresetsViewModel
+import dev.ridho.agdnsc.feature.querylog.QueryLogScreen
+import dev.ridho.agdnsc.feature.querylog.QueryLogViewModel
 import dev.ridho.agdnsc.feature.parental.ParentalServicesScreen
 import dev.ridho.agdnsc.feature.parental.ParentalViewModel
 import dev.ridho.agdnsc.feature.rules.UserRulesScreen
 import dev.ridho.agdnsc.feature.rules.UserRulesViewModel
 import dev.ridho.agdnsc.feature.session.SessionViewModel
 import dev.ridho.agdnsc.feature.settings.SettingsScreen
+import dev.ridho.agdnsc.feature.stats.StatsScreen
+import dev.ridho.agdnsc.feature.stats.StatsViewModel
 import dev.ridho.agdnsc.feature.settings.SettingsViewModel
 import dev.ridho.agdnsc.feature.settingsapp.AppSettingsScreen
 import dev.ridho.agdnsc.feature.settingsapp.AppSettingsViewModel
@@ -99,9 +108,30 @@ fun AppShell(
         key = "access",
         factory = viewModelFactory { initializer { AccessSettingsViewModel(container) } }
     )
+    val statsViewModel: StatsViewModel = viewModel(
+        key = "stats",
+        factory = viewModelFactory { initializer { StatsViewModel(container) } }
+    )
+    val queryLogViewModel: QueryLogViewModel = viewModel(
+        key = "query-log",
+        factory = viewModelFactory { initializer { QueryLogViewModel(container) } }
+    )
+    val devicesViewModel: DevicesViewModel = viewModel(
+        key = "devices",
+        factory = viewModelFactory { initializer { DevicesViewModel(container) } }
+    )
+    val presetsViewModel: PresetsViewModel = viewModel(
+        key = "presets",
+        factory = viewModelFactory { initializer { PresetsViewModel(container) } }
+    )
+    val backupViewModel: BackupViewModel = viewModel(
+        key = "backup",
+        factory = viewModelFactory { initializer { BackupViewModel(container) } }
+    )
 
     var tab by remember { mutableIntStateOf(0) }
     var settingsPage by remember { mutableStateOf(SettingsPage.SERVER) }
+    var homePage by remember { mutableStateOf(HomePage.MAIN) }
     var switcherOpen by remember { mutableStateOf(false) }
     var managerOpen by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -136,7 +166,10 @@ fun AppShell(
             NavigationBar {
                 NavigationBarItem(
                     selected = tab == 0,
-                    onClick = { tab = 0 },
+                    onClick = {
+                        tab = 0
+                        homePage = HomePage.MAIN
+                    },
                     icon = { Icon(Icons.Filled.Home, contentDescription = null) },
                     label = { Text(stringResource(R.string.nav_home)) }
                 )
@@ -204,12 +237,38 @@ fun AppShell(
             }
 
             when (tab) {
-                0 -> HomeScreen(
-                    viewModel = homeViewModel,
-                    onOpenSettings = { tab = 1 },
-                    onNotify = notifyAction,
-                    modifier = Modifier.weight(1f)
-                )
+                0 -> when (homePage) {
+                    HomePage.MAIN -> HomeScreen(
+                        viewModel = homeViewModel,
+                        onOpenSettings = { tab = 1 },
+                        onOpenStats = { homePage = HomePage.STATS },
+                        onOpenQueryLog = { homePage = HomePage.LOG },
+                        onOpenDevices = { homePage = HomePage.DEVICES },
+                        onOpenPresets = { homePage = HomePage.PRESETS },
+                        onNotify = notifyAction,
+                        modifier = Modifier.weight(1f)
+                    )
+                    HomePage.STATS -> StatsScreen(
+                        viewModel = statsViewModel,
+                        onBack = { homePage = HomePage.MAIN },
+                        modifier = Modifier.weight(1f)
+                    )
+                    HomePage.LOG -> QueryLogScreen(
+                        viewModel = queryLogViewModel,
+                        onBack = { homePage = HomePage.MAIN },
+                        modifier = Modifier.weight(1f)
+                    )
+                    HomePage.DEVICES -> DevicesScreen(
+                        viewModel = devicesViewModel,
+                        onBack = { homePage = HomePage.MAIN },
+                        modifier = Modifier.weight(1f)
+                    )
+                    HomePage.PRESETS -> PresetsScreen(
+                        viewModel = presetsViewModel,
+                        onBack = { homePage = HomePage.MAIN },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
                 1 -> when (settingsPage) {
                     SettingsPage.SERVER -> SettingsScreen(
                         viewModel = settingsViewModel,
@@ -249,6 +308,7 @@ fun AppShell(
                 }
                 else -> AppSettingsScreen(
                     viewModel = appSettingsViewModel,
+                    backupViewModel = backupViewModel,
                     onSignOut = { sessionViewModel.signOut() },
                     modifier = Modifier.weight(1f)
                 )
@@ -290,3 +350,6 @@ fun AppShell(
 
 /** Halaman di dalam tab Settings. */
 private enum class SettingsPage { SERVER, FILTERS, RULES, SERVICES, SCHEDULE, ACCESS }
+
+/** Halaman di dalam tab Home. */
+private enum class HomePage { MAIN, STATS, LOG, DEVICES, PRESETS }

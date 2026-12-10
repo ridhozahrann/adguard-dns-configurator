@@ -124,6 +124,11 @@ class DnsSettingsPatch {
         )
     }
 
+    /** Menyisipkan object nested, mis. `safebrowsing_settings.blocking_mode_settings`. */
+    fun nestedObject(apiField: String, key: String, value: JsonObject): DnsSettingsPatch = apply {
+        mergeNested(apiField, key, value)
+    }
+
     private fun timeJson(time: ScheduleTime): JsonObject = buildJsonObject {
         put("hours", JsonPrimitive(time.hours))
         put("minutes", JsonPrimitive(time.minutes))

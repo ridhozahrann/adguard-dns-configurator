@@ -24,6 +24,11 @@ v1.0 target: Simple Mode as the default, full Advanced Mode, no telemetry.
 - User rules: editor with one rule per line, line count and basic validation, saved as a whole array.
 - Parental control: blocked web services from `GET /oapi/v1/web_services`, plus a screen time schedule per day.
 - Access rules: add and remove allowed clients, blocked clients, and blocked domain rules.
+- Stats: query totals, blocked share, timeline, and top domains for 24 h, 7, 30, or 90 days.
+- Query log: the latest entries for the active server, with search and clear.
+- Devices: list the devices of the active server and switch protection per device.
+- Presets: four built-in presets with a change preview before apply and one-tap undo.
+- Backup: export all server settings to JSON and restore them by server name.
 - Optimistic update with automatic rollback when a PUT fails, 350 ms debounce per batch.
 - Read-only mode for `VIEWER` accounts.
 - Per-server cache: the UI marks data *stale* after 60 seconds and drops the cache after 7 days.

@@ -4,6 +4,11 @@ import dev.ridho.agdnsc.data.dto.AccessSettingsDto
 import dev.ridho.agdnsc.data.dto.AccessibleAccountDto
 import dev.ridho.agdnsc.data.dto.AccountLimitsDto
 import dev.ridho.agdnsc.data.dto.BlockingModeSettingsDto
+import dev.ridho.agdnsc.data.dto.DeviceDto
+import dev.ridho.agdnsc.data.dto.DomainQueriesStatsDto
+import dev.ridho.agdnsc.data.dto.QueryLogItemDto
+import dev.ridho.agdnsc.data.dto.QueriesStatsDto
+import dev.ridho.agdnsc.data.dto.TimeQueriesStatsDto
 import dev.ridho.agdnsc.data.dto.DnsServerDto
 import dev.ridho.agdnsc.data.dto.DnsServerSettingsDto
 import dev.ridho.agdnsc.data.dto.FilterListItemDto
@@ -24,7 +29,9 @@ import dev.ridho.agdnsc.domain.model.AccountLimits
 import dev.ridho.agdnsc.domain.model.BlockedService
 import dev.ridho.agdnsc.domain.model.BlockingMode
 import dev.ridho.agdnsc.domain.model.BlockingModeSettings
+import dev.ridho.agdnsc.domain.model.Device
 import dev.ridho.agdnsc.domain.model.DnsServer
+import dev.ridho.agdnsc.domain.model.DomainStat
 import dev.ridho.agdnsc.domain.model.FilterItem
 import dev.ridho.agdnsc.domain.model.FilterList
 import dev.ridho.agdnsc.domain.model.FilterListType
@@ -32,6 +39,9 @@ import dev.ridho.agdnsc.domain.model.FilterListsSettings
 import dev.ridho.agdnsc.domain.model.LicenseInfo
 import dev.ridho.agdnsc.domain.model.LicenseType
 import dev.ridho.agdnsc.domain.model.Limit
+import dev.ridho.agdnsc.domain.model.QueryLogEntry
+import dev.ridho.agdnsc.domain.model.StatsBucket
+import dev.ridho.agdnsc.domain.model.StatsSummary
 import dev.ridho.agdnsc.domain.model.ParentalSettings
 import dev.ridho.agdnsc.domain.model.SafebrowsingSettings
 import dev.ridho.agdnsc.domain.model.ScheduleDay
@@ -121,6 +131,42 @@ object Mappers {
     )
 
     fun toDomain(dto: WebServiceDto) = WebService(id = dto.id, name = dto.name)
+
+    fun toDomain(dto: QueriesStatsDto) = StatsSummary(
+        queries = dto.queries,
+        blocked = dto.blocked,
+        companies = dto.companies
+    )
+
+    fun toDomain(dto: TimeQueriesStatsDto) = StatsBucket(
+        timeMillis = dto.timeMillis,
+        queries = dto.value.queries,
+        blocked = dto.value.blocked
+    )
+
+    fun toDomain(dto: DomainQueriesStatsDto) = DomainStat(
+        domain = dto.domain,
+        queries = dto.value.queries,
+        blocked = dto.value.blocked
+    )
+
+    fun toDomain(dto: DeviceDto) = Device(
+        id = dto.id,
+        name = dto.name,
+        type = dto.deviceType,
+        protectionEnabled = dto.settings?.protectionEnabled ?: false,
+        serverId = dto.dnsServerId
+    )
+
+    fun toDomain(dto: QueryLogItemDto) = QueryLogEntry(
+        domain = dto.domain,
+        deviceId = dto.deviceId,
+        timeMillis = dto.timeMillis,
+        blocked = dto.filteringInfo?.filteringStatus?.equals("BLOCKED", ignoreCase = true) == true,
+        filterId = dto.filteringInfo?.filterId,
+        category = dto.filteringInfo?.categoryId ?: dto.categoryType,
+        requestType = dto.requestType
+    )
 
     internal fun toDomain(dto: FilterListsSettingsDto?) = FilterListsSettings(
         enabled = dto?.enabled ?: false,

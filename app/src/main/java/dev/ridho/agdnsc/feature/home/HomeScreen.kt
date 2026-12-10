@@ -51,6 +51,10 @@ import dev.ridho.agdnsc.ui.components.withSeparators
 fun HomeScreen(
     viewModel: HomeViewModel,
     onOpenSettings: () -> Unit,
+    onOpenStats: () -> Unit,
+    onOpenQueryLog: () -> Unit,
+    onOpenDevices: () -> Unit,
+    onOpenPresets: () -> Unit,
     onNotify: (String, (() -> Unit)?) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -189,6 +193,44 @@ fun HomeScreen(
                 ) {
                     Button(onClick = onOpenSettings, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.open_settings))
+                    }
+                }
+            }
+        }
+
+        item {
+            SectionCard(
+                title = stringResource(R.string.presets_title),
+                subtitle = stringResource(R.string.presets_short)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = onOpenPresets) {
+                        Text(stringResource(R.string.presets_open))
+                    }
+                }
+            }
+        }
+
+        item {
+            SectionCard(
+                title = stringResource(R.string.activity_title),
+                subtitle = stringResource(R.string.activity_subtitle)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TextButton(onClick = onOpenStats, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.open_stats))
+                    }
+                    TextButton(onClick = onOpenQueryLog, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.open_query_log))
+                    }
+                    TextButton(onClick = onOpenDevices, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.open_devices))
                     }
                 }
             }

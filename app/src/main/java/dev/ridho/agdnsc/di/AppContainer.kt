@@ -10,6 +10,7 @@ import dev.ridho.agdnsc.core.network.ErrorMapper
 import dev.ridho.agdnsc.core.network.LocaleInterceptor
 import dev.ridho.agdnsc.core.prefs.AppPreferences
 import dev.ridho.agdnsc.core.security.KeyStoreVault
+import dev.ridho.agdnsc.data.repository.AnalyticsRepository
 import dev.ridho.agdnsc.data.repository.DnsServerRepository
 import dev.ridho.agdnsc.data.repository.SessionRepository
 import dev.ridho.agdnsc.domain.model.ThemeMode
@@ -57,6 +58,8 @@ class AppContainer(context: Context) {
         cache = settingsCache,
         json = json
     )
+
+    val analyticsRepository = AnalyticsRepository(api)
 
     val sessionRepository = SessionRepository(
         api = api,

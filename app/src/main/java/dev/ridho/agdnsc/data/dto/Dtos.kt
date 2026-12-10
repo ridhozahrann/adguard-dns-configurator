@@ -224,6 +224,76 @@ data class AccessSettingsDto(
 )
 
 @Serializable
+data class QueriesStatsDto(
+    val queries: Long = 0,
+    val blocked: Long = 0,
+    val companies: Int = 0
+)
+
+@Serializable
+data class TimeQueriesStatsDto(
+    @SerialName("time_millis") val timeMillis: Long = 0,
+    val value: QueriesStatsDto = QueriesStatsDto()
+)
+
+@Serializable
+data class TimeQueriesStatsListDto(
+    val stats: List<TimeQueriesStatsDto> = emptyList()
+)
+
+@Serializable
+data class DomainQueriesStatsDto(
+    val domain: String = "",
+    val value: QueriesStatsDto = QueriesStatsDto()
+)
+
+@Serializable
+data class DomainQueriesStatsListDto(
+    val stats: List<DomainQueriesStatsDto> = emptyList()
+)
+
+@Serializable
+data class FilteringInfoDto(
+    @SerialName("filtering_status") val filteringStatus: String? = null,
+    @SerialName("filtering_type") val filteringType: String? = null,
+    @SerialName("filter_id") val filterId: String? = null,
+    @SerialName("blocked_service_id") val blockedServiceId: String? = null,
+    @SerialName("filtering_category_id") val categoryId: String? = null,
+    @SerialName("filter_rule") val filterRule: String? = null
+)
+
+@Serializable
+data class QueryLogItemDto(
+    val domain: String = "",
+    @SerialName("device_id") val deviceId: String? = null,
+    @SerialName("time_millis") val timeMillis: Long = 0,
+    @SerialName("category_type") val categoryType: String? = null,
+    @SerialName("dns_request_type") val requestType: String? = null,
+    @SerialName("filtering_info") val filteringInfo: FilteringInfoDto? = null
+)
+
+@Serializable
+data class QueryLogResponseDto(
+    val items: List<QueryLogItemDto> = emptyList()
+)
+
+@Serializable
+data class DeviceSettingsDto(
+    @SerialName("protection_enabled") val protectionEnabled: Boolean = false,
+    @SerialName("doh_auth_enabled") val dohAuthEnabled: Boolean = false,
+    @SerialName("detect_doh_auth_only") val detectDohAuthOnly: Boolean = false
+)
+
+@Serializable
+data class DeviceDto(
+    val id: String = "",
+    val name: String = "",
+    @SerialName("device_type") val deviceType: String? = null,
+    @SerialName("dns_server_id") val dnsServerId: String? = null,
+    val settings: DeviceSettingsDto? = null
+)
+
+@Serializable
 data class FieldErrorDto(
     val field: String? = null,
     val msg: String? = null

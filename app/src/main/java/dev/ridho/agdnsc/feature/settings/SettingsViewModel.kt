@@ -64,8 +64,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                                 serverName = "",
                                 settings = null,
                                 readOnly = data?.accessLevel?.canEdit == false,
-                                offline = data?.offline == true,
-                                advanced = container.prefs.advancedMode
+                                offline = data?.offline == true
                             )
                         }
                         return@collectLatest
@@ -75,12 +74,17 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                             serverId = serverId,
                             serverName = server.name,
                             readOnly = data?.accessLevel?.canEdit == false,
-                            offline = data?.offline == true,
-                            advanced = container.prefs.advancedMode
+                            offline = data?.offline == true
                         )
                     }
                     load(serverId)
                 }
+        }
+
+        viewModelScope.launch {
+            container.advancedMode.collect { value ->
+                _state.update { it.copy(advanced = value) }
+            }
         }
     }
 
@@ -104,11 +108,6 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 )
             }
         }
-    }
-
-    fun setAdvanced(value: Boolean) {
-        container.prefs.advancedMode = value
-        _state.update { it.copy(advanced = value) }
     }
 
     fun setBoolean(field: String, value: Boolean) {

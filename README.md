@@ -13,8 +13,9 @@ v1.0 target: Simple Mode as the default, full Advanced Mode, no telemetry.
 ## M0 + M1 features
 
 - API key onboarding; the key is stored encrypted in the **Android Keystore** (AES-256-GCM).
-- Multi-account support and a DNS server switcher.
+- Multi-account support and a DNS server switcher (bottom sheet with search).
 - Server management: select a server, rename it, create a new server, delete a server (with confirmation).
+- App tab: theme (system/light/dark), Simple/Advanced mode, account info, sign out, about.
 - Home: protection status, quota and license, configuration health score, DNS connection check.
 - All server setting toggles: protection, privacy (prefetch/Canary/Private Relay), safebrowsing,
   filter lists, parental control, user rules, access settings.

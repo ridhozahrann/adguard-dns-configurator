@@ -96,11 +96,11 @@ fun SettingsScreen(
                 title = state.serverName.ifBlank { "Server settings" },
                 subtitle = "Changes are sent to AdGuard DNS right away."
             ) {
-                ToggleRow(
-                    title = "Advanced mode",
-                    subtitle = "Show technical options: IP logging, auto-connect, access settings.",
-                    checked = state.advanced,
-                    onCheckedChange = viewModel::setAdvanced
+                Text(
+                    "Mode: ${if (state.advanced) "Advanced" else "Simple"}. " +
+                        "You can change it in the App tab.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

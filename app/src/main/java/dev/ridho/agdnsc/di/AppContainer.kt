@@ -11,6 +11,8 @@ import dev.ridho.agdnsc.core.prefs.AppPreferences
 import dev.ridho.agdnsc.core.security.KeyStoreVault
 import dev.ridho.agdnsc.data.repository.DnsServerRepository
 import dev.ridho.agdnsc.data.repository.SessionRepository
+import dev.ridho.agdnsc.domain.model.ThemeMode
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import java.io.File
@@ -29,6 +31,9 @@ class AppContainer(context: Context) {
     val authState = AuthState()
     val vault = KeyStoreVault(context)
     val prefs = AppPreferences(context)
+
+    val themeMode = MutableStateFlow(ThemeMode.from(prefs.themeMode))
+    val advancedMode = MutableStateFlow(prefs.advancedMode)
 
     private val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
@@ -59,4 +64,14 @@ class AppContainer(context: Context) {
         serverRepository = serverRepository,
         json = json
     )
+
+    fun setThemeMode(mode: ThemeMode) {
+        prefs.themeMode = mode.name
+        themeMode.value = mode
+    }
+
+    fun setAdvancedMode(enabled: Boolean) {
+        prefs.advancedMode = enabled
+        advancedMode.value = enabled
+    }
 }

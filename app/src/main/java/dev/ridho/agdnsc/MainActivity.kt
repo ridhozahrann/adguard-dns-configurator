@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +26,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.ridho.agdnsc.di.AppContainer
 import dev.ridho.agdnsc.domain.model.SessionStatus
+import dev.ridho.agdnsc.domain.model.ThemeMode
 import dev.ridho.agdnsc.feature.onboarding.OnboardingScreen
 import dev.ridho.agdnsc.feature.session.SessionViewModel
 import dev.ridho.agdnsc.feature.shell.AppShell
@@ -38,7 +40,14 @@ class MainActivity : ComponentActivity() {
         val container = (application as App).container
 
         setContent {
-            AdgnscTheme {
+            val themeMode by container.themeMode.collectAsStateWithLifecycle()
+            AdgnscTheme(
+                darkTheme = when (themeMode) {
+                    ThemeMode.LIGHT -> false
+                    ThemeMode.DARK -> true
+                    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                }
+            ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background

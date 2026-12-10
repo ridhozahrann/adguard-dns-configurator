@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -47,6 +45,8 @@ import dev.ridho.agdnsc.feature.home.HomeViewModel
 import dev.ridho.agdnsc.feature.session.SessionViewModel
 import dev.ridho.agdnsc.feature.settings.SettingsScreen
 import dev.ridho.agdnsc.feature.settings.SettingsViewModel
+import dev.ridho.agdnsc.feature.settingsapp.AppSettingsScreen
+import dev.ridho.agdnsc.feature.settingsapp.AppSettingsViewModel
 import dev.ridho.agdnsc.ui.components.Banner
 import kotlinx.coroutines.launch
 
@@ -68,9 +68,13 @@ fun AppShell(
         key = "settings",
         factory = viewModelFactory { initializer { SettingsViewModel(container) } }
     )
+    val appSettingsViewModel: AppSettingsViewModel = viewModel(
+        key = "app-settings",
+        factory = viewModelFactory { initializer { AppSettingsViewModel(container) } }
+    )
 
     var tab by remember { mutableIntStateOf(0) }
-    var menuOpen by remember { mutableStateOf(false) }
+    var switcherOpen by remember { mutableStateOf(false) }
     var managerOpen by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -113,6 +117,12 @@ fun AppShell(
                     icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
                     label = { Text("Settings") }
                 )
+                NavigationBarItem(
+                    selected = tab == 2,
+                    onClick = { tab = 2 },
+                    icon = { Icon(Icons.Filled.Person, contentDescription = null) },
+                    label = { Text("App") }
+                )
             }
         }
     ) { innerPadding ->
@@ -148,56 +158,10 @@ fun AppShell(
                         )
                     }
 
-                    Box {
-                        TextButton(
-                            onClick = { menuOpen = true },
-                            enabled = !action.busy
-                        ) { Text("Switch") }
-                        DropdownMenu(
-                            expanded = menuOpen,
-                            onDismissRequest = { menuOpen = false }
-                        ) {
-                            servers.forEach { server ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            buildString {
-                                                if (server.id == activeServerId) append("✓ ")
-                                                append(server.name)
-                                                if (server.isDefault) append("  · default")
-                                            }
-                                        )
-                                    },
-                                    onClick = {
-                                        sessionViewModel.selectServer(server.id)
-                                        menuOpen = false
-                                    }
-                                )
-                            }
-                            HorizontalDivider()
-                            DropdownMenuItem(
-                                text = { Text("Manage servers…") },
-                                onClick = {
-                                    managerOpen = true
-                                    menuOpen = false
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Refresh data") },
-                                onClick = {
-                                    sessionViewModel.refresh()
-                                    menuOpen = false
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Sign out") },
-                                onClick = {
-                                    sessionViewModel.signOut()
-                                    menuOpen = false
-                                }
-                            )
-                        }
-                    }
+                    TextButton(
+                        onClick = { switcherOpen = true },
+                        enabled = !action.busy
+                    ) { Text("Switch") }
                 }
             }
 
@@ -207,21 +171,42 @@ fun AppShell(
                 }
             }
 
-            if (tab == 0) {
-                HomeScreen(
+            when (tab) {
+                0 -> HomeScreen(
                     viewModel = homeViewModel,
                     onOpenSettings = { tab = 1 },
                     onNotify = notifyAction,
                     modifier = Modifier.weight(1f)
                 )
-            } else {
-                SettingsScreen(
+                1 -> SettingsScreen(
                     viewModel = settingsViewModel,
                     onMessage = { message -> notifyAction(message, null) },
                     modifier = Modifier.weight(1f)
                 )
+                else -> AppSettingsScreen(
+                    viewModel = appSettingsViewModel,
+                    onSignOut = { sessionViewModel.signOut() },
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
+    }
+
+    if (switcherOpen) {
+        ServerSwitcherSheet(
+            servers = servers,
+            activeServerId = activeServerId,
+            onSelect = { sessionViewModel.selectServer(it) },
+            onManage = {
+                switcherOpen = false
+                managerOpen = true
+            },
+            onRefresh = {
+                sessionViewModel.refresh()
+                switcherOpen = false
+            },
+            onDismiss = { switcherOpen = false }
+        )
     }
 
     if (managerOpen) {

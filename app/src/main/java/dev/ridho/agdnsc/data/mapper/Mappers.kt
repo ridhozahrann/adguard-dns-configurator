@@ -7,6 +7,7 @@ import dev.ridho.agdnsc.data.dto.BlockingModeSettingsDto
 import dev.ridho.agdnsc.data.dto.DnsServerDto
 import dev.ridho.agdnsc.data.dto.DnsServerSettingsDto
 import dev.ridho.agdnsc.data.dto.FilterListItemDto
+import dev.ridho.agdnsc.data.dto.FilterListV2Dto
 import dev.ridho.agdnsc.data.dto.FilterListsSettingsDto
 import dev.ridho.agdnsc.data.dto.LicenseInfoDto
 import dev.ridho.agdnsc.data.dto.LimitDto
@@ -24,6 +25,8 @@ import dev.ridho.agdnsc.domain.model.BlockingMode
 import dev.ridho.agdnsc.domain.model.BlockingModeSettings
 import dev.ridho.agdnsc.domain.model.DnsServer
 import dev.ridho.agdnsc.domain.model.FilterItem
+import dev.ridho.agdnsc.domain.model.FilterList
+import dev.ridho.agdnsc.domain.model.FilterListType
 import dev.ridho.agdnsc.domain.model.FilterListsSettings
 import dev.ridho.agdnsc.domain.model.LicenseInfo
 import dev.ridho.agdnsc.domain.model.LicenseType
@@ -98,6 +101,21 @@ object Mappers {
         homoglyph = dto?.homoglyph ?: false,
         typosquatting = dto?.typosquatting ?: false,
         blockingMode = toDomain(dto?.blockingMode)
+    )
+
+    fun toDomain(dto: FilterListV2Dto) = FilterList(
+        id = dto.filterId,
+        name = dto.name,
+        type = FilterListType.from(dto.type),
+        description = dto.description?.takeIf { it.isNotBlank() },
+        rulesCount = dto.rulesCount ?: 0,
+        categories = dto.internalDetails?.categories
+            ?.mapNotNull { it.value ?: it.description }
+            ?.filter { it.isNotBlank() }
+            .orEmpty(),
+        homepageUrl = dto.internalDetails?.homepageUrl,
+        sourceUrl = dto.internalDetails?.sourceUrl ?: dto.custom?.source?.sourceUrl,
+        updatedAt = dto.timeUpdated
     )
 
     internal fun toDomain(dto: FilterListsSettingsDto?) = FilterListsSettings(

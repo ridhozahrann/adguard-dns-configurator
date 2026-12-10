@@ -101,6 +101,28 @@ data class SafebrowsingSettings(
 
 data class FilterItem(val filterId: String, val enabled: Boolean)
 
+enum class FilterListType {
+    INTERNAL, CUSTOM, UNKNOWN;
+
+    companion object {
+        fun from(value: String?): FilterListType =
+            entries.firstOrNull { it.name.equals(value, ignoreCase = true) } ?: UNKNOWN
+    }
+}
+
+/** Satu daftar filter dari katalog akun (bukan status aktif server). */
+data class FilterList(
+    val id: String,
+    val name: String,
+    val type: FilterListType = FilterListType.UNKNOWN,
+    val description: String? = null,
+    val rulesCount: Int = 0,
+    val categories: List<String> = emptyList(),
+    val homepageUrl: String? = null,
+    val sourceUrl: String? = null,
+    val updatedAt: String? = null
+)
+
 data class FilterListsSettings(
     val enabled: Boolean = false,
     val filters: List<FilterItem> = emptyList()

@@ -156,6 +156,51 @@ data class FilterListItemDto(
 )
 
 @Serializable
+data class FilterListsResponseDto(
+    val items: List<FilterListV2Dto> = emptyList()
+)
+
+/** Item dari GET /oapi/v2/filter_lists (skema FilterListV2). */
+@Serializable
+data class FilterListV2Dto(
+    @SerialName("filter_id") val filterId: String = "",
+    val name: String = "",
+    val type: String? = null,
+    val description: String? = null,
+    @SerialName("rules_count") val rulesCount: Int? = null,
+    @SerialName("time_updated") val timeUpdated: String? = null,
+    @SerialName("internal") val internalDetails: InternalFilterListDto? = null,
+    val custom: CustomFilterListDto? = null
+)
+
+@Serializable
+data class InternalFilterListDto(
+    val categories: List<FilterListCategoryDto> = emptyList(),
+    @SerialName("homepage_url") val homepageUrl: String? = null,
+    @SerialName("source_url") val sourceUrl: String? = null,
+    val tags: List<String> = emptyList()
+)
+
+@Serializable
+data class FilterListCategoryDto(
+    val category: String? = null,
+    val description: String? = null,
+    val value: String? = null
+)
+
+@Serializable
+data class CustomFilterListDto(
+    @SerialName("availability_status") val availabilityStatus: String? = null,
+    val source: CustomFilterListSourceDto? = null,
+    @SerialName("sync_status") val syncStatus: String? = null
+)
+
+@Serializable
+data class CustomFilterListSourceDto(
+    @SerialName("source_url") val sourceUrl: String? = null
+)
+
+@Serializable
 data class UserRulesSettingsDto(
     val enabled: Boolean = false,
     val rules: List<String> = emptyList(),

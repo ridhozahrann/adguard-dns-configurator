@@ -244,4 +244,15 @@
     <string name="err_http">Permintaan gagal (HTTP %1$d).</string>
     <string name="err_no_account">Tidak ada akun yang bisa diakses.</string>
     <string name="err_server_name_required">Nama server wajib diisi.</string>
+    <string name="back">Kembali</string>
+    <string name="filter_lists_title">Daftar filter</string>
+    <string name="filter_lists_subtitle">%1$d dari %2$d aktif</string>
+    <string name="filter_lists_global_off">Semua filter mati untuk server ini. Nyalakan sakelar Filtering di tab Settings untuk memakainya.</string>
+    <string name="search_filter">Cari filter</string>
+    <string name="filter_all_categories">Semua</string>
+    <string name="filter_catalog_empty">Belum ada daftar filter.</string>
+    <string name="no_filter_match">Tidak ada filter yang cocok.</string>
+    <string name="custom_badge">Kustom</string>
+    <string name="filter_rules_count">%1$s aturan</string>
+    <string name="manage_filters">Kelola filter</string>
 </resources>

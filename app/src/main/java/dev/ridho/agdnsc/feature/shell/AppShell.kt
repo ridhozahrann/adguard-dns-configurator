@@ -42,6 +42,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.di.AppContainer
+import dev.ridho.agdnsc.feature.filters.FilterListsScreen
+import dev.ridho.agdnsc.feature.filters.FilterListsViewModel
 import dev.ridho.agdnsc.feature.home.HomeScreen
 import dev.ridho.agdnsc.feature.home.HomeViewModel
 import dev.ridho.agdnsc.feature.session.SessionViewModel
@@ -74,8 +76,13 @@ fun AppShell(
         key = "app-settings",
         factory = viewModelFactory { initializer { AppSettingsViewModel(container) } }
     )
+    val filterListsViewModel: FilterListsViewModel = viewModel(
+        key = "filter-lists",
+        factory = viewModelFactory { initializer { FilterListsViewModel(container) } }
+    )
 
     var tab by remember { mutableIntStateOf(0) }
+    var filterListsOpen by remember { mutableStateOf(false) }
     var switcherOpen by remember { mutableStateOf(false) }
     var managerOpen by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -181,11 +188,20 @@ fun AppShell(
                     onNotify = notifyAction,
                     modifier = Modifier.weight(1f)
                 )
-                1 -> SettingsScreen(
-                    viewModel = settingsViewModel,
-                    onMessage = { message -> notifyAction(message, null) },
-                    modifier = Modifier.weight(1f)
-                )
+                1 -> if (filterListsOpen) {
+                    FilterListsScreen(
+                        viewModel = filterListsViewModel,
+                        onBack = { filterListsOpen = false },
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    SettingsScreen(
+                        viewModel = settingsViewModel,
+                        onOpenFilters = { filterListsOpen = true },
+                        onMessage = { message -> notifyAction(message, null) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
                 else -> AppSettingsScreen(
                     viewModel = appSettingsViewModel,
                     onSignOut = { sessionViewModel.signOut() },

@@ -244,4 +244,15 @@
     <string name="err_http">Request failed (HTTP %1$d).</string>
     <string name="err_no_account">No accessible account.</string>
     <string name="err_server_name_required">Server name is required.</string>
+    <string name="back">Back</string>
+    <string name="filter_lists_title">Filter lists</string>
+    <string name="filter_lists_subtitle">%1$d of %2$d enabled</string>
+    <string name="filter_lists_global_off">All filters are off for this server. Turn on the Filtering switch on the Settings tab to use them.</string>
+    <string name="search_filter">Search filter</string>
+    <string name="filter_all_categories">All</string>
+    <string name="filter_catalog_empty">No filter list yet.</string>
+    <string name="no_filter_match">No filter matches the search.</string>
+    <string name="custom_badge">Custom</string>
+    <string name="filter_rules_count">%1$s rules</string>
+    <string name="manage_filters">Manage filters</string>
 </resources>

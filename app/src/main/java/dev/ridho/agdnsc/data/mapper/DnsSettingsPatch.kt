@@ -1,8 +1,11 @@
 package dev.ridho.agdnsc.data.mapper
 
+import dev.ridho.agdnsc.domain.model.FilterItem
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 
 /**
  * Membangun body PUT parsial.
@@ -52,6 +55,22 @@ class DnsSettingsPatch {
 
     fun nestedString(apiField: String, key: String, value: String): DnsSettingsPatch = apply {
         mergeNested(apiField, key, JsonPrimitive(value))
+    }
+
+    /**
+     * Mengganti seluruh array `filter_lists_settings.filter_list`. API memakai replace
+     * untuk array, jadi semua item yang ingin tetap aktif harus ikut dikirim.
+     */
+    fun filterList(items: List<FilterItem>): DnsSettingsPatch = apply {
+        val array = JsonArray(
+            items.map { item ->
+                buildJsonObject {
+                    put("filter_id", JsonPrimitive(item.filterId))
+                    put("enabled", JsonPrimitive(item.enabled))
+                }
+            }
+        )
+        mergeNested("filter_lists_settings", "filter_list", array)
     }
 
     private fun mergeNested(apiField: String, key: String, value: JsonElement) {

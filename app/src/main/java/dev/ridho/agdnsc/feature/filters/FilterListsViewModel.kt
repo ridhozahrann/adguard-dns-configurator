@@ -1,0 +1,171 @@
+package dev.ridho.agdnsc.feature.filters
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.ridho.agdnsc.core.network.ApiResult
+import dev.ridho.agdnsc.core.network.ErrorMapper
+import dev.ridho.agdnsc.data.mapper.DnsSettingsPatch
+import dev.ridho.agdnsc.di.AppContainer
+import dev.ridho.agdnsc.domain.model.FilterItem
+import dev.ridho.agdnsc.domain.model.FilterList
+import dev.ridho.agdnsc.domain.model.SessionStatus
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class FilterListsUiState(
+    val loading: Boolean = true,
+    val serverId: String? = null,
+    val globalEnabled: Boolean = false,
+    val allFilters: List<FilterList> = emptyList(),
+    val enabledIds: Set<String> = emptySet(),
+    val configured: List<FilterItem> = emptyList(),
+    val query: String = "",
+    val category: String? = null,
+    val pending: Set<String> = emptySet(),
+    val readOnly: Boolean = false,
+    val error: String? = null
+) {
+    val activeCount: Int get() = enabledIds.size
+
+    val categories: List<String>
+        get() = allFilters.flatMap { it.categories }.distinct().sorted()
+
+    val visibleFilters: List<FilterList>
+        get() {
+            val needle = query.trim()
+            return allFilters.filter { filter ->
+                (category == null || category in filter.categories) &&
+                    (needle.isEmpty() || filter.name.contains(needle, ignoreCase = true) ||
+                        filter.description?.contains(needle, ignoreCase = true) == true)
+            }
+        }
+}
+
+/**
+ * Katalog filter akun + status aktif per server.
+ *
+ * Toggle memakai PUT parsial dengan seluruh array `filter_list`, karena API memperlakukan
+ * array sebagai replace. Filter lain yang sudah aktif ikut dikirim agar tidak mati.
+ */
+class FilterListsViewModel(private val container: AppContainer) : ViewModel() {
+
+    private val sessionRepo = container.sessionRepository
+    private val serverRepo = container.serverRepository
+
+    private val _state = MutableStateFlow(FilterListsUiState())
+    val state: StateFlow<FilterListsUiState> = _state.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            combine(sessionRepo.activeServerId, sessionRepo.state) { id, session -> id to session }
+                .collectLatest { (serverId, session) ->
+                    _state.update {
+                        it.copy(
+                            serverId = serverId,
+                            readOnly = session.data?.accessLevel?.canEdit == false
+                        )
+                    }
+                    if (session.status == SessionStatus.SIGNED_IN && serverId != null) {
+                        load(serverId)
+                    }
+                }
+        }
+    }
+
+    private suspend fun load(serverId: String) {
+        _state.update { it.copy(loading = true) }
+
+        when (val result = serverRepo.fetchSettings(serverId)) {
+            is ApiResult.Success -> _state.update {
+                val filters = result.data.filterLists.filters
+                it.copy(
+                    globalEnabled = result.data.filterLists.enabled,
+                    configured = filters,
+                    enabledIds = filters.filter { item -> item.enabled }.map { item -> item.filterId }.toSet(),
+                    loading = false,
+                    error = null
+                )
+            }
+            is ApiResult.Failure -> {
+                _state.update {
+                    it.copy(
+                        loading = false,
+                        error = ErrorMapper.userMessage(container.appContext, result.error)
+                    )
+                }
+                return
+            }
+        }
+
+        when (val catalog = serverRepo.listFilterLists()) {
+            is ApiResult.Success -> _state.update {
+                it.copy(allFilters = catalog.data.sortedBy { filter -> filter.name.lowercase() })
+            }
+            is ApiResult.Failure -> _state.update {
+                it.copy(error = ErrorMapper.userMessage(container.appContext, catalog.error))
+            }
+        }
+    }
+
+    fun refresh() {
+        val serverId = _state.value.serverId ?: return
+        viewModelScope.launch { load(serverId) }
+    }
+
+    fun setQuery(value: String) = _state.update { it.copy(query = value) }
+
+    fun setCategory(value: String?) = _state.update { it.copy(category = value) }
+
+    fun clearError() = _state.update { it.copy(error = null) }
+
+    fun toggle(filterId: String, enabled: Boolean) {
+        val current = _state.value
+        val serverId = current.serverId ?: return
+        if (current.readOnly || filterId in current.pending) return
+
+        val previous = current.enabledIds
+        val ids = if (enabled) previous + filterId else previous - filterId
+        val items = mergedItems(current.configured, ids, filterId)
+
+        _state.update {
+            it.copy(enabledIds = ids, pending = it.pending + filterId, error = null)
+        }
+
+        viewModelScope.launch {
+            val patch = DnsSettingsPatch().filterList(items).build()
+            when (val result = serverRepo.patchSettings(serverId, patch)) {
+                is ApiResult.Success -> _state.update {
+                    it.copy(configured = items, pending = it.pending - filterId)
+                }
+                is ApiResult.Failure -> _state.update {
+                    it.copy(
+                        enabledIds = previous,
+                        pending = it.pending - filterId,
+                        error = ErrorMapper.userMessage(container.appContext, result.error)
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Item yang dikirim: semua filter yang sudah dikenal server (agar tetap aktif) plus
+     * filter yang baru disentuh. `enabled` mengikuti set terbaru.
+     */
+    private fun mergedItems(
+        configured: List<FilterItem>,
+        enabledIds: Set<String>,
+        touched: String
+    ): List<FilterItem> {
+        val ids = linkedSetOf<String>()
+        configured.forEach { ids += it.filterId }
+        ids += enabledIds
+        ids += touched
+        return ids.map { FilterItem(it, it in enabledIds) }
+    }
+}

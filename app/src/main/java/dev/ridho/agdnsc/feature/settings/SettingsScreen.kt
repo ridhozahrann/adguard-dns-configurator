@@ -44,6 +44,7 @@ import dev.ridho.agdnsc.ui.components.ToggleRow
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
+    onOpenFilters: () -> Unit,
     onMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -163,7 +164,8 @@ fun SettingsScreen(
                 settings = settings,
                 readOnly = state.readOnly,
                 pending = state.pending,
-                onToggle = viewModel::setBoolean
+                onToggle = viewModel::setBoolean,
+                onOpenFilters = onOpenFilters
             )
         }
 
@@ -394,7 +396,8 @@ private fun FilterSection(
     settings: ServerSettings,
     readOnly: Boolean,
     pending: Set<String>,
-    onToggle: (String, Boolean) -> Unit
+    onToggle: (String, Boolean) -> Unit,
+    onOpenFilters: () -> Unit
 ) {
     val filters = settings.filterLists
     val active = filters.filters.count { it.enabled }
@@ -420,6 +423,11 @@ private fun FilterSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp)
             )
+        }
+        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = onOpenFilters) {
+                Text(stringResource(R.string.manage_filters))
+            }
         }
     }
 }

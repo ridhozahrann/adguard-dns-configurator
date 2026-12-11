@@ -149,6 +149,16 @@ Urut berdasarkan manfaat per usaha. Verifikasi dukungan endpoint dulu (API v1 bi
 - Fase 3 (item 9 — Quick Settings tile): `ProtectionTileService` untuk toggle proteksi server aktif, dengan state aktif/nonaktif/read-only/signed-out; `onClick` membaca settings terbaru sebelum menulis agar tidak membalik nilai yang sudah berubah di web.
 - Fase 4 (parsial): README.md (EN) diperbarui dengan preset, troubleshooting packs, batasan API custom blocklist, kategori parental, quota alerts, tile, dan kredit referensi.
 
+## UX & Dashboard Polish (v1.4.0)
+
+- **Navigasi prediktif:** `BackHandler` menutup dialog/sheet, kembali ke halaman induk, lalu ke root tab; state tab dan nested page disimpan dengan `rememberSaveable` sehingga bertahan saat rotasi. Navigasi bottom bar selalu mereset nested page agar back tidak "nyangkut".
+- **Dashboard selalu segar:** `DnsServerRepository` memancarkan `settingsRevision` setiap PUT settings berhasil, `HomeViewModel` berlangganan sehingga health/quota/protection ikut berubah setelah edit dari layar lain; ditambah pull-to-refresh, tombol refresh, dan label "Updated X min ago".
+- **Home lebih ringkas:** hero protection, timestamp, quota, health (maksimal 3 temuan + "See all"), dan grid 6 aksi cepat (Presets, Filters, Rules, Devices, Stats, Log). Kartu Manage Server yang redundan dihapus; akses server manager lewat top bar.
+- **Simple Mode:** ringkasan inti (Safe Browsing, Parental, User Rules) + link ke Services/Schedule/Categories/Rules; toggle detail hanya di Advanced. Header Settings punya pintasan ke tab App.
+- **Feedback preset:** kartu hasil apply menampilkan filter aktif/nonaktif, filter yang dilewati, dan tombol **View filters**, tidak hilang setelah dialog ditutup.
+- **Onboarding:** tombol **Paste** untuk API key. Language picker sengaja ditunda (butuh appcompat locales).
+- **Rename:** label aplikasi menjadi **Adguard DNS Configurator** (EN + ID).
+
 ## Dicoret / tidak didukung API
 
 - **Custom blocklist URL baru**: tidak ada endpoint create/delete. App hanya menampilkan dan mengaktifkan list `CUSTOM` yang sudah ada di akun.

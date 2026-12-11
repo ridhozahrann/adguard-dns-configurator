@@ -17,6 +17,8 @@ import dev.ridho.agdnsc.domain.model.LicenseInfo
 import dev.ridho.agdnsc.domain.model.ServerSettings
 import dev.ridho.agdnsc.domain.model.SessionState
 import dev.ridho.agdnsc.domain.model.SessionStatus
+import dev.ridho.agdnsc.feature.presets.PresetKind
+import dev.ridho.agdnsc.feature.presets.PresetMatcher
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -40,12 +42,15 @@ data class HomeUiState(
     val limits: AccountLimits? = null,
     val catalog: List<FilterList> = emptyList(),
     val health: HealthReport? = null,
+    val presetMatch: PresetKind? = null,
     val connection: ConnectionStatus = ConnectionStatus.UNKNOWN,
     val checkingConnection: Boolean = false,
     val stale: Boolean = false,
     val offline: Boolean = false,
     val readOnly: Boolean = false,
     val noServers: Boolean = false,
+    val refreshing: Boolean = false,
+    val lastUpdatedAt: Long? = null,
     val error: String? = null
 )
 
@@ -66,8 +71,9 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             combine(
                 sessionRepo.activeServerId,
                 sessionRepo.state,
-                sessionRepo.servers
-            ) { serverId, session, servers -> Triple(serverId, session, servers) }
+                sessionRepo.servers,
+                serverRepo.settingsRevision
+            ) { serverId, session, servers, _ -> Triple(serverId, session, servers) }
                 .collectLatest { (serverId, session, servers) ->
                     if (session.status != SessionStatus.SIGNED_IN) return@collectLatest
                     if (serverId == null || servers.isEmpty()) {
@@ -116,7 +122,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         }
 
         val cached = serverRepo.cachedSettings(serverId)
-        if (cached != null) {
+        if (cached != null && _state.value.settings == null) {
             _state.update { it.copy(settings = cached.value, stale = true) }
             recompute()
         }
@@ -124,7 +130,13 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         when (val result = serverRepo.fetchSettings(serverId)) {
             is ApiResult.Success -> {
                 _state.update {
-                    it.copy(settings = result.data, stale = false, loading = false, error = null)
+                    it.copy(
+                        settings = result.data,
+                        stale = false,
+                        loading = false,
+                        lastUpdatedAt = System.currentTimeMillis(),
+                        error = null
+                    )
                 }
                 recompute()
             }
@@ -142,19 +154,40 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun refresh() {
+        if (_state.value.refreshing) return
+        _state.update { it.copy(refreshing = true, error = null) }
         viewModelScope.launch {
-            sessionRepo.refresh()
-            val serverId = sessionRepo.activeServerId.value ?: return@launch
-            when (val result = serverRepo.fetchSettings(serverId)) {
-                is ApiResult.Success -> {
-                    _state.update { it.copy(settings = result.data, error = null) }
-                    recompute()
+            try {
+                sessionRepo.refresh()
+                val serverId = sessionRepo.activeServerId.value ?: return@launch
+                when (val result = serverRepo.fetchSettings(serverId)) {
+                    is ApiResult.Success -> {
+                        _state.update {
+                            it.copy(
+                                settings = result.data,
+                                stale = false,
+                                lastUpdatedAt = System.currentTimeMillis(),
+                                error = null
+                            )
+                        }
+                        recompute()
+                    }
+                    is ApiResult.Failure -> _state.update {
+                        it.copy(error = ErrorMapper.userMessage(container.appContext, result.error))
+                    }
                 }
-                is ApiResult.Failure -> _state.update {
-                    it.copy(error = ErrorMapper.userMessage(container.appContext, result.error))
-                }
+            } finally {
+                _state.update { it.copy(refreshing = false) }
             }
         }
+    }
+
+    /** Muat ulang saat Home kembali aktif, tapi jangan spam jaringan. */
+    fun refreshIfStale(maxAgeMs: Long = 30_000) {
+        val current = _state.value
+        if (current.loading || current.refreshing || current.noServers) return
+        val last = current.lastUpdatedAt ?: return refresh()
+        if (System.currentTimeMillis() - last > maxAgeMs) refresh()
     }
 
     fun setProtection(enabled: Boolean) {
@@ -171,7 +204,6 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             when (val result = serverRepo.patchSettings(serverId, patch)) {
                 is ApiResult.Success -> {
                     if (!enabled) _events.tryEmit(HomeEvent.ProtectionTurnedOff)
-                    refreshQuietly(serverId)
                 }
                 is ApiResult.Failure -> {
                     _state.update {
@@ -222,7 +254,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 }
                 .build()
             when (val result = serverRepo.patchSettings(serverId, patch)) {
-                is ApiResult.Success -> refreshQuietly(serverId)
+                is ApiResult.Success -> Unit
                 is ApiResult.Failure -> {
                     _state.update {
                         it.copy(
@@ -252,7 +284,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 .nestedString("blocking_mode_settings", "blocking_mode", apiValue)
                 .build()
             when (val result = serverRepo.patchSettings(serverId, patch)) {
-                is ApiResult.Success -> refreshQuietly(serverId)
+                is ApiResult.Success -> Unit
                 is ApiResult.Failure -> {
                     _state.update {
                         it.copy(
@@ -281,7 +313,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 .nestedBoolean("user_rules_settings", "enabled", enabled)
                 .build()
             when (val result = serverRepo.patchSettings(serverId, patch)) {
-                is ApiResult.Success -> refreshQuietly(serverId)
+                is ApiResult.Success -> Unit
                 is ApiResult.Failure -> {
                     _state.update {
                         it.copy(
@@ -310,7 +342,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 .blockPrivateRelay(enabled)
                 .build()
             when (val result = serverRepo.patchSettings(serverId, patch)) {
-                is ApiResult.Success -> refreshQuietly(serverId)
+                is ApiResult.Success -> Unit
                 is ApiResult.Failure -> {
                     _state.update {
                         it.copy(
@@ -322,18 +354,6 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 }
             }
         }
-    }
-
-    private suspend fun refreshQuietly(serverId: String) {
-        when (val result = serverRepo.fetchSettings(serverId)) {
-            is ApiResult.Success -> _state.update {
-                it.copy(settings = result.data, stale = false, error = null)
-            }
-            is ApiResult.Failure -> _state.update {
-                it.copy(error = ErrorMapper.userMessage(container.appContext, result.error))
-            }
-        }
-        recompute()
     }
 
     fun checkConnection() {
@@ -357,6 +377,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             catalog = current.catalog,
             licenseType = current.license?.type ?: dev.ridho.agdnsc.domain.model.LicenseType.UNKNOWN
         )
-        _state.update { it.copy(health = report) }
+        val preset = PresetMatcher.bestMatch(settings, current.catalog)
+        _state.update { it.copy(health = report, presetMatch = preset) }
     }
 }

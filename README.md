@@ -37,8 +37,10 @@ Built with **Kotlin**, **Jetpack Compose**, and **Material Design 3**. Designed 
 ## Key Features
 
 ### 1. Home Dashboard & Health Audit
-- **Protection & Quota Overview:** Toggle server protection, inspect monthly request quota, and check active DNS connectivity.
-- **Configuration Health Audit (`0–100`):** Audits core protection, active filters, Safe Browsing, blocking mode, User Rules conflicts, connected devices, and request quota — plus deep advisory checks for disabled User Rules, iCloud Private Relay parental bypass, excessive active filter lists, overlapping filter families (e.g. HaGeZi Pro + Pro++), very high active rule counts for your tier, and User Rules approaching your tier limit, complete with **1-tap Fix** buttons.
+- **Protection, Quota & Freshness:** Toggle server protection, inspect monthly request quota, see when data was last refreshed, and pull down to refresh. The dashboard reloads automatically after settings change on another screen, so the health score never shows stale values.
+- **Quick Actions:** One-tap access to Presets, Filters, User Rules, Devices, Stats, and Query Log, without digging through tabs.
+- **Configuration Health Audit (`0–100`):** Audits core protection, active filters, Safe Browsing, blocking mode, User Rules conflicts, connected devices, and request quota — plus deep advisory checks for disabled User Rules, iCloud Private Relay parental bypass, excessive active filter lists, overlapping filter families (e.g. HaGeZi Pro + Pro++), very high active rule counts for your tier, and User Rules approaching your tier limit, complete with **1-tap Fix** buttons. The dashboard shows the top 3 findings with a **See all** expansion.
+- **Predictable Navigation:** Android back returns one level (dialog → sub-page → tab), and tab/page state survives rotation.
 - **Multi-Server & Account Support:** Switch between accounts and servers, create or duplicate servers, with automatic read-only enforcement for Viewer accounts.
 
 ### 2. Community-Inspired Presets
@@ -67,7 +69,7 @@ Switch between curated preset styles with an expandable **"Why these filters?"**
 - **Activity & Analytics:** Query log with status/device/time filters and instant Allow/Block actions, plus statistics for top domains, devices, companies, categories, countries, and filters.
 - **Parental Control & Access:** Web service blocking, parental categories (editable only when the API returns their state, so existing settings are never guessed or overwritten), screen-time schedules (with night-split rules), allowed/blocked clients, and known scanner blocking.
 - **Backup & Restore:** Export and restore server/device configurations as JSON with diff preview and automatic rollback on failure.
-- **App Settings & Offline Mode:** Light/Dark/System themes, Simple/Advanced mode, biometric/device screen lock, cached offline views with stale indicators, bilingual UI (**English** & **Bahasa Indonesia**), and GitHub Releases update checker.
+- **App Settings & Offline Mode:** Light/Dark/System themes, Simple/Advanced mode (Simple shows a core summary, filters, and links; Advanced exposes every toggle), biometric/device screen lock, cached offline views with stale indicators, bilingual UI (**English** & **Bahasa Indonesia**), and GitHub Releases update checker.
 - **Optional Quota Alerts:** Opt-in daily background check (WorkManager) that notifies at 80% and 95% of the monthly request quota, at most once per level per month.
 - **Quick Settings Tile:** Toggle protection for the active server from the Android Quick Settings panel, with read-only and signed-out states handled safely.
 

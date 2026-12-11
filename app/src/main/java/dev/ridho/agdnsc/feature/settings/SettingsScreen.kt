@@ -50,6 +50,7 @@ fun SettingsScreen(
     onOpenSchedule: () -> Unit,
     onOpenCategories: () -> Unit,
     onOpenAccess: () -> Unit,
+    onOpenAppSettings: () -> Unit,
     onMessage: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -112,6 +113,22 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (!state.advanced) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        stringResource(R.string.settings_simple_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = onOpenAppSettings) {
+                        Text(stringResource(R.string.settings_open_app))
+                    }
+                }
             }
         }
 
@@ -141,27 +158,29 @@ fun SettingsScreen(
             )
         }
 
-        item {
-            PrivacySection(
-                settings = settings,
-                advanced = state.advanced,
-                readOnly = state.readOnly,
-                pending = state.pending,
-                onToggle = viewModel::setBoolean
-            )
-        }
+        if (state.advanced) {
+            item {
+                PrivacySection(
+                    settings = settings,
+                    advanced = true,
+                    readOnly = state.readOnly,
+                    pending = state.pending,
+                    onToggle = viewModel::setBoolean
+                )
+            }
 
-        item {
-            SafebrowsingSection(
-                settings = settings,
-                readOnly = state.readOnly,
-                pending = state.pending,
-                onToggle = viewModel::setBoolean,
-                onModeChange = { mode ->
-                    if (mode == BlockingMode.NONE) confirmModeOff = true
-                    else viewModel.setBlockingMode(mode)
-                }
-            )
+            item {
+                SafebrowsingSection(
+                    settings = settings,
+                    readOnly = state.readOnly,
+                    pending = state.pending,
+                    onToggle = viewModel::setBoolean,
+                    onModeChange = { mode ->
+                        if (mode == BlockingMode.NONE) confirmModeOff = true
+                        else viewModel.setBlockingMode(mode)
+                    }
+                )
+            }
         }
 
         item {
@@ -174,29 +193,29 @@ fun SettingsScreen(
             )
         }
 
-        item {
-            ParentalSection(
-                settings = settings,
-                readOnly = state.readOnly,
-                pending = state.pending,
-                onToggle = viewModel::setBoolean,
-                onOpenServices = onOpenServices,
-                onOpenSchedule = onOpenSchedule,
-                onOpenCategories = onOpenCategories
-            )
-        }
-
-        item {
-            UserRulesSection(
-                settings = settings,
-                readOnly = state.readOnly,
-                pending = state.pending,
-                onToggle = viewModel::setBoolean,
-                onOpenRules = onOpenRules
-            )
-        }
-
         if (state.advanced) {
+            item {
+                ParentalSection(
+                    settings = settings,
+                    readOnly = state.readOnly,
+                    pending = state.pending,
+                    onToggle = viewModel::setBoolean,
+                    onOpenServices = onOpenServices,
+                    onOpenSchedule = onOpenSchedule,
+                    onOpenCategories = onOpenCategories
+                )
+            }
+
+            item {
+                UserRulesSection(
+                    settings = settings,
+                    readOnly = state.readOnly,
+                    pending = state.pending,
+                    onToggle = viewModel::setBoolean,
+                    onOpenRules = onOpenRules
+                )
+            }
+
             item {
                 AccessSection(
                     settings = settings,
@@ -204,6 +223,17 @@ fun SettingsScreen(
                     pending = state.pending,
                     onToggle = viewModel::setBoolean,
                     onOpenAccess = onOpenAccess
+                )
+            }
+        } else {
+            item {
+                SimpleSummarySection(
+                    settings = settings,
+                    onOpenFilters = onOpenFilters,
+                    onOpenRules = onOpenRules,
+                    onOpenServices = onOpenServices,
+                    onOpenSchedule = onOpenSchedule,
+                    onOpenCategories = onOpenCategories
                 )
             }
         }
@@ -248,6 +278,76 @@ private fun ProtectionSection(
         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
             TextButton(onClick = onEditTtl, enabled = !readOnly) {
                 Text(stringResource(R.string.edit_ttl))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SimpleSummarySection(
+    settings: ServerSettings,
+    onOpenFilters: () -> Unit,
+    onOpenRules: () -> Unit,
+    onOpenServices: () -> Unit,
+    onOpenSchedule: () -> Unit,
+    onOpenCategories: () -> Unit
+) {
+    val on = stringResource(R.string.state_on)
+    val off = stringResource(R.string.state_off)
+    val activeFilters = settings.filterLists.filters.count { it.enabled }
+    SectionCard(
+        title = stringResource(R.string.settings_quick_summary),
+        subtitle = stringResource(R.string.settings_quick_summary_sub)
+    ) {
+        KeyValueRow(
+            stringResource(R.string.protection_title),
+            if (settings.protectionEnabled) on else off
+        )
+        KeyValueRow(
+            stringResource(R.string.filters_title),
+            "$activeFilters / ${settings.filterLists.filters.size}"
+        )
+        KeyValueRow(
+            stringResource(R.string.summary_safebrowsing),
+            if (settings.safebrowsing.enabled) on else off
+        )
+        KeyValueRow(
+            stringResource(R.string.parental_title),
+            if (settings.parental.enabled) on else off
+        )
+        KeyValueRow(
+            stringResource(R.string.user_rules_title),
+            if (settings.userRules.enabled) on else off
+        )
+        Divider()
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            TextButton(onClick = onOpenFilters) {
+                Text(stringResource(R.string.manage_filters))
+            }
+            TextButton(onClick = onOpenServices) {
+                Text(stringResource(R.string.manage_services))
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            TextButton(onClick = onOpenSchedule) {
+                Text(stringResource(R.string.set_schedule))
+            }
+            TextButton(onClick = onOpenCategories) {
+                Text(stringResource(R.string.manage_categories))
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            TextButton(onClick = onOpenRules) {
+                Text(stringResource(R.string.edit_rules))
             }
         }
     }

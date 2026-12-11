@@ -1,5 +1,6 @@
 package dev.ridho.agdnsc.feature.devices
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -57,6 +58,8 @@ fun DevicesScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     if (state.selected != null) {
+        // Tombol back sistem kembali ke daftar perangkat, bukan keluar ke Home.
+        BackHandler { viewModel.closeDevice() }
         DeviceDetailScreen(
             state = state,
             viewModel = viewModel,
@@ -191,6 +194,16 @@ private fun DeviceListScreen(
                             modifier = Modifier.padding(top = 6.dp)
                         )
                     }
+                }
+            }
+
+            if (state.visible.isEmpty() && state.devices.isNotEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.devices_no_match),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 

@@ -38,6 +38,7 @@ import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.domain.model.ThemeMode
 import dev.ridho.agdnsc.feature.backup.BackupViewModel
 import dev.ridho.agdnsc.ui.components.ConfirmDialog
+import dev.ridho.agdnsc.ui.components.ChipRow
 import dev.ridho.agdnsc.ui.components.KeyValueRow
 import dev.ridho.agdnsc.ui.components.SectionCard
 import dev.ridho.agdnsc.ui.components.ToggleRow
@@ -125,12 +126,7 @@ fun AppSettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                ChipRow(modifier = Modifier.padding(top = 6.dp)) {
                     ThemeMode.entries.forEach { mode ->
                         FilterChip(
                             selected = theme == mode,

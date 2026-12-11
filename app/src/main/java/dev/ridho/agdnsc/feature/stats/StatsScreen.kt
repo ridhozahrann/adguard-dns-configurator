@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.ui.components.Banner
+import dev.ridho.agdnsc.ui.components.ChipRow
 import dev.ridho.agdnsc.ui.components.SectionCard
 import dev.ridho.agdnsc.ui.components.shortCount
 import dev.ridho.agdnsc.ui.components.withSeparators
@@ -68,7 +69,7 @@ fun StatsScreen(
         }
 
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChipRow {
                 StatsTimespan.entries.forEach { span ->
                     FilterChip(
                         selected = state.timespan == span,

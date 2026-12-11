@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.ui.components.Badge
 import dev.ridho.agdnsc.ui.components.Banner
+import dev.ridho.agdnsc.ui.components.ChipRow
 import dev.ridho.agdnsc.ui.components.ConfirmDialog
 import dev.ridho.agdnsc.ui.components.Divider
 import dev.ridho.agdnsc.ui.components.SectionCard
@@ -124,7 +125,7 @@ fun UserRulesScreen(
             Spacer(Modifier.height(8.dp))
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ChipRow {
             FilterChip(
                 selected = tab == RulesTab.DOMAINS,
                 onClick = { tab = RulesTab.DOMAINS },

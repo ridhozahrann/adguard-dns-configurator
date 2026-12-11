@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.domain.model.QueryLogEntry
 import dev.ridho.agdnsc.ui.components.Banner
+import dev.ridho.agdnsc.ui.components.ChipRow
 import dev.ridho.agdnsc.ui.components.ConfirmDialog
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -173,7 +174,7 @@ fun QueryLogScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChipRow {
                         LogStatus.entries.forEach { status ->
                             FilterChip(
                                 selected = state.status == status,
@@ -182,7 +183,7 @@ fun QueryLogScreen(
                             )
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChipRow {
                         LogTimespan.entries.forEach { span ->
                             FilterChip(
                                 selected = state.timespan == span,

@@ -35,6 +35,7 @@ import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.domain.model.BlockingMode
 import dev.ridho.agdnsc.domain.model.ServerSettings
 import dev.ridho.agdnsc.ui.components.Banner
+import dev.ridho.agdnsc.ui.components.ChipRow
 import dev.ridho.agdnsc.ui.components.ConfirmDialog
 import dev.ridho.agdnsc.ui.components.Divider
 import dev.ridho.agdnsc.ui.components.KeyValueRow
@@ -474,10 +475,7 @@ private fun SafebrowsingSection(
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(top = 4.dp)
         )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        ChipRow(modifier = Modifier.padding(top = 6.dp)) {
             BlockingMode.entries
                 .filter { it != BlockingMode.UNKNOWN && it != BlockingMode.CUSTOM_IP }
                 .forEach { mode ->

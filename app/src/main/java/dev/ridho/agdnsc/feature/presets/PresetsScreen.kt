@@ -34,6 +34,7 @@ import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.domain.model.FilterList
 import dev.ridho.agdnsc.domain.model.LicenseType
 import dev.ridho.agdnsc.ui.components.Banner
+import dev.ridho.agdnsc.ui.components.ChipRow
 import dev.ridho.agdnsc.ui.components.SectionCard
 import dev.ridho.agdnsc.ui.components.ToggleRow
 
@@ -174,7 +175,7 @@ fun PresetsScreen(
         }
 
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChipRow {
                 PresetGuide.entries.forEach { g ->
                     FilterChip(
                         selected = guide == g,

@@ -1,4 +1,4 @@
-﻿# Roadmap: Community Presets & Feature Parity (AdGuard DNS Configurator)
+# Roadmap: Community Presets & Feature Parity (AdGuard DNS Configurator)
 
 Tujuan: aplikasi yang benar-benar berguna untuk pengguna AdGuard DNS. Pengguna harus bisa setup aman dalam 1 menit, memahami apa yang terjadi, dan tidak takut merusak konfigurasi.
 
@@ -15,18 +15,18 @@ Referensi: [ridhozahrann/nextdns-configurator](https://github.com/ridhozahrann/n
 
 ## Fase 1: Validasi katalog filter (WAJIB sebelum desain preset)
 
-- [ ] Ambil daftar filter dari API (`tools/verify-api.ps1` atau endpoint filter lists) dan simpan snapshot nama, ID, kategori, dan jumlah rule ke `docs/filter-catalog-snapshot.json`.
-- [ ] Cek: apakah ada HaGeZi / OISD / 1Hosts / dsb. di katalog bawaan? Jika tidak, tandai sebagai kandidat **custom blocklist URL** (cek apakah API mendukung dan batas rule per tier akun).
-- [ ] Buat tabel mapping "konsep â†’ filter AdGuard" (lihat Fase 2) dan tandai filter yang tidak tersedia.
+- [x] Ambil daftar filter dari API (`tools/verify-api.ps1` atau endpoint filter lists) dan simpan snapshot nama, ID, kategori, dan jumlah rule ke `docs/filter-catalog-snapshot.json`.
+- [x] Cek: apakah ada HaGeZi / OISD / 1Hosts / dsb. di katalog bawaan? Jika tidak, tandai sebagai kandidat **custom blocklist URL** (cek apakah API mendukung dan batas rule per tier akun).
+- [x] Buat tabel mapping "konsep â†’ filter AdGuard" (lihat Fase 2) dan tandai filter yang tidak tersedia.
 - Selesai bila: setiap preset punya daftar filter yang terverifikasi ada di katalog.
 
-### Hasil Fase 1 (sementara, dari registry publik)
+### Hasil Fase 1 (registry + katalog live)
 
 Sumber: [AdguardTeam/HostlistsRegistry](https://github.com/AdguardTeam/HostlistsRegistry) (66 filter), disimpan di [filter-catalog-snapshot.json](filter-catalog-snapshot.json).
 
 - **HaGeZi dan OISD tersedia**: HaGeZi Normal / Pro / Pro++ / Ultimate / Threat Intelligence / Most Abused TLDs / Bypass (DoH/VPN/TOR) / DynDNS / Badware Hoster, serta OISD Small dan Big. Jadi preset gaya yokoffing dan khanh bisa dibuat hampir setara, tanpa custom URL.
 - **Tidak ada di registry**: "AdAway", "AdGuard Mobile Ads filter", "AdGuard Family". Preset `STRICT` dan `FAMILY` saat ini memakai nama itu, jadi kemungkinan hanya jalan parsial dan perlu diperbaiki. Family kemungkinan lebih tepat memakai Parental Control, bukan filter list.
-- Catatan: registry publik belum tentu identik dengan katalog live akun. **Sisa tugas**: jalankan `tools/verify-api.ps1` (butuh API key + account id, dijalankan pemilik akun) untuk konfirmasi.
+- Catatan: registry publik sudah dikonfirmasi lewat `GET /oapi/v2/filter_lists` pada akun uji (66 entri, tanpa pagination).
 
 Draft mapping (konsep â†’ filter, nama persis di registry):
 
@@ -87,12 +87,12 @@ PresetGuide (id, nama, sumber URL, deskripsi, catatan)
 - Low Blocking / Troubleshooting (sudah ada).
 
 ### 2d. UX preset
-- [ ] Switcher guide (chip/segmented) + kartu preset + catatan "kenapa filter ini" (expandable).
-- [ ] Diff preview sebelum apply (sudah ada, tampilkan juga filter yang **missing**).
-- [ ] **Snapshot otomatis sebelum apply**, lalu tombol **Undo** dan **Reset ke Set & Forget** (pakai mekanisme `BackupCodec`/rollback yang ada).
-- [ ] Apply per langkah dengan retry untuk kegagalan parsial.
-- [ ] Opsi "pertahankan / bersihkan" user rules dan access rules. Default: pertahankan.
-- [ ] String ID + EN untuk semua teks baru.
+- [x] Switcher guide (chip/segmented) + kartu preset + catatan "kenapa filter ini" (expandable).
+- [x] Diff preview sebelum apply (sudah ada, tampilkan juga filter yang **missing**).
+- [x] **Snapshot otomatis sebelum apply**, lalu tombol **Undo** dan **Reset ke Set & Forget** (snapshot in-memory per sesi).
+- [x] Apply per langkah dengan retry untuk kegagalan parsial.
+- [x] Opsi "pertahankan / bersihkan" user rules dan access rules. Default: pertahankan.
+- [x] String ID + EN untuk semua teks baru.
 - Selesai bila: tiap preset bisa diterapkan, di-undo, dan hasilnya sesuai diff di server uji.
 
 ## Fase 3: Fitur AdGuard DNS yang bernilai bagi pengguna
@@ -112,9 +112,9 @@ Urut berdasarkan manfaat per usaha. Verifikasi dukungan endpoint dulu (API v1 bi
 
 ## Fase 4: Kualitas & rilis
 
-- [ ] Unit test: `PresetCatalog` per preset (toggle, filter missing, idempotent), diff, undo/rollback.
+- [x] Unit test: `PresetCatalog` per preset (toggle, filter missing, idempotent), diff, undo/rollback (settings round-trip via `RollbackTest`).
 - [ ] Fixture katalog filter asli di `app/src/test/resources/fixtures/`.
-- [ ] Perbarui README (daftar preset, guide, kredit sumber referensi) dan screenshot.
+- [x] Perbarui README (daftar preset, guide, kredit sumber referensi). Screenshot baru masih perlu diambil.
 - [ ] Uji manual di perangkat: apply, undo, offline, akun viewer/read-only.
 - [ ] Rilis lewat workflow `release.yml` yang sudah ada.
 
@@ -137,17 +137,27 @@ Urut berdasarkan manfaat per usaha. Verifikasi dukungan endpoint dulu (API v1 bi
 - Preset: **dua gaya** (yokoffing + khanh). Sudah diimplementasikan di Fase 2.
 - Custom blocklist: diminta "ya, sesuai tier akun". Catatan: API **tidak** punya endpoint pembuatan custom list, jadi yang bisa dilakukan adalah menampilkan dan mengaktifkan custom list yang sudah ada di akun (`type = CUSTOM`), serta menghormati batas tier lewat `account/limits` dan `license`.
 
-## Status Fase 2 & awal Fase 3 (selesai)
+## Status Fase 2 & Fase 3 (selesai)
 
 - Fase 2: 8 preset dalam 3 kelompok (`yokoffing`, `khanh`, `Other`), filter sesuai nama di registry, tier eksklusif, catatan "Kenapa filter ini?" per preset, toggle `block_chrome_prefetch`, `block_firefox_canary`, `block_private_relay`, dan `block_known_scanners`, preview scrollable dengan daftar filter + peringatan total rule (>200k), plus unit test di `PresetCatalogTest`.
+- Fase 2d (UX): switcher guide + kartu preset + catatan expandable, diff preview dengan filter **missing**, snapshot in-memory sebelum apply + tombol **Undo**, tombol **Reset ke Set & Forget**, dan opsi apply untuk **menghapus user rules / access rules** (default: pertahankan). Snapshot/rollback memakai mekanisme `SettingsCodec` + patch yang sudah ada.
 - Fase 3 (item 1 — Troubleshooter): tab **Troubleshoot** di User Rules (`TroubleshootingPacks`) berisi 5 paket allowlist terkurasi (Messaging & Push, Microsoft & Windows Update, Apple & iCloud, Android & Samsung, Referral & Short Links), dengan inspeksi per domain, switch per domain, apply/remove 1-tap (otomatis mengaktifkan `user_rules_settings.enabled`), dan unit test di `TroubleshootingPacksTest`.
 - Fase 3 (item 2 — Custom blocklists & batas tier akun): tab **All / Built-in / Custom** di `FilterListsScreen`, status sync/availability & URL sumber pada list `CUSTOM`, total aturan aktif + peringatan batas per tier (`STARTER` vs berbayar) di `FilterListsScreen` & `PresetsScreen`, serta batas `user_rules` dinamis dari `AccountLimits` di `UserRulesViewModel`, plus unit test di `FilterListsUiStateTest`.
+- Fase 3 (item 3 — Health Audit lebih dalam): cek konflik allow/deny (dengan modifier `$important`, aturan domain polos, dan subdomain yang tidak dianggap konflik), deteksi filter tumpang tindih satu keluarga (HaGeZi Normal/Pro/Pro++/Ultimate, OISD Small/Big), peringatan total aturan aktif vs tier (`filter_rules_high`), plus 4 cek advisory sebelumnya (`user_rules_off`, `parental_bypass`, `too_many_filters`, `user_rules_limit`). Tombol **Fix** 1-tap membuka Devices, Filter lists, atau User Rules. Unit test di `HealthAuditTest`.
+- Fase 3 (item 4 — Kategori parental): layar **Categories** dengan katalog dari `GET /v1/parental_control_categories`. Status per server dibaca dari `blocked_filtering_categories` dan **hanya bisa diedit bila field itu benar-benar dikembalikan** oleh `GET /settings`; jika tidak (perilaku akun saat ini), layar menampilkan katalog sebagai referensi dan penjelasan bahwa status tidak bisa dibaca, sehingga tidak pernah menimpa kategori secara buta. Label kategori tersedia EN + ID.
+- Fase 3 (item 7 — Notifikasi kuota): worker WorkManager harian (opt-in), permission `POST_NOTIFICATIONS`, notifikasi 80% dan 95% maksimum sekali per level per bulan, toggle di App Settings.
+- Fase 3 (item 9 — Quick Settings tile): `ProtectionTileService` untuk toggle proteksi server aktif, dengan state aktif/nonaktif/read-only/signed-out; `onClick` membaca settings terbaru sebelum menulis agar tidak membalik nilai yang sudah berubah di web.
+- Fase 4 (parsial): README.md (EN) diperbarui dengan preset, troubleshooting packs, batasan API custom blocklist, kategori parental, quota alerts, tile, dan kredit referensi.
 
-- Fase 3 (item 3 — Health Audit): 4 cek lanjutan (user_rules_off, parental_bypass, 	oo_many_filters, user_rules_limit) + wiring navigasi OpenDevices, OpenFilters, OpenUserRules pada tombol Fix di HomeScreen + unit test di HealthAuditTest.
-- Fase 4 (parsial): README.md (EN) diperbarui dengan preset, troubleshooting packs, batasan API custom blocklist, dan kredit referensi.
+## Dicoret / tidak didukung API
+
+- **Custom blocklist URL baru**: tidak ada endpoint create/delete. App hanya menampilkan dan mengaktifkan list `CUSTOM` yang sudah ada di akun.
+- **Statistik kategori parental** (`GET /v1/stats/blocked_parental_categories`): belum diimplementasikan; katalog + status kategori lebih bernilai lebih dulu.
+- **Widget home screen / snapshot rollback persisten**: tile Quick Settings sudah ada; widget penuh dan riwayat snapshot lintas sesi belum dikerjakan.
 
 ## Sisa yang belum dikerjakan
 
-- Kategori parental (`GET /v1/parental_control_categories`, `blocked_filtering_categories` — catatan: perlu verifikasi live apakah `GET /settings` mengembalikannya karena skema OpenAPI GET tidak mencantumkannya).
-- Health Audit lebih dalam (filter tumpang tindih, konflik, tombol Fix 1-tap tambahan).
-- Notifikasi kuota & widget/tile.
+- Uji manual di perangkat untuk tile, quota notification, dan alur kategori parental pada akun yang mengembalikan field kategori.
+- Widget home screen (opsional) dan riwayat snapshot rollback persisten.
+- Rotasi API key uji setelah verifikasi.
+- Asumsi #8 (VIEWER dapat `GET /settings`) masih perlu akun shared/VIEWER.

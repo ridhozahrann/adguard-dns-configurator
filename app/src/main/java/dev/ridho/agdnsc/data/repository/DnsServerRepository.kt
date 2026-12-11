@@ -11,6 +11,7 @@ import dev.ridho.agdnsc.core.network.map
 import dev.ridho.agdnsc.data.dto.DnsServerDto
 import dev.ridho.agdnsc.data.dto.DnsServerSettingsDto
 import dev.ridho.agdnsc.data.dto.FilterListsResponseDto
+import dev.ridho.agdnsc.data.dto.ParentalCategoryDto
 import dev.ridho.agdnsc.data.dto.WebServiceDto
 import dev.ridho.agdnsc.data.dto.PagedDto
 import dev.ridho.agdnsc.data.mapper.DnsSettingsPatch
@@ -87,6 +88,14 @@ class DnsServerRepository(
     suspend fun listWebServices(): ApiResult<List<WebService>> =
         api.getJson<List<WebServiceDto>>(Endpoints.WEB_SERVICES)
             .map { items -> items.map { Mappers.toDomain(it) } }
+
+    /**
+     * Katalog kategori parental. API hanya mengirim id; label diterjemahkan di UI.
+     * Status kategori per server dibaca dari settings (bisa null, lihat DTO).
+     */
+    suspend fun listParentalCategories(): ApiResult<List<String>> =
+        api.getJson<List<ParentalCategoryDto>>(Endpoints.PARENTAL_CATEGORIES)
+            .map { items -> items.map { it.id }.filter { it.isNotBlank() } }
 
     suspend fun rename(serverId: String, name: String): ApiResult<Unit> {
         val body = buildJsonObject { put("name", JsonPrimitive(name.trim())) }

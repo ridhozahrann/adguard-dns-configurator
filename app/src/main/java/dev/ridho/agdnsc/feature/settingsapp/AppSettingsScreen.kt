@@ -1,5 +1,8 @@
 package dev.ridho.agdnsc.feature.settingsapp
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,9 +27,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridho.agdnsc.BuildConfig
 import dev.ridho.agdnsc.R
@@ -48,9 +53,16 @@ fun AppSettingsScreen(
     val advanced by viewModel.advancedMode.collectAsStateWithLifecycle()
     val session by viewModel.session.collectAsStateWithLifecycle()
     val backup by backupViewModel.state.collectAsStateWithLifecycle()
+    val quotaAlerts by viewModel.quotaAlerts.collectAsStateWithLifecycle()
     var confirmSignOut by remember { mutableStateOf(false) }
 
     val data = session.data
+    val context = LocalContext.current
+    val notificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) viewModel.setQuotaAlerts(true)
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -258,6 +270,36 @@ fun AppSettingsScreen(
                         color = MaterialTheme.colorScheme.error
                     )
                 }
+            }
+        }
+
+        item {
+            SectionCard(
+                title = stringResource(R.string.quota_alerts_section),
+                subtitle = stringResource(R.string.quota_alerts_section_sub)
+            ) {
+                ToggleRow(
+                    title = stringResource(R.string.quota_alerts_toggle),
+                    subtitle = stringResource(R.string.quota_alerts_toggle_sub),
+                    checked = quotaAlerts,
+                    onCheckedChange = { enabled ->
+                        when {
+                            !enabled -> viewModel.setQuotaAlerts(false)
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.POST_NOTIFICATIONS
+                                ) != PackageManager.PERMISSION_GRANTED ->
+                                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            else -> viewModel.setQuotaAlerts(true)
+                        }
+                    }
+                )
+                Text(
+                    stringResource(R.string.quota_alerts_note),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 

@@ -38,7 +38,7 @@ Built with **Kotlin**, **Jetpack Compose**, and **Material Design 3**. Designed 
 
 ### 1. Home Dashboard & Health Audit
 - **Protection & Quota Overview:** Toggle server protection, inspect monthly request quota, and check active DNS connectivity.
-- **Configuration Health Audit (`0–100`):** Audits core protection, active filters, Safe Browsing, blocking mode, User Rules conflicts, connected devices, and request quota — plus deep advisory checks for disabled User Rules, iCloud Private Relay parental bypass, excessive active filter lists, and User Rules approaching your tier limit, complete with **1-tap Fix** buttons.
+- **Configuration Health Audit (`0–100`):** Audits core protection, active filters, Safe Browsing, blocking mode, User Rules conflicts, connected devices, and request quota — plus deep advisory checks for disabled User Rules, iCloud Private Relay parental bypass, excessive active filter lists, overlapping filter families (e.g. HaGeZi Pro + Pro++), very high active rule counts for your tier, and User Rules approaching your tier limit, complete with **1-tap Fix** buttons.
 - **Multi-Server & Account Support:** Switch between accounts and servers, create or duplicate servers, with automatic read-only enforcement for Viewer accounts.
 
 ### 2. Community-Inspired Presets
@@ -50,7 +50,7 @@ Switch between curated preset styles with an expandable **"Why these filters?"**
 | **khanh-style** | **Phone & Laptop** · **Home & PC** · **Office** | Scenario-based daily-driver setups built on HaGeZi Normal, OISD Small, Threat Intelligence, and VPN/proxy bypass blocking for managed environments. |
 | **Other** | **Family** · **Low blocking** | Parental control with Private Relay blocking for families, or minimal dangerous-domain-only filtering for latency-sensitive apps. |
 
-> Switching between presets turns off filters managed by other preset tiers while keeping your personal/custom filter lists and User Rules intact.
+> Switching between presets turns off filters managed by other preset tiers while keeping your personal/custom filter lists and User Rules intact. A **Reset to Set & Forget** action returns to the safest baseline, and the apply dialog can optionally clear User Rules or access rules (Undo restores the previous snapshot).
 
 ### 3. Built-in & Custom Filter Lists
 - **All / Built-in / Custom Tabs:** Browse and search the server's filter catalog by category or type.
@@ -65,9 +65,11 @@ Switch between curated preset styles with an expandable **"Why these filters?"**
 ### 5. Devices, Activity & Backup
 - **Devices:** Create/edit devices, copy DoH/DoT/DoQ addresses, manage DoH authentication, download `.mobileconfig` profiles, and manage dedicated IPv4 addresses.
 - **Activity & Analytics:** Query log with status/device/time filters and instant Allow/Block actions, plus statistics for top domains, devices, companies, categories, countries, and filters.
-- **Parental Control & Access:** Web service blocking, screen-time schedules (with night-split rules), allowed/blocked clients, and known scanner blocking.
+- **Parental Control & Access:** Web service blocking, parental categories (editable only when the API returns their state, so existing settings are never guessed or overwritten), screen-time schedules (with night-split rules), allowed/blocked clients, and known scanner blocking.
 - **Backup & Restore:** Export and restore server/device configurations as JSON with diff preview and automatic rollback on failure.
 - **App Settings & Offline Mode:** Light/Dark/System themes, Simple/Advanced mode, biometric/device screen lock, cached offline views with stale indicators, bilingual UI (**English** & **Bahasa Indonesia**), and GitHub Releases update checker.
+- **Optional Quota Alerts:** Opt-in daily background check (WorkManager) that notifies at 80% and 95% of the monthly request quota, at most once per level per month.
+- **Quick Settings Tile:** Toggle protection for the active server from the Android Quick Settings panel, with read-only and signed-out states handled safely.
 
 ---
 

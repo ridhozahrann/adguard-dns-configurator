@@ -31,6 +31,7 @@ import dev.ridho.agdnsc.domain.model.AccessLevel
 import dev.ridho.agdnsc.domain.model.AccessSettings
 import dev.ridho.agdnsc.domain.model.Account
 import dev.ridho.agdnsc.domain.model.AccountLimits
+import dev.ridho.agdnsc.domain.model.BlockedCategory
 import dev.ridho.agdnsc.domain.model.BlockedService
 import dev.ridho.agdnsc.domain.model.BlockingMode
 import dev.ridho.agdnsc.domain.model.BlockingModeSettings
@@ -247,6 +248,7 @@ object Mappers {
         enginesSafeSearch = dto?.enginesSafeSearch ?: false,
         youtubeSafeSearch = dto?.youtubeSafeSearch ?: false,
         blockedServices = dto?.blockedServices.orEmpty().map { BlockedService(it.id, it.enabled) },
+        blockedCategories = dto?.blockedCategories?.map { BlockedCategory(it.id, it.enabled) },
         schedule = dto?.schedule?.days.orEmpty().map { toDomain(it) }
     )
 

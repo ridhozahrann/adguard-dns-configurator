@@ -51,6 +51,7 @@ import dev.ridho.agdnsc.feature.devices.DevicesScreen
 import dev.ridho.agdnsc.feature.devices.DevicesViewModel
 import dev.ridho.agdnsc.feature.home.HomeScreen
 import dev.ridho.agdnsc.feature.home.HomeViewModel
+import dev.ridho.agdnsc.feature.parental.ParentalCategoriesScreen
 import dev.ridho.agdnsc.feature.parental.ParentalScheduleScreen
 import dev.ridho.agdnsc.feature.presets.PresetsScreen
 import dev.ridho.agdnsc.feature.presets.PresetsViewModel
@@ -284,6 +285,7 @@ fun AppShell(
                         onOpenRules = { settingsPage = SettingsPage.RULES },
                         onOpenServices = { settingsPage = SettingsPage.SERVICES },
                         onOpenSchedule = { settingsPage = SettingsPage.SCHEDULE },
+                        onOpenCategories = { settingsPage = SettingsPage.CATEGORIES },
                         onOpenAccess = { settingsPage = SettingsPage.ACCESS },
                         onMessage = { message -> notifyAction(message, null) },
                         modifier = Modifier.weight(1f)
@@ -304,6 +306,11 @@ fun AppShell(
                         modifier = Modifier.weight(1f)
                     )
                     SettingsPage.SCHEDULE -> ParentalScheduleScreen(
+                        viewModel = parentalViewModel,
+                        onBack = { settingsPage = SettingsPage.SERVER },
+                        modifier = Modifier.weight(1f)
+                    )
+                    SettingsPage.CATEGORIES -> ParentalCategoriesScreen(
                         viewModel = parentalViewModel,
                         onBack = { settingsPage = SettingsPage.SERVER },
                         modifier = Modifier.weight(1f)
@@ -358,7 +365,7 @@ fun AppShell(
 }
 
 /** Halaman di dalam tab Settings. */
-private enum class SettingsPage { SERVER, FILTERS, RULES, SERVICES, SCHEDULE, ACCESS }
+private enum class SettingsPage { SERVER, FILTERS, RULES, SERVICES, SCHEDULE, CATEGORIES, ACCESS }
 
 /** Halaman di dalam tab Home. */
 private enum class HomePage { MAIN, STATS, LOG, DEVICES, PRESETS }

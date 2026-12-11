@@ -6,6 +6,7 @@ object Endpoints {
     const val LICENSE = "v1/account/license"
     const val FILTER_LISTS = "v2/filter_lists"
     const val WEB_SERVICES = "v1/web_services"
+    const val PARENTAL_CATEGORIES = "v1/parental_control_categories"
     const val QUERY_LOG = "v1/query_log"
     const val STATS_TIME = "v1/stats/time"
     const val STATS_DOMAINS = "v1/stats/domains"

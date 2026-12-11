@@ -1,5 +1,6 @@
 package dev.ridho.agdnsc.data.mapper
 
+import dev.ridho.agdnsc.domain.model.BlockedCategory
 import dev.ridho.agdnsc.domain.model.BlockedService
 import dev.ridho.agdnsc.domain.model.FilterItem
 import dev.ridho.agdnsc.domain.model.ScheduleDay
@@ -79,6 +80,22 @@ class DnsSettingsPatch {
     /** Mengganti array string, mis. `user_rules_settings.rules`. */
     fun nestedStrings(apiField: String, key: String, values: List<String>): DnsSettingsPatch = apply {
         mergeNested(apiField, key, JsonArray(values.map { JsonPrimitive(it) }))
+    }
+
+    /**
+     * Mengganti daftar kategori parental. Array bersifat replace, jadi pemanggil harus
+     * mengirim seluruh kategori yang ingin tetap aktif.
+     */
+    fun blockedCategories(items: List<BlockedCategory>): DnsSettingsPatch = apply {
+        val array = JsonArray(
+            items.map { item ->
+                buildJsonObject {
+                    put("id", JsonPrimitive(item.id))
+                    put("enabled", JsonPrimitive(item.enabled))
+                }
+            }
+        )
+        mergeNested("parental_control_settings", "blocked_filtering_categories", array)
     }
 
     /** Mengganti daftar layanan yang diblokir parental control. */

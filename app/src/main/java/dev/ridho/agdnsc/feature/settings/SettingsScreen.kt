@@ -48,6 +48,7 @@ fun SettingsScreen(
     onOpenRules: () -> Unit,
     onOpenServices: () -> Unit,
     onOpenSchedule: () -> Unit,
+    onOpenCategories: () -> Unit,
     onOpenAccess: () -> Unit,
     onMessage: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -180,7 +181,8 @@ fun SettingsScreen(
                 pending = state.pending,
                 onToggle = viewModel::setBoolean,
                 onOpenServices = onOpenServices,
-                onOpenSchedule = onOpenSchedule
+                onOpenSchedule = onOpenSchedule,
+                onOpenCategories = onOpenCategories
             )
         }
 
@@ -447,7 +449,8 @@ private fun ParentalSection(
     pending: Set<String>,
     onToggle: (String, Boolean) -> Unit,
     onOpenServices: () -> Unit,
-    onOpenSchedule: () -> Unit
+    onOpenSchedule: () -> Unit,
+    onOpenCategories: () -> Unit
 ) {
     val parental = settings.parental
     SectionCard(
@@ -505,6 +508,14 @@ private fun ParentalSection(
             }
             TextButton(onClick = onOpenSchedule) {
                 Text(stringResource(R.string.set_schedule))
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            TextButton(onClick = onOpenCategories) {
+                Text(stringResource(R.string.manage_categories))
             }
         }
     }

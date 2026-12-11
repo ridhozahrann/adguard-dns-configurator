@@ -10,6 +10,7 @@ import dev.ridho.agdnsc.domain.model.AccountLimits
 import dev.ridho.agdnsc.domain.model.BlockingMode
 import dev.ridho.agdnsc.domain.model.ConnectionStatus
 import dev.ridho.agdnsc.domain.model.DnsServer
+import dev.ridho.agdnsc.domain.model.FilterList
 import dev.ridho.agdnsc.domain.model.FixAction
 import dev.ridho.agdnsc.domain.model.HealthReport
 import dev.ridho.agdnsc.domain.model.LicenseInfo
@@ -37,6 +38,7 @@ data class HomeUiState(
     val settings: ServerSettings? = null,
     val license: LicenseInfo? = null,
     val limits: AccountLimits? = null,
+    val catalog: List<FilterList> = emptyList(),
     val health: HealthReport? = null,
     val connection: ConnectionStatus = ConnectionStatus.UNKNOWN,
     val checkingConnection: Boolean = false,
@@ -104,6 +106,13 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 offline = data?.offline == true,
                 readOnly = data?.accessLevel?.canEdit == false
             )
+        }
+
+        if (_state.value.catalog.isEmpty()) {
+            when (val catalog = serverRepo.listFilterLists()) {
+                is ApiResult.Success -> _state.update { it.copy(catalog = catalog.data) }
+                is ApiResult.Failure -> Unit
+            }
         }
 
         val cached = serverRepo.cachedSettings(serverId)
@@ -344,7 +353,9 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         val report = HealthAudit.evaluate(
             settings = settings,
             devicesCount = current.server?.devicesCount ?: 0,
-            limits = current.limits ?: AccountLimits()
+            limits = current.limits ?: AccountLimits(),
+            catalog = current.catalog,
+            licenseType = current.license?.type ?: dev.ridho.agdnsc.domain.model.LicenseType.UNKNOWN
         )
         _state.update { it.copy(health = report) }
     }

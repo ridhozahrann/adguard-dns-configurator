@@ -35,6 +35,7 @@ import dev.ridho.agdnsc.domain.model.FilterList
 import dev.ridho.agdnsc.domain.model.LicenseType
 import dev.ridho.agdnsc.ui.components.Banner
 import dev.ridho.agdnsc.ui.components.SectionCard
+import dev.ridho.agdnsc.ui.components.ToggleRow
 
 @Composable
 fun PresetsScreen(
@@ -56,6 +57,10 @@ fun PresetsScreen(
             matchedFilters = state.matchedFilters,
             licenseType = state.licenseType,
             applying = state.applying,
+            clearUserRules = state.clearUserRules,
+            clearAccessRules = state.clearAccessRules,
+            onClearUserRules = viewModel::setClearUserRules,
+            onClearAccessRules = viewModel::setClearAccessRules,
             onConfirm = viewModel::apply,
             onDismiss = viewModel::dismissPreview
         )
@@ -119,6 +124,22 @@ fun PresetsScreen(
                     TextButton(onClick = viewModel::undo, enabled = !state.applying) {
                         Text(stringResource(R.string.preset_undo))
                     }
+                }
+            }
+        }
+
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.preset_reset_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(
+                    onClick = { viewModel.preview(PresetKind.SET_AND_FORGET) },
+                    enabled = !state.readOnly && !state.applying && state.current != null
+                ) {
+                    Text(stringResource(R.string.preset_reset))
                 }
             }
         }
@@ -216,6 +237,10 @@ private fun PresetPreviewDialog(
     matchedFilters: List<FilterList>,
     licenseType: LicenseType,
     applying: Boolean,
+    clearUserRules: Boolean,
+    clearAccessRules: Boolean,
+    onClearUserRules: (Boolean) -> Unit,
+    onClearAccessRules: (Boolean) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -300,6 +325,20 @@ private fun PresetPreviewDialog(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
+                ToggleRow(
+                    title = stringResource(R.string.preset_clear_rules),
+                    subtitle = stringResource(R.string.preset_clear_rules_sub),
+                    checked = clearUserRules,
+                    enabled = !applying,
+                    onCheckedChange = onClearUserRules
+                )
+                ToggleRow(
+                    title = stringResource(R.string.preset_clear_access),
+                    subtitle = stringResource(R.string.preset_clear_access_sub),
+                    checked = clearAccessRules,
+                    enabled = !applying,
+                    onCheckedChange = onClearAccessRules
+                )
                 Text(
                     stringResource(R.string.preset_keeps_rules),
                     style = MaterialTheme.typography.labelSmall,
@@ -308,7 +347,9 @@ private fun PresetPreviewDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm, enabled = (changes.isNotEmpty() || filtersEnabled > 0 || filtersDisabled > 0) && !applying) {
+            val canApply = changes.isNotEmpty() || filtersEnabled > 0 || filtersDisabled > 0 ||
+                clearUserRules || clearAccessRules
+            TextButton(onClick = onConfirm, enabled = canApply && !applying) {
                 Text(stringResource(R.string.preset_apply))
             }
         },

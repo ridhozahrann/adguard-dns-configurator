@@ -164,10 +164,17 @@ data class ParentalSettings(
     val enginesSafeSearch: Boolean = false,
     val youtubeSafeSearch: Boolean = false,
     val blockedServices: List<BlockedService> = emptyList(),
+    /**
+     * Null berarti server tidak mengembalikan `blocked_filtering_categories`; UI tidak
+     * boleh menebak isinya karena update array bersifat replace.
+     */
+    val blockedCategories: List<BlockedCategory>? = null,
     val schedule: List<ScheduleDay> = emptyList()
 )
 
 data class BlockedService(val id: String, val enabled: Boolean)
+
+data class BlockedCategory(val id: String, val enabled: Boolean)
 
 /** Layanan web dari katalog akun (GET /oapi/v1/web_services). */
 data class WebService(val id: String, val name: String)

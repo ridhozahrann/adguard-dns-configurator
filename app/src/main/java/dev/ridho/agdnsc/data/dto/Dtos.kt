@@ -108,7 +108,24 @@ data class ParentalControlSettingsDto(
     @SerialName("engines_safe_search_enabled") val enginesSafeSearch: Boolean = false,
     @SerialName("youtube_safe_search_enabled") val youtubeSafeSearch: Boolean = false,
     @SerialName("blocked_services") val blockedServices: List<BlockedWebServiceDto> = emptyList(),
+    /**
+     * Nullable dan bukan default list: GET settings belum tentu mengembalikan field ini
+     * (lihat TECHSPEC §18). Nilai null berarti status kategori tidak bisa dibaca.
+     */
+    @SerialName("blocked_filtering_categories") val blockedCategories: List<BlockedCategoryDto>? = null,
     @SerialName("screen_time_schedule") val schedule: ScheduleWeekDto? = null
+)
+
+@Serializable
+data class BlockedCategoryDto(
+    val id: String = "",
+    val enabled: Boolean = false
+)
+
+/** Item dari GET /oapi/v1/parental_control_categories. API hanya mengirim id. */
+@Serializable
+data class ParentalCategoryDto(
+    val id: String = ""
 )
 
 @Serializable

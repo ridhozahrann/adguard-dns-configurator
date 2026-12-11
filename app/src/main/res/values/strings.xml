@@ -126,7 +126,7 @@
     <string name="mode_simple">Simple</string>
     <string name="mode_advanced">Advanced</string>
     <string name="settings_unavailable">Settings are not available.</string>
-    <string name="later_note">Filter list editor, user rule editor, parental schedule, and access lists arrive in a later release.</string>
+    <string name="later_note">Filter lists, user rules, parental schedules, and access lists can be opened from the cards above.</string>
     <string name="protection_title">Protection</string>
     <string name="protection_subtitle">Master switch and blocked response behaviour.</string>
     <string name="block_ads">Block ads and trackers</string>
@@ -173,7 +173,7 @@
     <string name="enable_all_filters_sub">Master switch for filter lists.</string>
     <string name="installed_filters">Installed filters</string>
     <string name="active_filters">Active filters</string>
-    <string name="no_filters">No filter is installed yet. Filter management arrives in a later release.</string>
+    <string name="no_filters">No filter is installed yet. Open Filter lists to enable one.</string>
     <string name="parental_title">Parental control</string>
     <string name="parental_subtitle">Content control and safe search.</string>
     <string name="enable_parental">Enable parental control</string>
@@ -392,7 +392,7 @@
     <string name="preset_preview">Preview</string>
     <string name="preset_change_count">%1$d changes</string>
     <string name="preset_no_changes">No change needed. This preset matches your current settings.</string>
-    <string name="preset_keeps_rules">User rules and filter choices are not deleted.</string>
+    <string name="preset_keeps_rules">By default user rules and filter choices are kept.</string>
     <string name="preset_apply">Apply</string>
     <string name="preset_applied">Preset applied.</string>
     <string name="preset_undo">Undo</string>
@@ -567,4 +567,73 @@
     <string name="server_duplicated">Server duplicated.</string>
     <string name="biometric_prompt_title">Unlock AdGuard DNS</string>
     <string name="biometric_prompt_text">Confirm to open the app.</string>
+
+    <!-- Deeper health audit -->
+    <string name="health_filter_overlap_title">Overlapping filter families</string>
+    <string name="health_filter_overlap_detail">%1$s base blocklists overlap. Keep one from each family to avoid duplicate rules.</string>
+    <string name="health_filter_rules_high_title">Very high active rule count</string>
+    <string name="health_filter_rules_high_detail">About %1$s rules are active. Lower-tier accounts may hit filtering limits.</string>
+
+    <!-- Parental categories -->
+    <string name="manage_categories">Categories</string>
+    <string name="parental_categories_title">Parental categories</string>
+    <string name="parental_categories_subtitle">Filter whole website categories in addition to blocked services.</string>
+    <string name="parental_categories_count">%1$d categories blocked</string>
+    <string name="parental_categories_unsupported_title">Category state is not readable</string>
+    <string name="parental_categories_unsupported_text">The API does not return the enabled parental categories for this account, so this screen will not overwrite them. Configure categories on adguard-dns.io; this app will show and edit them automatically if the API starts returning the field.</string>
+    <string name="parental_categories_available">Available categories</string>
+    <string name="parental_categories_available_sub">Reference from GET /v1/parental_control_categories.</string>
+    <string name="category_adult">Adult content</string>
+    <string name="category_anon">Anonymizers and proxies</string>
+    <string name="category_audio">Audio and podcasts</string>
+    <string name="category_bank">Banking</string>
+    <string name="category_blog">Blogs</string>
+    <string name="category_comm">Communication</string>
+    <string name="category_dating">Dating</string>
+    <string name="category_drugs">Drugs</string>
+    <string name="category_email">Email</string>
+    <string name="category_finance">Finance</string>
+    <string name="category_forum">Forums</string>
+    <string name="category_gambling">Gambling</string>
+    <string name="category_games">Games</string>
+    <string name="category_job">Jobs</string>
+    <string name="category_news">News</string>
+    <string name="category_payment">Payments</string>
+    <string name="category_profanity">Profanity</string>
+    <string name="category_religion">Religion</string>
+    <string name="category_search">Search engines</string>
+    <string name="category_social">Social networks</string>
+    <string name="category_software">Software</string>
+    <string name="category_store">Online stores</string>
+    <string name="category_video">Video</string>
+    <string name="category_violence">Violence</string>
+    <string name="category_weapons">Weapons</string>
+
+    <!-- Preset reset and cleanup -->
+    <string name="preset_reset_hint">Start over with the safest baseline.</string>
+    <string name="preset_reset">Reset to Set &amp; Forget</string>
+    <string name="preset_clear_rules">Clear user rules</string>
+    <string name="preset_clear_rules_sub">Deletes every custom allow and block rule. Undo restores them.</string>
+    <string name="preset_clear_access">Clear access rules</string>
+    <string name="preset_clear_access_sub">Deletes allowed and blocked clients plus blocked domain rules.</string>
+
+    <!-- Quota alerts -->
+    <string name="quota_alerts_section">Quota alerts</string>
+    <string name="quota_alerts_section_sub">Optional background warning when the monthly request quota is nearly full.</string>
+    <string name="quota_alerts_toggle">Notify me about quota usage</string>
+    <string name="quota_alerts_toggle_sub" formatted="false">Checks once a day. Alerts at 80% and 95%, at most once each per month.</string>
+    <string name="quota_alerts_note">Android may delay background checks. The app never uploads anything except API requests to api.adguard-dns.io.</string>
+    <string name="quota_notif_channel">Quota alerts</string>
+    <string name="quota_notif_channel_sub">Monthly request quota warnings.</string>
+    <string name="quota_notif_title">Request quota is almost full</string>
+    <string name="quota_notif_full_title">Request quota is nearly exhausted</string>
+    <string name="quota_notif_text">You have used %1$d%% of this month request quota.</string>
+
+    <!-- Quick Settings tile -->
+    <string name="tile_protection_label">DNS protection</string>
+    <string name="tile_protection_on">Protection on</string>
+    <string name="tile_protection_off">Protection off</string>
+    <string name="tile_protection_read_only">Read-only</string>
+    <string name="tile_protection_signed_out">Sign in</string>
+    <string name="tile_protection_error">Could not change protection.</string>
 </resources>

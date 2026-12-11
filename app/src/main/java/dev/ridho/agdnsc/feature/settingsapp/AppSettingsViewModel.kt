@@ -3,6 +3,7 @@ package dev.ridho.agdnsc.feature.settingsapp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.ridho.agdnsc.BuildConfig
+import dev.ridho.agdnsc.core.notify.QuotaAlerts
 import dev.ridho.agdnsc.core.update.UpdateInfo
 import dev.ridho.agdnsc.core.update.VersionCompare
 import dev.ridho.agdnsc.data.repository.SessionRepository
@@ -30,6 +31,7 @@ class AppSettingsViewModel(private val container: AppContainer) : ViewModel() {
     val themeMode: StateFlow<ThemeMode> = container.themeMode
     val advancedMode: StateFlow<Boolean> = container.advancedMode
     val biometricLock: StateFlow<Boolean> = container.biometricLock
+    val quotaAlerts: StateFlow<Boolean> = container.quotaAlerts
     val session: StateFlow<SessionState> = container.sessionRepository.state
 
     private val _update = MutableStateFlow(UpdateUiState())
@@ -40,6 +42,12 @@ class AppSettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun setAdvanced(enabled: Boolean) = container.setAdvancedMode(enabled)
 
     fun setBiometric(enabled: Boolean) = container.setBiometricLock(enabled)
+
+    fun setQuotaAlerts(enabled: Boolean) {
+        container.setQuotaAlerts(enabled)
+        if (enabled) QuotaAlerts.schedule(container.appContext)
+        else QuotaAlerts.cancel(container.appContext)
+    }
 
     fun clearCache() {
         container.clearCache()

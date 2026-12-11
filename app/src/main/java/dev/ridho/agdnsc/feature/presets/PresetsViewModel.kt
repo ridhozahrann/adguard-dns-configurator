@@ -36,7 +36,9 @@ data class PresetsUiState(
     val matchedFilters: List<FilterList> = emptyList(),
     val error: String? = null,
     val applied: Boolean = false,
-    val reverted: Boolean = false
+    val reverted: Boolean = false,
+    val clearUserRules: Boolean = false,
+    val clearAccessRules: Boolean = false
 )
 
 class PresetsViewModel(private val container: AppContainer) : ViewModel() {
@@ -82,8 +84,19 @@ class PresetsViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun dismissPreview() = _state.update {
-        it.copy(previewing = null, preview = null, changes = emptyList(), matchedFilters = emptyList())
+        it.copy(
+            previewing = null,
+            preview = null,
+            changes = emptyList(),
+            matchedFilters = emptyList(),
+            clearUserRules = false,
+            clearAccessRules = false
+        )
     }
+
+    fun setClearUserRules(value: Boolean) = _state.update { it.copy(clearUserRules = value) }
+
+    fun setClearAccessRules(value: Boolean) = _state.update { it.copy(clearAccessRules = value) }
 
     fun clearError() = _state.update { it.copy(error = null) }
 
@@ -96,12 +109,32 @@ class PresetsViewModel(private val container: AppContainer) : ViewModel() {
         _state.update { it.copy(applying = true, error = null, applied = false, reverted = false) }
 
         viewModelScope.launch {
-            val body = SettingsCodec.encode(next)
+            val body = SettingsCodec.encode(
+                next,
+                clearUserRules = current.clearUserRules,
+                clearAccessRules = current.clearAccessRules
+            )
+            val applied = next.copy(
+                userRules = if (current.clearUserRules) {
+                    next.userRules.copy(rules = emptyList(), rulesCount = 0)
+                } else {
+                    next.userRules
+                },
+                access = if (current.clearAccessRules) {
+                    next.access.copy(
+                        allowedClients = emptyList(),
+                        blockedClients = emptyList(),
+                        blockedDomainRules = emptyList()
+                    )
+                } else {
+                    next.access
+                }
+            )
             when (val result = serverRepo.patchSettings(serverId, body)) {
                 is ApiResult.Success -> _state.update {
                     it.copy(
                         applying = false,
-                        current = next,
+                        current = applied,
                         undo = current.current,
                         previewing = null,
                         preview = null,
@@ -109,7 +142,9 @@ class PresetsViewModel(private val container: AppContainer) : ViewModel() {
                         applied = true,
                         filtersEnabled = current.filtersEnabled,
                         filtersDisabled = current.filtersDisabled,
-                        filtersMissing = current.filtersMissing
+                        filtersMissing = current.filtersMissing,
+                        clearUserRules = false,
+                        clearAccessRules = false
                     )
                 }
                 is ApiResult.Failure -> _state.update {

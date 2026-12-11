@@ -16,7 +16,11 @@ import kotlinx.serialization.json.buildJsonObject
  */
 object SettingsCodec {
 
-    fun encode(settings: ServerSettings): JsonObject {
+    fun encode(
+        settings: ServerSettings,
+        clearUserRules: Boolean = false,
+        clearAccessRules: Boolean = false
+    ): JsonObject {
         val patch = DnsSettingsPatch()
             .protectionEnabled(settings.protectionEnabled)
             .blockTtlSeconds(settings.blockTtlSeconds)
@@ -68,14 +72,29 @@ object SettingsCodec {
             )
             .filterList(settings.filterLists.filters)
             .blockedServices(settings.parental.blockedServices)
+            .apply {
+                settings.parental.blockedCategories?.let { blockedCategories(it) }
+            }
             .screenTimeSchedule(settings.parental.schedule)
-            .nestedStrings("user_rules_settings", "rules", settings.userRules.rules)
-            .nestedStrings("access_settings", "allowed_clients", settings.access.allowedClients)
-            .nestedStrings("access_settings", "blocked_clients", settings.access.blockedClients)
+            .nestedStrings(
+                "user_rules_settings",
+                "rules",
+                if (clearUserRules) emptyList() else settings.userRules.rules
+            )
+            .nestedStrings(
+                "access_settings",
+                "allowed_clients",
+                if (clearAccessRules) emptyList() else settings.access.allowedClients
+            )
+            .nestedStrings(
+                "access_settings",
+                "blocked_clients",
+                if (clearAccessRules) emptyList() else settings.access.blockedClients
+            )
             .nestedStrings(
                 "access_settings",
                 "blocked_domain_rules",
-                settings.access.blockedDomainRules
+                if (clearAccessRules) emptyList() else settings.access.blockedDomainRules
             )
 
         val mode = settings.safebrowsing.blockingMode.mode.apiValue

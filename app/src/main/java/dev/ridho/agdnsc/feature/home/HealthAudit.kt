@@ -2,9 +2,12 @@ package dev.ridho.agdnsc.feature.home
 
 import dev.ridho.agdnsc.domain.model.AccountLimits
 import dev.ridho.agdnsc.domain.model.BlockingMode
+import dev.ridho.agdnsc.domain.model.FilterItem
+import dev.ridho.agdnsc.domain.model.FilterList
 import dev.ridho.agdnsc.domain.model.Finding
 import dev.ridho.agdnsc.domain.model.FixAction
 import dev.ridho.agdnsc.domain.model.HealthReport
+import dev.ridho.agdnsc.domain.model.LicenseType
 import dev.ridho.agdnsc.domain.model.ServerSettings
 import dev.ridho.agdnsc.domain.model.Severity
 
@@ -13,7 +16,9 @@ object HealthAudit {
     fun evaluate(
         settings: ServerSettings,
         devicesCount: Int,
-        limits: AccountLimits
+        limits: AccountLimits,
+        catalog: List<FilterList> = emptyList(),
+        licenseType: LicenseType = LicenseType.UNKNOWN
     ): HealthReport {
         val findings = mutableListOf<Finding>()
         var score = 0
@@ -139,23 +144,102 @@ object HealthAudit {
             )
         }
 
+        val overlapping = overlappingFilters(settings.filterLists.filters, catalog)
+        if (overlapping.size > 1) {
+            findings += Finding(
+                id = "filter_overlap",
+                weight = 0,
+                severity = Severity.WARNING,
+                fix = FixAction.OpenFilters,
+                arg = overlapping.size.toString()
+            )
+        }
+
+        val activeRules = activeRulesCount(settings.filterLists.filters, catalog)
+        val ruleThreshold = if (licenseType == LicenseType.STARTER) 100_000 else 300_000
+        if (settings.filterLists.enabled && activeRules > ruleThreshold) {
+            findings += Finding(
+                id = "filter_rules_high",
+                weight = 0,
+                severity = Severity.WARNING,
+                fix = FixAction.OpenFilters,
+                arg = compactCount(activeRules)
+            )
+        }
+
         return HealthReport(score = score.coerceIn(0, 100), findings = findings)
+    }
+
+    /**
+     * Deteksi dua blocklist dasar dari keluarga yang sama (mis. HaGeZi Pro + Pro++ atau
+     * OISD Small + Big). Tracker/Threat list tidak dihitung karena memang aditif.
+     */
+    fun overlappingFilters(enabled: List<FilterItem>, catalog: List<FilterList>): List<String> {
+        if (catalog.isEmpty()) return emptyList()
+        val names = enabled.asSequence()
+            .filter { it.enabled }
+            .mapNotNull { item -> catalog.firstOrNull { it.id == item.filterId }?.name }
+            .filter { isBaseBlocklist(it) }
+            .toList()
+
+        val hagezi = names.filter { it.contains("hagezi", ignoreCase = true) }
+        val oisd = names.filter { it.contains("oisd", ignoreCase = true) }
+        return if (hagezi.size > 1 || oisd.size > 1) names else emptyList()
+    }
+
+    fun activeRulesCount(enabled: List<FilterItem>, catalog: List<FilterList>): Long {
+        if (catalog.isEmpty()) return 0
+        val byId = catalog.associateBy { it.id }
+        return enabled.asSequence()
+            .filter { it.enabled }
+            .sumOf { item -> (byId[item.filterId]?.rulesCount ?: 0).toLong() }
+    }
+
+    private fun isBaseBlocklist(name: String): Boolean {
+        val n = name.lowercase()
+        val hageziBase = n.contains("hagezi") && listOf(
+            "normal blocklist",
+            "pro blocklist",
+            "pro++ blocklist",
+            "ultimate blocklist"
+        ).any { n.contains(it) }
+        val oisdBase = n.contains("oisd") && (n.contains("small") || n.contains("big"))
+        return hageziBase || oisdBase
+    }
+
+    private fun compactCount(value: Long): String = when {
+        value >= 1_000_000 -> "%.1fM".format(java.util.Locale.US, value / 1_000_000f)
+        value >= 1_000 -> "%.0fK".format(java.util.Locale.US, value / 1_000f)
+        else -> value.toString()
     }
 
     fun hasRuleConflict(rules: List<String>): Boolean {
         val blocked = mutableSetOf<String>()
         val allowed = mutableSetOf<String>()
-        val regex = Regex("""^\|\|([a-zA-Z0-9._-]+)\^?$""")
 
         rules.forEach { raw ->
             val line = raw.trim()
             if (line.isEmpty() || line.startsWith("!")) return@forEach
             val isAllow = line.startsWith("@@")
             val body = if (isAllow) line.removePrefix("@@") else line
-            val match = regex.find(body) ?: return@forEach
-            val domain = match.groupValues[1].lowercase()
+            val domain = extractDomain(body) ?: return@forEach
             if (isAllow) allowed += domain else blocked += domain
         }
         return blocked.any { it in allowed }
+    }
+
+    /** Ambil hostname dari `||domain^`, `||domain^$important`, atau `domain`. */
+    private fun extractDomain(rule: String): String? {
+        val withoutModifiers = rule.substringBefore('$').trim()
+        if (withoutModifiers.isEmpty()) return null
+        val body = withoutModifiers
+            .removePrefix("||")
+            .removePrefix("|")
+            .removeSuffix("^")
+            .removeSuffix("|")
+            .substringBefore('/')
+            .lowercase()
+        if (!body.contains('.') || body.any { it.isWhitespace() }) return null
+        return body
     }
 }

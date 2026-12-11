@@ -1,5 +1,7 @@
 package dev.ridho.agdnsc.data.mapper
 
+import dev.ridho.agdnsc.domain.model.BlockedCategory
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonObject
@@ -53,6 +55,27 @@ class PatchBuilderTest {
 
         val nested = patch.getValue("safebrowsing_settings").jsonObject
         assertEquals(setOf("enabled", "block_nrd"), nested.keys)
+    }
+
+    @Test
+    fun `kategori parental dikirim sebagai array replace`() {
+        val patch = DnsSettingsPatch()
+            .blockedCategories(
+                listOf(
+                    BlockedCategory("adult", true),
+                    BlockedCategory("gambling", false)
+                )
+            )
+            .build()
+
+        val nested = patch.getValue("parental_control_settings").jsonObject
+        val categories = nested.getValue("blocked_filtering_categories") as JsonArray
+        assertEquals(2, categories.size)
+        assertEquals(
+            JsonPrimitive("adult"),
+            categories[0].jsonObject.getValue("id")
+        )
+        assertEquals(JsonPrimitive(true), categories[0].jsonObject.getValue("enabled"))
     }
 
     @Test

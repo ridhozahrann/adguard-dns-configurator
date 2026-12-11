@@ -6,6 +6,7 @@ import dev.ridho.agdnsc.core.network.ApiResult
 import dev.ridho.agdnsc.core.network.ErrorMapper
 import dev.ridho.agdnsc.data.mapper.DnsSettingsPatch
 import dev.ridho.agdnsc.di.AppContainer
+import dev.ridho.agdnsc.domain.model.BlockedCategory
 import dev.ridho.agdnsc.domain.model.BlockedService
 import dev.ridho.agdnsc.domain.model.ScheduleDay
 import dev.ridho.agdnsc.domain.model.SchedulePeriod
@@ -31,15 +32,30 @@ data class ParentalUiState(
     val blockedServices: List<BlockedService> = emptyList(),
     val services: List<WebService> = emptyList(),
     val schedule: List<ScheduleDay> = emptyList(),
+    val blockedCategories: List<BlockedCategory>? = null,
+    val categoryCatalog: List<String> = emptyList(),
     val query: String = "",
     val pendingServices: Set<String> = emptySet(),
     val pendingDays: Set<String> = emptySet(),
+    val pendingCategories: Set<String> = emptySet(),
     val readOnly: Boolean = false,
     val error: String? = null,
     val catalogEmpty: Boolean = false
 ) {
     val blockedIds: Set<String>
         get() = blockedServices.filter { it.enabled }.map { it.id }.toSet()
+
+    /** Status kategori hanya bisa diubah jika GET settings benar-benar mengembalikannya. */
+    val categoriesSupported: Boolean get() = blockedCategories != null
+
+    val blockedCategoryIds: Set<String>
+        get() = blockedCategories.orEmpty().filter { it.enabled }.map { it.id }.toSet()
+
+    val visibleCategories: List<String>
+        get() {
+            val known = blockedCategories.orEmpty().map { it.id }
+            return categoryCatalog.filter { it !in known } + known
+        }
 
     val visibleServices: List<WebService>
         get() {
@@ -90,6 +106,7 @@ class ParentalViewModel(private val container: AppContainer) : ViewModel() {
                     loading = false,
                     parentalEnabled = result.data.parental.enabled,
                     blockedServices = result.data.parental.blockedServices,
+                    blockedCategories = result.data.parental.blockedCategories,
                     schedule = result.data.parental.schedule,
                     error = null
                 )
@@ -115,6 +132,13 @@ class ParentalViewModel(private val container: AppContainer) : ViewModel() {
             is ApiResult.Failure -> _state.update {
                 it.copy(error = ErrorMapper.userMessage(container.appContext, catalog.error))
             }
+        }
+
+        when (val categories = serverRepo.listParentalCategories()) {
+            is ApiResult.Success -> _state.update {
+                it.copy(categoryCatalog = categories.data.sorted())
+            }
+            is ApiResult.Failure -> Unit
         }
     }
 
@@ -155,6 +179,47 @@ class ParentalViewModel(private val container: AppContainer) : ViewModel() {
                     it.copy(
                         blockedServices = previousItems,
                         pendingServices = it.pendingServices - id,
+                        error = ErrorMapper.userMessage(container.appContext, result.error)
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Mengubah satu kategori parental. Aman hanya jika status kategori terbaca dari
+     * server; kalau tidak, array replace bisa menghapus kategori yang tidak diketahui.
+     */
+    fun toggleCategory(id: String, enabled: Boolean) {
+        val current = _state.value
+        val serverId = current.serverId ?: return
+        val configured = current.blockedCategories ?: return
+        if (current.readOnly || id in current.pendingCategories) return
+
+        val known = configured.map { it.id }.toSet()
+        val items = buildList {
+            addAll(configured)
+            if (id !in known) add(BlockedCategory(id, false))
+        }.map { if (it.id == id) it.copy(enabled = enabled) else it }
+
+        _state.update {
+            it.copy(
+                blockedCategories = items,
+                pendingCategories = it.pendingCategories + id,
+                error = null
+            )
+        }
+
+        viewModelScope.launch {
+            val patch = DnsSettingsPatch().blockedCategories(items).build()
+            when (val result = serverRepo.patchSettings(serverId, patch)) {
+                is ApiResult.Success -> _state.update {
+                    it.copy(pendingCategories = it.pendingCategories - id)
+                }
+                is ApiResult.Failure -> _state.update {
+                    it.copy(
+                        blockedCategories = configured,
+                        pendingCategories = it.pendingCategories - id,
                         error = ErrorMapper.userMessage(container.appContext, result.error)
                     )
                 }

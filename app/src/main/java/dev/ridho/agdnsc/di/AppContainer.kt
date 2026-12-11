@@ -39,6 +39,7 @@ class AppContainer(context: Context) {
     val themeMode = MutableStateFlow(ThemeMode.from(prefs.themeMode))
     val advancedMode = MutableStateFlow(prefs.advancedMode)
     val biometricLock = MutableStateFlow(prefs.biometricLock)
+    val quotaAlerts = MutableStateFlow(prefs.quotaAlertsEnabled)
 
     val updateChecker = dev.ridho.agdnsc.core.update.UpdateChecker(json = json)
 
@@ -88,6 +89,11 @@ class AppContainer(context: Context) {
     fun setBiometricLock(enabled: Boolean) {
         prefs.biometricLock = enabled
         biometricLock.value = enabled
+    }
+
+    fun setQuotaAlerts(enabled: Boolean) {
+        prefs.quotaAlertsEnabled = enabled
+        quotaAlerts.value = enabled
     }
 
     /** Hapus cache pengaturan dan salinan sesi offline. Tidak menghapus API key. */

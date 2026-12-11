@@ -506,6 +506,8 @@ private fun findingTitle(id: String): Int = when (id) {
     "parental_bypass" -> R.string.health_parental_bypass_title
     "too_many_filters" -> R.string.health_too_many_filters_title
     "user_rules_limit" -> R.string.health_user_rules_limit_title
+    "filter_overlap" -> R.string.health_filter_overlap_title
+    "filter_rules_high" -> R.string.health_filter_rules_high_title
     else -> R.string.health_protection_title
 }
 
@@ -521,5 +523,7 @@ private fun findingDetail(id: String): Int = when (id) {
     "parental_bypass" -> R.string.health_parental_bypass_detail
     "too_many_filters" -> R.string.health_too_many_filters_detail
     "user_rules_limit" -> R.string.health_user_rules_limit_detail
+    "filter_overlap" -> R.string.health_filter_overlap_detail
+    "filter_rules_high" -> R.string.health_filter_rules_high_detail
     else -> R.string.health_protection_detail
 }

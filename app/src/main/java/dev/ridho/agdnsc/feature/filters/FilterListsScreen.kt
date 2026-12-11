@@ -1,5 +1,6 @@
 package dev.ridho.agdnsc.feature.filters
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -343,7 +344,13 @@ private fun FilterGroupCard(
             )
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    // Seluruh header bisa diketuk, tidak hanya ikon panah.
+                    .then(
+                        if (expandable) Modifier.clickable(onClick = onToggleExpand)
+                        else Modifier
+                    ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {

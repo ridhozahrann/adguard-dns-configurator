@@ -1,5 +1,6 @@
 package dev.ridho.agdnsc.feature.tile
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
@@ -161,6 +162,7 @@ class ProtectionTileService : TileService() {
         else Handler(Looper.getMainLooper()).post(block)
     }
 
+    @SuppressLint("StartActivityAndCollapseDeprecated")
     private fun openApp() {
         val intent = Intent(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -174,7 +176,7 @@ class ProtectionTileService : TileService() {
                 )
             )
         } else {
-            @Suppress("DEPRECATION")
+            // Overload PendingIntent baru tersedia mulai Android 14.
             startActivityAndCollapse(intent)
         }
     }

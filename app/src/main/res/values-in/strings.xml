@@ -425,6 +425,7 @@
     <!-- Perangkat -->
     <string name="devices_new">Perangkat baru</string>
     <string name="devices_search">Cari perangkat</string>
+    <string name="devices_no_match">Tidak ada perangkat yang cocok.</string>
     <string name="devices_empty_steps">Buat perangkat, salin alamat DoT-nya, lalu tempel di Private DNS Android.</string>
     <string name="device_name_hint">Nama perangkat</string>
     <string name="device_name_required">Nama perangkat wajib diisi.</string>

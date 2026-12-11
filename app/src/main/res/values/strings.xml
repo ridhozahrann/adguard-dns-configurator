@@ -425,6 +425,7 @@
     <!-- Devices (detail, create, DoH auth, dedicated IP) -->
     <string name="devices_new">New device</string>
     <string name="devices_search">Search device</string>
+    <string name="devices_no_match">No device matches the search.</string>
     <string name="devices_empty_steps">Create a device, copy its DoT address, then paste it in Android Private DNS.</string>
     <string name="device_name_hint">Device name</string>
     <string name="device_name_required">Device name is required.</string>

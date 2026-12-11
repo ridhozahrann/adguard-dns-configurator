@@ -21,6 +21,14 @@ import kotlinx.coroutines.launch
 
 enum class FilterTypeTab { ALL, INTERNAL, CUSTOM }
 
+/** Satu kelompok filter untuk satu kategori; filter tanpa kategori masuk grup `category == null`. */
+data class FilterGroup(
+    val key: String,
+    val category: String?,
+    val filters: List<FilterList>,
+    val enabledCount: Int
+)
+
 data class FilterListsUiState(
     val loading: Boolean = true,
     val serverId: String? = null,
@@ -29,7 +37,6 @@ data class FilterListsUiState(
     val enabledIds: Set<String> = emptySet(),
     val configured: List<FilterItem> = emptyList(),
     val query: String = "",
-    val category: String? = null,
     val typeFilter: FilterTypeTab = FilterTypeTab.ALL,
     val licenseType: LicenseType = LicenseType.UNKNOWN,
     val pending: Set<String> = emptySet(),
@@ -51,6 +58,10 @@ data class FilterListsUiState(
     val categories: List<String>
         get() = allFilters.flatMap { it.categories }.distinct().sorted()
 
+    /** True bila ada kriteria pencarian atau tipe yang sedang dipakai. */
+    val hasActiveCriteria: Boolean
+        get() = query.isNotBlank() || typeFilter != FilterTypeTab.ALL
+
     val visibleFilters: List<FilterList>
         get() {
             val needle = query.trim()
@@ -60,12 +71,39 @@ data class FilterListsUiState(
                     FilterTypeTab.INTERNAL -> filter.type == FilterListType.INTERNAL
                     FilterTypeTab.CUSTOM -> filter.type == FilterListType.CUSTOM
                 }
-                matchesType &&
-                    (category == null || category in filter.categories) &&
-                    (needle.isEmpty() || filter.name.contains(needle, ignoreCase = true) ||
-                        filter.description?.contains(needle, ignoreCase = true) == true)
+                val matchesQuery = needle.isEmpty() ||
+                    filter.name.contains(needle, ignoreCase = true) ||
+                    filter.description?.contains(needle, ignoreCase = true) == true ||
+                    filter.categories.any { it.contains(needle, ignoreCase = true) }
+                matchesType && matchesQuery
             }
         }
+
+    /**
+     * Filter yang lolos kriteria, dikelompokkan per kategori pertama.
+     * Filter tanpa kategori masuk grup terakhir. Urutan grup mengikuti nama kategori.
+     */
+    val groups: List<FilterGroup>
+        get() {
+            val visible = visibleFilters
+            if (visible.isEmpty()) return emptyList()
+            val byCategory = visible.groupBy { it.categories.firstOrNull() }
+            val named: List<String?> = byCategory.keys.filterNotNull().sorted()
+            val keys: List<String?> = if (byCategory.containsKey(null)) named + null else named
+            return keys.map { category ->
+                val items = byCategory[category].orEmpty()
+                FilterGroup(
+                    key = category ?: UNCATEGORIZED_KEY,
+                    category = category,
+                    filters = items,
+                    enabledCount = items.count { it.id in enabledIds }
+                )
+            }
+        }
+
+    companion object {
+        const val UNCATEGORIZED_KEY = "__uncategorized__"
+    }
 }
 
 /**
@@ -142,9 +180,12 @@ class FilterListsViewModel(private val container: AppContainer) : ViewModel() {
 
     fun setQuery(value: String) = _state.update { it.copy(query = value) }
 
-    fun setCategory(value: String?) = _state.update { it.copy(category = value) }
-
     fun setTypeFilter(tab: FilterTypeTab) = _state.update { it.copy(typeFilter = tab) }
+
+    /** Kosongkan semua kriteria filter (pencarian dan tipe). */
+    fun resetFilters() = _state.update {
+        it.copy(query = "", typeFilter = FilterTypeTab.ALL)
+    }
 
     fun clearError() = _state.update { it.copy(error = null) }
 

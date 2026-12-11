@@ -268,6 +268,14 @@
     <string name="filter_type_builtin">Built-in</string>
     <string name="filter_type_custom">Custom (%1$d)</string>
     <string name="filter_custom_empty_note">No custom blocklists on this account yet. Add custom list URLs (such as HaGeZi Ultimate or OISD Big) on adguard-dns.io, then refresh here to toggle them.</string>
+    <string name="filter_group_summary">%1$d of %2$d on</string>
+    <string name="filter_group_uncategorized">Uncategorized</string>
+    <string name="filter_group_expand">Show filters</string>
+    <string name="filter_group_collapse">Hide filters</string>
+    <string name="filter_criteria_search">Search: %1$s</string>
+    <string name="filter_criteria_type">Type: %1$s</string>
+    <string name="filter_criteria_reset">Reset</string>
+    <string name="filter_search_clear">Clear search</string>
     <string name="manage_filters">Manage filters</string>
     <string name="edit_rules">Edit rules</string>
     <string name="user_rules_screen_title">User rules</string>

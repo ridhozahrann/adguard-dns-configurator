@@ -268,6 +268,14 @@
     <string name="filter_type_builtin">Bawaan</string>
     <string name="filter_type_custom">Kustom (%1$d)</string>
     <string name="filter_custom_empty_note">Belum ada blocklist kustom di akun ini. Tambahkan URL list kustom (seperti HaGeZi Ultimate atau OISD Big) lewat adguard-dns.io, lalu refresh di sini untuk mengaktifkannya.</string>
+    <string name="filter_group_summary">%1$d dari %2$d aktif</string>
+    <string name="filter_group_uncategorized">Tanpa kategori</string>
+    <string name="filter_group_expand">Tampilkan filter</string>
+    <string name="filter_group_collapse">Sembunyikan filter</string>
+    <string name="filter_criteria_search">Cari: %1$s</string>
+    <string name="filter_criteria_type">Tipe: %1$s</string>
+    <string name="filter_criteria_reset">Reset</string>
+    <string name="filter_search_clear">Hapus pencarian</string>
     <string name="manage_filters">Kelola filter</string>
     <string name="edit_rules">Edit aturan</string>
     <string name="user_rules_screen_title">Aturan pengguna</string>

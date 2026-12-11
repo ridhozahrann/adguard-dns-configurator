@@ -13,8 +13,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -22,6 +32,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -34,6 +47,7 @@ import dev.ridho.agdnsc.domain.model.FilterListType
 import dev.ridho.agdnsc.domain.model.LicenseType
 import dev.ridho.agdnsc.ui.components.Badge
 import dev.ridho.agdnsc.ui.components.Banner
+import dev.ridho.agdnsc.ui.components.Divider
 import dev.ridho.agdnsc.ui.components.shortCount
 
 @Composable
@@ -43,6 +57,19 @@ fun FilterListsScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Null berarti belum disentuh: pakai default (grup dengan filter aktif terbuka).
+    var expandedKeys by rememberSaveable { mutableStateOf<List<String>?>(null) }
+
+    val defaultExpanded = state.groups
+        .filter { it.enabledCount > 0 }
+        .map { it.key }
+        .toSet()
+    // Saat mencari, semua grup dibuka agar hasil langsung terlihat.
+    val expanded = if (state.hasActiveCriteria) {
+        state.groups.map { it.key }.toSet()
+    } else {
+        expandedKeys?.toSet() ?: defaultExpanded
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -135,6 +162,17 @@ fun FilterListsScreen(
                     onValueChange = viewModel::setQuery,
                     label = { Text(stringResource(R.string.search_filter)) },
                     singleLine = true,
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    trailingIcon = if (state.query.isEmpty()) null else {
+                        {
+                            IconButton(onClick = { viewModel.setQuery("") }) {
+                                Icon(
+                                    Icons.Filled.Clear,
+                                    contentDescription = stringResource(R.string.filter_search_clear)
+                                )
+                            }
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -164,25 +202,63 @@ fun FilterListsScreen(
                 }
             }
 
-            if (state.categories.isNotEmpty() && state.typeFilter != FilterTypeTab.CUSTOM) {
+            if (state.hasActiveCriteria) {
                 item {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        FilterChip(
-                            selected = state.category == null,
-                            onClick = { viewModel.setCategory(null) },
-                            label = { Text(stringResource(R.string.filter_all_categories)) }
-                        )
-                        state.categories.forEach { category ->
-                            FilterChip(
-                                selected = state.category == category,
-                                onClick = { viewModel.setCategory(category) },
-                                label = { Text(category) }
-                            )
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            if (state.query.isNotBlank()) {
+                                FilterChip(
+                                    selected = true,
+                                    onClick = { viewModel.setQuery("") },
+                                    label = {
+                                        Text(
+                                            stringResource(
+                                                R.string.filter_criteria_search,
+                                                state.query.trim()
+                                            )
+                                        )
+                                    },
+                                    trailingIcon = {
+                                        Icon(
+                                            Icons.Filled.Clear,
+                                            contentDescription = stringResource(R.string.filter_search_clear),
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                )
+                            }
+                            if (state.typeFilter != FilterTypeTab.ALL) {
+                                FilterChip(
+                                    selected = true,
+                                    onClick = { viewModel.setTypeFilter(FilterTypeTab.ALL) },
+                                    label = {
+                                        Text(
+                                            stringResource(
+                                                R.string.filter_criteria_type,
+                                                typeLabel(state.typeFilter, state.customCount)
+                                            )
+                                        )
+                                    },
+                                    trailingIcon = {
+                                        Icon(
+                                            Icons.Filled.Clear,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                        TextButton(onClick = viewModel::resetFilters) {
+                            Text(stringResource(R.string.filter_criteria_reset))
                         }
                     }
                 }
@@ -211,14 +287,106 @@ fun FilterListsScreen(
                 }
             }
 
-            items(items = state.visibleFilters, key = { it.id }) { filter ->
-                FilterRow(
-                    filter = filter,
-                    enabled = filter.id in state.enabledIds,
-                    pending = filter.id in state.pending,
+            items(items = state.groups, key = { "group-${it.key}" }) { group ->
+                FilterGroupCard(
+                    group = group,
+                    expanded = group.key in expanded,
+                    expandable = !state.hasActiveCriteria,
+                    enabledIds = state.enabledIds,
+                    pending = state.pending,
                     readOnly = state.readOnly,
-                    onToggle = { checked -> viewModel.toggle(filter.id, checked) }
+                    onToggleExpand = {
+                        val current = expanded
+                        expandedKeys = if (group.key in current) {
+                            (current - group.key).toList()
+                        } else {
+                            (current + group.key).toList()
+                        }
+                    },
+                    onToggle = { filterId, enabled -> viewModel.toggle(filterId, enabled) }
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun typeLabel(tab: FilterTypeTab, customCount: Int): String = when (tab) {
+    FilterTypeTab.ALL -> stringResource(R.string.filter_type_all)
+    FilterTypeTab.INTERNAL -> stringResource(R.string.filter_type_builtin)
+    FilterTypeTab.CUSTOM -> stringResource(R.string.filter_type_custom, customCount)
+}
+
+/** Satu kategori sebagai kartu yang bisa dilipat; header menampilkan jumlah filter aktif. */
+@Composable
+private fun FilterGroupCard(
+    group: FilterGroup,
+    expanded: Boolean,
+    expandable: Boolean,
+    enabledIds: Set<String>,
+    pending: Set<String>,
+    readOnly: Boolean,
+    onToggleExpand: () -> Unit,
+    onToggle: (String, Boolean) -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    ) {
+        Column(
+            modifier = Modifier.padding(
+                start = 16.dp,
+                end = 8.dp,
+                top = 12.dp,
+                bottom = if (expanded) 12.dp else 8.dp
+            )
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        group.category ?: stringResource(R.string.filter_group_uncategorized),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        stringResource(
+                            R.string.filter_group_summary,
+                            group.enabledCount,
+                            group.filters.size
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (expandable) {
+                    IconButton(onClick = onToggleExpand) {
+                        Icon(
+                            if (expanded) Icons.Filled.KeyboardArrowUp
+                            else Icons.Filled.KeyboardArrowDown,
+                            contentDescription = stringResource(
+                                if (expanded) R.string.filter_group_collapse
+                                else R.string.filter_group_expand
+                            )
+                        )
+                    }
+                }
+            }
+            if (expanded) {
+                Spacer(Modifier.height(4.dp))
+                group.filters.forEachIndexed { index, filter ->
+                    if (index > 0) Divider()
+                    FilterRow(
+                        filter = filter,
+                        enabled = filter.id in enabledIds,
+                        pending = filter.id in pending,
+                        readOnly = readOnly,
+                        onToggle = { checked -> onToggle(filter.id, checked) }
+                    )
+                }
             }
         }
     }

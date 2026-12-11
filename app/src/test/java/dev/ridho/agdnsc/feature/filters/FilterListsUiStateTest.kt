@@ -33,6 +33,33 @@ class FilterListsUiStateTest {
     }
 
     @Test
+    fun groupsSplitByFirstCategory_andCountEnabled() {
+        val filters = listOf(
+            FilterList(id = "1", name = "AdGuard Base", categories = listOf("Ads")),
+            FilterList(id = "2", name = "AdGuard Tracking", categories = listOf("Privacy", "Ads")),
+            FilterList(id = "3", name = "No Category")
+        )
+        val state = FilterListsUiState(
+            loading = false,
+            allFilters = filters,
+            enabledIds = setOf("2", "3")
+        )
+
+        val groups = state.groups
+        assertEquals(listOf("Ads", "Privacy", null), groups.map { it.category })
+        assertEquals(listOf("1"), groups[0].filters.map { it.id })
+        assertEquals(listOf("2"), groups[1].filters.map { it.id })
+        assertEquals(1, groups[1].enabledCount)
+        assertEquals(listOf("3"), groups[2].filters.map { it.id })
+
+        assertEquals(false, state.hasActiveCriteria)
+        val searching = state.copy(query = "tracking")
+        assertEquals(true, searching.hasActiveCriteria)
+        assertEquals(listOf("2"), searching.visibleFilters.map { it.id })
+        assertEquals(listOf("Privacy"), searching.groups.map { it.category })
+    }
+
+    @Test
     fun mapperExtractsCustomSourceAndSyncStatus() {
         val dto = FilterListV2Dto(
             filterId = "c1",

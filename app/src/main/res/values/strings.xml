@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">DNS Configurator</string>
+    <string name="app_name">Adguard DNS Configurator</string>
 
     <!-- Shell -->
     <string name="nav_home">Home</string>
-    <string name="nav_settings">Settings</string>
+    <string name="nav_settings">DNS</string>
     <string name="nav_app">App</string>
     <string name="switch_server">Switch</string>
     <string name="loading_server">Loading server…</string>
@@ -96,7 +96,7 @@
     <string name="home_disclaimer">This app is not affiliated with AdGuard. The connection check can differ if you use a VPN or DoH in the browser.</string>
 
     <!-- Health findings -->
-    <string name="health_protection_title">Protection is off</string>
+    <string name="health_protection_title">Audit: protection is off</string>
     <string name="health_protection_detail">All devices on this server are unfiltered.</string>
     <string name="health_filters_title">No active filter list</string>
     <string name="health_filters_detail">Enable at least one filter so ads and trackers are blocked.</string>
@@ -636,4 +636,35 @@
     <string name="tile_protection_read_only">Read-only</string>
     <string name="tile_protection_signed_out">Sign in</string>
     <string name="tile_protection_error">Could not change protection.</string>
+
+    <!-- UX polish: dashboard, simple mode, preset result, onboarding -->
+    <string name="home_updated_just_now">Updated just now</string>
+    <string name="home_updated_minutes">Updated %1$d min ago</string>
+    <string name="home_updated_hours">Updated %1$d h ago</string>
+    <string name="home_never_updated">Not loaded yet</string>
+    <string name="home_no_server_title">No DNS server yet</string>
+    <string name="home_manage_servers">Manage servers</string>
+    <string name="home_quick_actions">Quick actions</string>
+    <string name="home_quick_actions_sub">Everything you need, one tap away.</string>
+    <string name="quick_presets">Presets</string>
+    <string name="quick_filters">Filters</string>
+    <string name="quick_rules">Rules</string>
+    <string name="quick_devices">Devices</string>
+    <string name="quick_stats">Stats</string>
+    <string name="quick_log">Log</string>
+    <string name="health_see_all">See all (%1$d)</string>
+    <string name="health_show_less">Show less</string>
+    <string name="settings_quick_summary">Quick summary</string>
+    <string name="settings_quick_summary_sub">Core status for this server.</string>
+    <string name="settings_simple_note">Simple mode. Switch to Advanced in the App tab to edit every toggle.</string>
+    <string name="settings_open_app">Open App settings</string>
+    <string name="summary_safebrowsing">Safe Browsing</string>
+    <string name="summary_safebrowsing_sub">Dangerous domains, NRD, homoglyph, and typosquatting.</string>
+    <string name="state_on">On</string>
+    <string name="state_off">Off</string>
+    <string name="preset_result_summary">%1$d filters enabled · %2$d turned off</string>
+    <string name="preset_missing_names">Skipped: %1$s</string>
+    <string name="preset_view_filters">View filters</string>
+    <string name="preset_match">Similar to preset: %1$s</string>
+    <string name="paste">Paste</string>
 </resources>

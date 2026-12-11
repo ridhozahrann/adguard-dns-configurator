@@ -41,6 +41,7 @@ import dev.ridho.agdnsc.ui.components.ToggleRow
 fun PresetsScreen(
     viewModel: PresetsViewModel,
     onBack: () -> Unit,
+    onOpenFilters: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -108,7 +109,35 @@ fun PresetsScreen(
             item { Banner(stringResource(R.string.read_only)) }
         }
         if (state.applied) {
-            item { Banner(stringResource(R.string.preset_applied)) }
+            item {
+                SectionCard(
+                    title = stringResource(R.string.preset_applied),
+                    subtitle = stringResource(
+                        R.string.preset_result_summary,
+                        state.filtersEnabled,
+                        state.filtersDisabled
+                    )
+                ) {
+                    if (state.filtersMissing.isNotEmpty()) {
+                        Text(
+                            stringResource(
+                                R.string.preset_missing_names,
+                                state.filtersMissing.joinToString(", ")
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = onOpenFilters) {
+                            Text(stringResource(R.string.preset_view_filters))
+                        }
+                    }
+                }
+            }
         }
         if (state.reverted) {
             item { Banner(stringResource(R.string.preset_undo_done)) }

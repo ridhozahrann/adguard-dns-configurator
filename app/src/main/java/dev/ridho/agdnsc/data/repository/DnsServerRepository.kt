@@ -20,6 +20,10 @@ import dev.ridho.agdnsc.domain.model.DnsServer
 import dev.ridho.agdnsc.domain.model.FilterList
 import dev.ridho.agdnsc.domain.model.WebService
 import dev.ridho.agdnsc.domain.model.ServerSettings
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.encodeToString
@@ -31,6 +35,14 @@ class DnsServerRepository(
     private val cache: SettingsCache,
     private val json: Json
 ) {
+
+    /**
+     * Bertambah setiap PUT settings berhasil. Layar yang menampilkan ringkasan
+     * (Home) memakai ini agar tidak menampilkan data lama setelah setting diubah
+     * dari tab atau layar lain.
+     */
+    private val _settingsRevision = MutableStateFlow(0L)
+    val settingsRevision: StateFlow<Long> = _settingsRevision.asStateFlow()
     fun cachedSettings(serverId: String): Cached<ServerSettings>? =
         cache.read(serverId)?.let { Cached(Mappers.toDomain(it.value), it.fetchedAt) }
 
@@ -47,7 +59,10 @@ class DnsServerRepository(
     suspend fun patchSettings(serverId: String, patch: JsonObject): ApiResult<Unit> {
         if (patch.isEmpty()) return ApiResult.Success(Unit)
         return when (val result = api.put(Endpoints.settings(serverId), patch)) {
-            is ApiResult.Success -> ApiResult.Success(Unit)
+            is ApiResult.Success -> {
+                _settingsRevision.update { it + 1 }
+                ApiResult.Success(Unit)
+            }
             is ApiResult.Failure -> ApiResult.Failure(result.error)
         }
     }

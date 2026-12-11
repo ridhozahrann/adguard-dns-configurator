@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +51,7 @@ fun OnboardingScreen(
 ) {
     val login by viewModel.login.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
+    val clipboard = LocalClipboardManager.current
     var apiKey by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
     var initialErrorCleared by remember { mutableStateOf(false) }
@@ -121,6 +123,22 @@ fun OnboardingScreen(
                 isError = error != null,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End
+            ) {
+                TextButton(onClick = {
+                    val text = clipboard.getText()?.text?.trim().orEmpty()
+                    if (text.isNotEmpty()) {
+                        apiKey = text
+                        initialErrorCleared = true
+                        viewModel.clearLoginError()
+                    }
+                }) {
+                    Text(stringResource(R.string.paste))
+                }
+            }
 
             if (error != null) {
                 Spacer(Modifier.height(8.dp))

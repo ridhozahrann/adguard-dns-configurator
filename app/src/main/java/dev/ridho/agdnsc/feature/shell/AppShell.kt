@@ -22,6 +22,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +30,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -130,14 +132,37 @@ fun AppShell(
         factory = viewModelFactory { initializer { BackupViewModel(container) } }
     )
 
-    var tab by remember { mutableIntStateOf(0) }
-    var settingsPage by remember { mutableStateOf(SettingsPage.SERVER) }
-    var homePage by remember { mutableStateOf(HomePage.MAIN) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var settingsPage by rememberSaveable { mutableStateOf(SettingsPage.SERVER) }
+    var homePage by rememberSaveable { mutableStateOf(HomePage.MAIN) }
     var switcherOpen by remember { mutableStateOf(false) }
     var managerOpen by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val undoLabel = stringResource(R.string.undo)
+
+    BackHandler(
+        enabled = managerOpen || switcherOpen ||
+            homePage != HomePage.MAIN || settingsPage != SettingsPage.SERVER || tab != 0
+    ) {
+        when {
+            managerOpen -> managerOpen = false
+            switcherOpen -> switcherOpen = false
+            tab == 0 && homePage != HomePage.MAIN -> homePage = HomePage.MAIN
+            tab == 1 && settingsPage != SettingsPage.SERVER -> settingsPage = SettingsPage.SERVER
+            else -> {
+                // Kembali ke root dengan bersih, termasuk saat nested page
+                // tertinggal dari tab lain.
+                tab = 0
+                homePage = HomePage.MAIN
+                settingsPage = SettingsPage.SERVER
+            }
+        }
+    }
+
+    LaunchedEffect(tab, homePage) {
+        if (tab == 0 && homePage == HomePage.MAIN) homeViewModel.refreshIfStale()
+    }
 
     val activeServer = servers.firstOrNull { it.id == activeServerId }
     val data = session.data
@@ -170,6 +195,7 @@ fun AppShell(
                     onClick = {
                         tab = 0
                         homePage = HomePage.MAIN
+                        settingsPage = SettingsPage.SERVER
                     },
                     icon = { Icon(Icons.Filled.Home, contentDescription = null) },
                     label = { Text(stringResource(R.string.nav_home)) }
@@ -178,6 +204,7 @@ fun AppShell(
                     selected = tab == 1,
                     onClick = {
                         tab = 1
+                        homePage = HomePage.MAIN
                         settingsPage = SettingsPage.SERVER
                     },
                     icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
@@ -185,7 +212,11 @@ fun AppShell(
                 )
                 NavigationBarItem(
                     selected = tab == 2,
-                    onClick = { tab = 2 },
+                    onClick = {
+                        tab = 2
+                        homePage = HomePage.MAIN
+                        settingsPage = SettingsPage.SERVER
+                    },
                     icon = { Icon(Icons.Filled.Person, contentDescription = null) },
                     label = { Text(stringResource(R.string.nav_app)) }
                 )
@@ -241,7 +272,6 @@ fun AppShell(
                 0 -> when (homePage) {
                     HomePage.MAIN -> HomeScreen(
                         viewModel = homeViewModel,
-                        onOpenSettings = { tab = 1 },
                         onOpenStats = { homePage = HomePage.STATS },
                         onOpenQueryLog = { homePage = HomePage.LOG },
                         onOpenDevices = { homePage = HomePage.DEVICES },
@@ -254,6 +284,7 @@ fun AppShell(
                             tab = 1
                             settingsPage = SettingsPage.RULES
                         },
+                        onManageServers = { managerOpen = true },
                         onNotify = notifyAction,
                         modifier = Modifier.weight(1f)
                     )
@@ -275,6 +306,11 @@ fun AppShell(
                     HomePage.PRESETS -> PresetsScreen(
                         viewModel = presetsViewModel,
                         onBack = { homePage = HomePage.MAIN },
+                        onOpenFilters = {
+                            homePage = HomePage.MAIN
+                            tab = 1
+                            settingsPage = SettingsPage.FILTERS
+                        },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -287,6 +323,7 @@ fun AppShell(
                         onOpenSchedule = { settingsPage = SettingsPage.SCHEDULE },
                         onOpenCategories = { settingsPage = SettingsPage.CATEGORIES },
                         onOpenAccess = { settingsPage = SettingsPage.ACCESS },
+                        onOpenAppSettings = { tab = 2 },
                         onMessage = { message -> notifyAction(message, null) },
                         modifier = Modifier.weight(1f)
                     )

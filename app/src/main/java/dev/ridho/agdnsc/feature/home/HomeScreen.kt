@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -11,27 +12,41 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridho.agdnsc.R
@@ -47,21 +62,23 @@ import dev.ridho.agdnsc.ui.components.SectionCard
 import dev.ridho.agdnsc.ui.components.shortCount
 import dev.ridho.agdnsc.ui.components.withSeparators
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
-    onOpenSettings: () -> Unit,
     onOpenStats: () -> Unit,
     onOpenQueryLog: () -> Unit,
     onOpenDevices: () -> Unit,
     onOpenPresets: () -> Unit,
     onOpenFilters: () -> Unit = {},
     onOpenUserRules: () -> Unit = {},
+    onManageServers: () -> Unit = {},
     onNotify: (String, (() -> Unit)?) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var confirmProtectionOff by remember { mutableStateOf(false) }
+    var healthExpanded by rememberSaveable { mutableStateOf(false) }
     val protectionOffMessage = stringResource(R.string.protection_off_snackbar)
 
     LaunchedEffect(Unit) {
@@ -93,166 +110,280 @@ fun HomeScreen(
         )
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    PullToRefreshBox(
+        isRefreshing = state.refreshing,
+        onRefresh = viewModel::refresh,
+        modifier = modifier.fillMaxWidth()
     ) {
-        val error = state.error
-        if (error != null) {
-            item {
-                Column {
-                    Banner(error, isError = true)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(onClick = viewModel::clearError) {
-                            Text(stringResource(R.string.dismiss))
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            val error = state.error
+            if (error != null) {
+                item {
+                    Column {
+                        Banner(error, isError = true)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            TextButton(onClick = viewModel::clearError) {
+                                Text(stringResource(R.string.dismiss))
+                            }
                         }
                     }
                 }
             }
-        }
-        if (state.offline) {
-            item { Banner(stringResource(R.string.home_offline)) }
-        }
-        if (state.noServers) {
-            item { Banner(stringResource(R.string.home_no_server)) }
-        }
-        if (state.readOnly) {
-            item { Banner(stringResource(R.string.read_only)) }
-        }
-        if (state.stale) {
-            item {
-                Column {
-                    Banner(stringResource(R.string.home_stale))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(onClick = viewModel::refresh) {
-                            Text(stringResource(R.string.refresh))
+            if (state.offline) {
+                item { Banner(stringResource(R.string.home_offline)) }
+            }
+            if (state.readOnly) {
+                item { Banner(stringResource(R.string.read_only)) }
+            }
+            if (state.stale) {
+                item { Banner(stringResource(R.string.home_stale)) }
+            }
+
+            if (state.noServers) {
+                item { NoServerCard(onManageServers) }
+            } else {
+                item {
+                    ProtectionCard(
+                        enabled = state.settings?.protectionEnabled ?: false,
+                        loading = state.loading && state.settings == null,
+                        readOnly = state.readOnly,
+                        serverName = state.server?.name.orEmpty(),
+                        onToggle = { enabled ->
+                            if (enabled) {
+                                viewModel.setProtection(true)
+                            } else {
+                                confirmProtectionOff = true
+                            }
                         }
+                    )
+                }
+
+                item {
+                    UpdatedRow(
+                        lastUpdatedAt = state.lastUpdatedAt,
+                        refreshing = state.refreshing,
+                        onRefresh = viewModel::refresh
+                    )
+                }
+
+                item {
+                    QuotaCard(
+                        used = state.limits?.requests?.used ?: 0,
+                        limit = state.limits?.requests?.limit ?: 0,
+                        fraction = state.limits?.requests?.fraction ?: 0f,
+                        license = state.license?.type?.name ?: "—",
+                        devicesUsed = state.limits?.devices?.used ?: 0,
+                        devicesLimit = state.limits?.devices?.limit ?: 0
+                    )
+                }
+
+                item {
+                    HealthCard(
+                        score = state.health?.score,
+                        severity = state.health?.severity,
+                        findings = state.health?.findings.orEmpty(),
+                        loading = state.loading && state.settings == null,
+                        expanded = healthExpanded,
+                        onToggleExpanded = { healthExpanded = !healthExpanded },
+                        onFix = { action ->
+                            when (action) {
+                                FixAction.OpenDevices -> onOpenDevices()
+                                FixAction.OpenFilters -> onOpenFilters()
+                                FixAction.OpenUserRules -> onOpenUserRules()
+                                else -> viewModel.applyFix(action)
+                            }
+                        }
+                    )
+                }
+
+                state.presetMatch?.let { match ->
+                    item {
+                        AssistChip(
+                            onClick = onOpenPresets,
+                            label = {
+                                Text(
+                                    stringResource(
+                                        R.string.preset_match,
+                                        stringResource(match.titleRes)
+                                    )
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Filled.Star, contentDescription = null)
+                            }
+                        )
                     }
+                }
+
+                item {
+                    QuickActionsCard(
+                        onOpenPresets = onOpenPresets,
+                        onOpenFilters = onOpenFilters,
+                        onOpenUserRules = onOpenUserRules,
+                        onOpenDevices = onOpenDevices,
+                        onOpenStats = onOpenStats,
+                        onOpenQueryLog = onOpenQueryLog
+                    )
+                }
+
+                item {
+                    ConnectionCard(
+                        status = state.connection,
+                        checking = state.checkingConnection,
+                        onCheck = viewModel::checkConnection
+                    )
                 }
             }
-        }
 
-        item {
-            ProtectionCard(
-                enabled = state.settings?.protectionEnabled ?: false,
-                loading = state.loading && state.settings == null,
-                readOnly = state.readOnly,
-                serverName = state.server?.name.orEmpty(),
-                onToggle = { enabled ->
-                    if (enabled) {
-                        viewModel.setProtection(true)
-                    } else {
-                        confirmProtectionOff = true
-                    }
-                }
-            )
+            item {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.home_disclaimer),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
+    }
+}
 
-        item {
-            QuotaCard(
-                used = state.limits?.requests?.used ?: 0,
-                limit = state.limits?.requests?.limit ?: 0,
-                fraction = state.limits?.requests?.fraction ?: 0f,
-                license = state.license?.type?.name ?: "—",
-                devicesUsed = state.limits?.devices?.used ?: 0,
-                devicesLimit = state.limits?.devices?.limit ?: 0
-            )
+@Composable
+private fun UpdatedRow(
+    lastUpdatedAt: Long?,
+    refreshing: Boolean,
+    onRefresh: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = lastUpdatedText(lastUpdatedAt),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.weight(1f))
+        TextButton(onClick = onRefresh, enabled = !refreshing) {
+            if (refreshing) {
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+            } else {
+                Text(stringResource(R.string.refresh))
+            }
         }
+    }
+}
 
-        item {
-            HealthCard(
-                score = state.health?.score,
-                severity = state.health?.severity,
-                findings = state.health?.findings.orEmpty(),
-                loading = state.loading && state.settings == null,
-                onFix = { action ->
-                    when (action) {
-                        FixAction.OpenDevices -> onOpenDevices()
-                        FixAction.OpenFilters -> onOpenFilters()
-                        FixAction.OpenUserRules -> onOpenUserRules()
-                        else -> viewModel.applyFix(action)
-                    }
-                }
-            )
+@Composable
+private fun lastUpdatedText(lastUpdatedAt: Long?): String {
+    if (lastUpdatedAt == null) return stringResource(R.string.home_never_updated)
+    val minutes = ((System.currentTimeMillis() - lastUpdatedAt) / 60_000L).coerceAtLeast(0)
+    return when {
+        minutes < 1 -> stringResource(R.string.home_updated_just_now)
+        minutes < 60 -> stringResource(R.string.home_updated_minutes, minutes)
+        else -> stringResource(R.string.home_updated_hours, minutes / 60)
+    }
+}
+
+@Composable
+private fun NoServerCard(onManageServers: () -> Unit) {
+    SectionCard(
+        title = stringResource(R.string.home_no_server_title),
+        subtitle = stringResource(R.string.home_no_server)
+    ) {
+        Button(onClick = onManageServers, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.home_manage_servers))
         }
+    }
+}
 
-        item {
-            ConnectionCard(
-                status = state.connection,
-                checking = state.checkingConnection,
-                onCheck = viewModel::checkConnection
-            )
-        }
+@Composable
+private fun QuickActionsCard(
+    onOpenPresets: () -> Unit,
+    onOpenFilters: () -> Unit,
+    onOpenUserRules: () -> Unit,
+    onOpenDevices: () -> Unit,
+    onOpenStats: () -> Unit,
+    onOpenQueryLog: () -> Unit
+) {
+    val actions = listOf(
+        QuickActionSpec(Icons.Filled.Star, R.string.quick_presets, onOpenPresets),
+        QuickActionSpec(Icons.AutoMirrored.Filled.List, R.string.quick_filters, onOpenFilters),
+        QuickActionSpec(Icons.Filled.Edit, R.string.quick_rules, onOpenUserRules),
+        QuickActionSpec(Icons.Filled.Phone, R.string.quick_devices, onOpenDevices),
+        QuickActionSpec(Icons.Filled.DateRange, R.string.quick_stats, onOpenStats),
+        QuickActionSpec(Icons.Filled.Search, R.string.quick_log, onOpenQueryLog)
+    )
 
-        item {
-            SectionCard(
-                title = stringResource(R.string.manage_server_card),
-                subtitle = stringResource(R.string.manage_server_card_sub)
+    SectionCard(
+        title = stringResource(R.string.home_quick_actions),
+        subtitle = stringResource(R.string.home_quick_actions_sub)
+    ) {
+        actions.chunked(3).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Button(onClick = onOpenSettings, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.open_settings))
-                    }
+                row.forEach { action ->
+                    QuickActionTile(
+                        spec = action,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
-        }
-
-        item {
-            SectionCard(
-                title = stringResource(R.string.presets_title),
-                subtitle = stringResource(R.string.presets_short)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(onClick = onOpenPresets) {
-                        Text(stringResource(R.string.presets_open))
-                    }
-                }
-            }
-        }
-
-        item {
-            SectionCard(
-                title = stringResource(R.string.activity_title),
-                subtitle = stringResource(R.string.activity_subtitle)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    TextButton(onClick = onOpenStats, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.open_stats))
-                    }
-                    TextButton(onClick = onOpenQueryLog, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.open_query_log))
-                    }
-                    TextButton(onClick = onOpenDevices, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.open_devices))
-                    }
-                }
-            }
-        }
-
-        item {
             Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+private data class QuickActionSpec(
+    val icon: ImageVector,
+    val labelRes: Int,
+    val onClick: () -> Unit
+)
+
+@Composable
+private fun QuickActionTile(
+    spec: QuickActionSpec,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        onClick = spec.onClick,
+        modifier = modifier.height(84.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(8.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                imageVector = spec.icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.height(6.dp))
             Text(
-                stringResource(R.string.home_disclaimer),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
+                text = stringResource(spec.labelRes),
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -364,6 +495,8 @@ private fun HealthCard(
     severity: Severity?,
     findings: List<Finding>,
     loading: Boolean,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit,
     onFix: (FixAction) -> Unit
 ) {
     SectionCard(
@@ -414,7 +547,8 @@ private fun HealthCard(
         }
 
         Spacer(Modifier.height(12.dp))
-        findings.forEach { finding ->
+        val visible = if (expanded) findings else findings.take(MAX_HEALTH_FINDINGS)
+        visible.forEach { finding ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -444,8 +578,24 @@ private fun HealthCard(
                 }
             }
         }
+        if (findings.size > MAX_HEALTH_FINDINGS) {
+            TextButton(
+                onClick = onToggleExpanded,
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
+            ) {
+                Text(
+                    stringResource(
+                        if (expanded) R.string.health_show_less else R.string.health_see_all,
+                        findings.size
+                    )
+                )
+            }
+        }
     }
 }
+
+private const val MAX_HEALTH_FINDINGS = 3
 
 @Composable
 private fun ConnectionCard(

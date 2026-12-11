@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">DNS Configurator</string>
+    <string name="app_name">Adguard DNS Configurator</string>
 
     <!-- Shell -->
     <string name="nav_home">Beranda</string>
-    <string name="nav_settings">Setelan</string>
+    <string name="nav_settings">DNS</string>
     <string name="nav_app">Aplikasi</string>
     <string name="switch_server">Ganti</string>
     <string name="loading_server">Memuat server…</string>
@@ -96,7 +96,7 @@
     <string name="home_disclaimer">Aplikasi tidak berafiliasi dengan AdGuard. Hasil cek koneksi dapat berbeda bila memakai VPN atau DoH di browser.</string>
 
     <!-- Health findings -->
-    <string name="health_protection_title">Proteksi dimatikan</string>
+    <string name="health_protection_title">Audit: proteksi mati</string>
     <string name="health_protection_detail">Semua perangkat di server ini tidak difilter.</string>
     <string name="health_filters_title">Belum ada filter list aktif</string>
     <string name="health_filters_detail">Aktifkan minimal satu filter agar iklan dan pelacak diblokir.</string>
@@ -636,4 +636,35 @@
     <string name="tile_protection_read_only">Hanya baca</string>
     <string name="tile_protection_signed_out">Masuk</string>
     <string name="tile_protection_error">Gagal mengubah proteksi.</string>
+
+    <!-- UX polish: dashboard, simple mode, preset result, onboarding -->
+    <string name="home_updated_just_now">Baru saja diperbarui</string>
+    <string name="home_updated_minutes">Diperbarui %1$d mnt lalu</string>
+    <string name="home_updated_hours">Diperbarui %1$d jam lalu</string>
+    <string name="home_never_updated">Belum dimuat</string>
+    <string name="home_no_server_title">Belum ada server DNS</string>
+    <string name="home_manage_servers">Kelola server</string>
+    <string name="home_quick_actions">Aksi cepat</string>
+    <string name="home_quick_actions_sub">Semua yang kamu butuhkan, satu ketuk.</string>
+    <string name="quick_presets">Preset</string>
+    <string name="quick_filters">Filter</string>
+    <string name="quick_rules">Aturan</string>
+    <string name="quick_devices">Perangkat</string>
+    <string name="quick_stats">Statistik</string>
+    <string name="quick_log">Log</string>
+    <string name="health_see_all">Lihat semua (%1$d)</string>
+    <string name="health_show_less">Sembunyikan</string>
+    <string name="settings_quick_summary">Ringkasan cepat</string>
+    <string name="settings_quick_summary_sub">Status inti server ini.</string>
+    <string name="settings_simple_note">Mode Simple. Beralih ke Advanced di tab Aplikasi untuk mengubah semua toggle.</string>
+    <string name="settings_open_app">Buka Setelan Aplikasi</string>
+    <string name="summary_safebrowsing">Safe Browsing</string>
+    <string name="summary_safebrowsing_sub">Domain berbahaya, NRD, homoglyph, dan typosquatting.</string>
+    <string name="state_on">Aktif</string>
+    <string name="state_off">Nonaktif</string>
+    <string name="preset_result_summary">%1$d filter aktif · %2$d dimatikan</string>
+    <string name="preset_missing_names">Dilewati: %1$s</string>
+    <string name="preset_view_filters">Lihat filter</string>
+    <string name="preset_match">Mirip preset: %1$s</string>
+    <string name="paste">Tempel</string>
 </resources>

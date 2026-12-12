@@ -31,6 +31,8 @@ import androidx.compose.ui.res.stringResource
 import dev.ridho.agdnsc.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import java.text.NumberFormat
+import java.util.Locale
 
 @Composable
 fun SectionCard(
@@ -202,10 +204,8 @@ fun Long.shortCount(): String = when {
     else -> toString()
 }
 
-fun Long.withSeparators(): String {
-    val s = this.toString()
-    return s.reversed().chunked(3).joinToString(".").reversed()
-}
+fun Long.withSeparators(): String =
+    NumberFormat.getIntegerInstance(Locale.getDefault()).format(this)
 
 @Composable
 fun KeyValueRow(key: String, value: String) {

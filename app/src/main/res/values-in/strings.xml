@@ -340,6 +340,8 @@
     <string name="stats_empty">Belum ada data untuk periode ini.</string>
     <string name="stats_peak">Puncak %1$s</string>
     <string name="stats_total">Total %1$s</string>
+    <string name="stats_bucket">%1$s · %2$s kueri · %3$s diblokir</string>
+    <string name="stats_timeline_hint">Ketuk batang untuk detail</string>
     <string name="timespan_24h">24 jam</string>
     <string name="timespan_7d">7 hari</string>
     <string name="timespan_30d">30 hari</string>

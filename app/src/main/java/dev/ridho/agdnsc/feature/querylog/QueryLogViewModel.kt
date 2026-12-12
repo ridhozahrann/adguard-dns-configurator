@@ -44,6 +44,7 @@ data class QueryLogUiState(
     val readOnly: Boolean = false,
     val clearing: Boolean = false,
     val cleared: Boolean = false,
+    val refreshing: Boolean = false,
     val nextCursor: String? = null,
     val error: String? = null,
     val message: String? = null
@@ -115,6 +116,16 @@ class QueryLogViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun refresh() {
+        _state.update { it.copy(refreshing = true) }
+        viewModelScope.launch {
+            load(_state.value.serverId)
+            _state.update { it.copy(refreshing = false) }
+        }
+    }
+
+    /** Isi kolom cari dari layar lain, mis. domain yang diketuk di Statistik. */
+    fun setFilter(domain: String) {
+        _state.update { it.copy(query = domain, status = LogStatus.ALL) }
         viewModelScope.launch { load(_state.value.serverId) }
     }
 

@@ -37,6 +37,7 @@ data class StatsUiState(
     val filters: List<RankItem> = emptyList(),
     val summary: StatsSummary = StatsSummary(),
     val serverId: String? = null,
+    val refreshing: Boolean = false,
     val error: String? = null
 ) {
     val maxQueries: Long get() = buckets.maxOfOrNull { it.queries } ?: 0
@@ -68,7 +69,11 @@ class StatsViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun refresh() {
-        viewModelScope.launch { load(_state.value.serverId, _state.value.timespan) }
+        _state.update { it.copy(refreshing = true) }
+        viewModelScope.launch {
+            load(_state.value.serverId, _state.value.timespan)
+            _state.update { it.copy(refreshing = false) }
+        }
     }
 
     fun clearError() = _state.update { it.copy(error = null) }

@@ -1,5 +1,6 @@
 package dev.ridho.agdnsc.feature.shell
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -235,7 +237,11 @@ fun AppShell(
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(enabled = !action.busy) { switcherOpen = true }
+                    ) {
                         Text(
                             activeServer?.name ?: stringResource(R.string.loading_server),
                             style = MaterialTheme.typography.titleMedium,
@@ -258,7 +264,13 @@ fun AppShell(
                     TextButton(
                         onClick = { switcherOpen = true },
                         enabled = !action.busy
-                    ) { Text(stringResource(R.string.switch_server)) }
+                    ) {
+                        Text(stringResource(R.string.switch_server))
+                        Icon(
+                            imageVector = Icons.Filled.KeyboardArrowDown,
+                            contentDescription = null
+                        )
+                    }
                 }
             }
 
@@ -291,6 +303,10 @@ fun AppShell(
                     HomePage.STATS -> StatsScreen(
                         viewModel = statsViewModel,
                         onBack = { homePage = HomePage.MAIN },
+                        onOpenDomain = { domain ->
+                            queryLogViewModel.setFilter(domain)
+                            homePage = HomePage.LOG
+                        },
                         modifier = Modifier.weight(1f)
                     )
                     HomePage.LOG -> QueryLogScreen(

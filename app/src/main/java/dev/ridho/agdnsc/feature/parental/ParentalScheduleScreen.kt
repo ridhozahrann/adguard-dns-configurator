@@ -13,12 +13,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,15 +37,25 @@ import dev.ridho.agdnsc.domain.model.ScheduleDay
 import dev.ridho.agdnsc.domain.model.SchedulePeriod
 import dev.ridho.agdnsc.domain.model.ScheduleTime
 import dev.ridho.agdnsc.ui.components.Banner
+import dev.ridho.agdnsc.ui.components.ScreenTopBar
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ParentalScheduleScreen(
     viewModel: ParentalViewModel,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onMessage: (String) -> Unit = {}
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<ScheduleDay?>(null) }
+
+    LaunchedEffect(state.error) {
+        state.error?.let {
+            onMessage(it)
+            viewModel.clearError()
+        }
+    }
 
     editing?.let { day ->
         TimeRangeDialog(
@@ -56,25 +69,19 @@ fun ParentalScheduleScreen(
         )
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
-            Spacer(Modifier.weight(1f))
-            if (state.loading) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-            }
-        }
-
-        Text(
-            stringResource(R.string.screen_time_title),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold
-        )
+    Column(modifier = modifier.fillMaxWidth()) {
+        ScreenTopBar(title = stringResource(R.string.screen_time_title), onBack = onBack)
+        PullToRefreshBox(
+            isRefreshing = state.loading,
+            onRefresh = viewModel::refresh,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+        ) {
         Text(
             stringResource(R.string.screen_time_subtitle),
             style = MaterialTheme.typography.bodySmall,
@@ -83,15 +90,6 @@ fun ParentalScheduleScreen(
 
         Spacer(Modifier.height(12.dp))
 
-        val error = state.error
-        if (error != null) {
-            Banner(error, isError = true)
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = viewModel::clearError) { Text(stringResource(R.string.dismiss)) }
-                TextButton(onClick = viewModel::refresh) { Text(stringResource(R.string.refresh)) }
-            }
-            Spacer(Modifier.height(8.dp))
-        }
         if (!state.parentalEnabled) {
             Banner(stringResource(R.string.parental_off_banner))
             Spacer(Modifier.height(8.dp))
@@ -135,6 +133,8 @@ fun ParentalScheduleScreen(
                     )
                 }
             }
+        }
+        }
         }
     }
 }

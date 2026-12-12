@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +41,7 @@ import dev.ridho.agdnsc.domain.model.QueryLogEntry
 import dev.ridho.agdnsc.ui.components.Banner
 import dev.ridho.agdnsc.ui.components.ChipRow
 import dev.ridho.agdnsc.ui.components.ConfirmDialog
+import dev.ridho.agdnsc.ui.components.ScreenTopBar
 import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -53,9 +55,17 @@ private data class PendingRule(val domain: String, val allow: Boolean)
 fun QueryLogScreen(
     viewModel: QueryLogViewModel,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onMessage: (String) -> Unit = {}
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(state.error) {
+        state.error?.let {
+            onMessage(it)
+            viewModel.clearError()
+        }
+    }
     var confirmClear by remember { mutableStateOf(false) }
     var pendingRule by remember { mutableStateOf<PendingRule?>(null) }
     var deviceMenu by remember { mutableStateOf(false) }
@@ -88,18 +98,12 @@ fun QueryLogScreen(
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 4.dp, end = 16.dp, top = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
+        ScreenTopBar(
+            title = stringResource(R.string.query_log_title),
+            onBack = onBack
         ) {
-            TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
-            Spacer(Modifier.weight(1f))
-            if (state.loading || state.clearing) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-            } else {
-                TextButton(onClick = { confirmClear = true }, enabled = !state.readOnly) {
+            if (!state.readOnly && !state.loading && !state.clearing) {
+                TextButton(onClick = { confirmClear = true }) {
                     Text(stringResource(R.string.query_log_clear))
                 }
             }
@@ -119,34 +123,10 @@ fun QueryLogScreen(
             ) {
                 item {
                     Text(
-                        stringResource(R.string.query_log_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
                         stringResource(R.string.query_log_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                }
-
-                state.error?.let { error ->
-                    item {
-                        Column {
-                            Banner(error, isError = true)
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.End
-                            ) {
-                                TextButton(onClick = viewModel::clearError) {
-                                    Text(stringResource(R.string.dismiss))
-                                }
-                                TextButton(onClick = viewModel::refresh) {
-                                    Text(stringResource(R.string.refresh))
-                                }
-                            }
-                        }
-                    }
                 }
 
                 if (state.cleared) {

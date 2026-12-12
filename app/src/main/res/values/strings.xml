@@ -329,12 +329,24 @@
     <string name="stats_total">Total %1$s</string>
     <string name="stats_bucket">%1$s · %2$s queries · %3$s blocked</string>
     <string name="stats_timeline_hint">Tap a bar for details</string>
+    <string name="settings_switches_summary">%1$d/%2$d on</string>
     <string name="stats_csv_export">Export CSV</string>
     <string name="stats_csv_file_name">adguard-dns-stats.csv</string>
     <string name="stats_csv_exported">Statistics exported.</string>
     <string name="stats_csv_failed">Could not export the file.</string>
     <string name="settings_search">Search settings</string>
     <string name="settings_no_match">No setting matches your search.</string>
+    <string name="settings_copy_title">Apply to other servers</string>
+    <string name="settings_copy_sub">Copies the main switches only. Filter lists, rules, schedule, and access entries stay as they are.</string>
+    <string name="settings_copy_apply">Apply</string>
+    <plurals name="settings_copy_done">
+        <item quantity="one">%1$d server updated.</item>
+        <item quantity="other">%1$d servers updated.</item>
+    </plurals>
+    <string name="settings_copy_partial">Done %1$d · failed %2$d</string>
+    <string name="settings_copy_none">This account has no other servers.</string>
+    <string name="more_actions">More actions</string>
+    <string name="stats_chart_summary">Chart: %1$d. Peak %2$s queries at %3$s.</string>
     <string name="user_rules_export">Export .txt</string>
     <string name="user_rules_import">Import .txt</string>
     <string name="user_rules_file_name">user-rules.txt</string>

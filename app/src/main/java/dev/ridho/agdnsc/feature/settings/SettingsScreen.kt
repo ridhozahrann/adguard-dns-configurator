@@ -1,5 +1,6 @@
 package dev.ridho.agdnsc.feature.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,15 +10,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,15 +41,26 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.domain.model.BlockingMode
+import dev.ridho.agdnsc.domain.model.DnsServer
 import dev.ridho.agdnsc.domain.model.ServerSettings
 import dev.ridho.agdnsc.ui.components.Banner
 import dev.ridho.agdnsc.ui.components.ChipRow
 import dev.ridho.agdnsc.ui.components.ConfirmDialog
 import dev.ridho.agdnsc.ui.components.Divider
+import dev.ridho.agdnsc.ui.components.ExpandableSectionCard
 import dev.ridho.agdnsc.ui.components.KeyValueRow
 import dev.ridho.agdnsc.ui.components.SectionCard
 import dev.ridho.agdnsc.ui.components.ToggleRow
 
+/** Status lipat satu kartu pengaturan. */
+private data class Expander(
+    val expanded: Boolean,
+    val highlighted: Boolean,
+    val summary: String?,
+    val onToggle: () -> Unit
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
@@ -60,7 +78,10 @@ fun SettingsScreen(
     val settings = state.settings
     var showTtlDialog by remember { mutableStateOf(false) }
     var confirmModeOff by remember { mutableStateOf(false) }
+    var copyOpen by remember { mutableStateOf(false) }
     var search by rememberSaveable { mutableStateOf("") }
+    // Kartu yang terbuka disimpan sebagai teks agar tetap terbuka setelah rotasi.
+    var expandedCsv by rememberSaveable { mutableStateOf("protection") }
 
     // Kata kunci per kartu. Kartu yang tidak cocok dengan pencarian disembunyikan.
     val protectionKeys = listOf(
@@ -114,10 +135,47 @@ fun SettingsScreen(
         parentalKeys, rulesKeys, accessKeys
     ).any { keys -> keys.any { it.lowercase().contains(needle) } }
 
+    val expandedKeys = remember(expandedCsv) {
+        expandedCsv.split(',').filter { it.isNotEmpty() }.toSet()
+    }
+    val toggleExpanded: (String) -> Unit = { key ->
+        expandedCsv = if (key in expandedKeys) (expandedKeys - key).joinToString(",")
+        else (expandedKeys + key).joinToString(",")
+    }
+
+    val on = stringResource(R.string.state_on)
+    val off = stringResource(R.string.state_off)
+    val protectionSummary = settings?.let { if (it.protectionEnabled) on else off }
+    val privacyFlags = settings?.let {
+        listOf(
+            it.blockChromePrefetch, it.blockFirefoxCanary, it.blockPrivateRelay,
+            it.ipLogEnabled, it.autoConnectDevicesEnabled
+        )
+    }.orEmpty()
+    val privacySummary = stringResource(
+        R.string.settings_switches_summary,
+        privacyFlags.count { flag -> flag },
+        if (state.advanced) privacyFlags.size else 3
+    )
+    val safebrowsingSummary = settings?.let { if (it.safebrowsing.enabled) on else off }
+    val filtersSummary = settings?.let {
+        "${it.filterLists.filters.count { item -> item.enabled }} / ${it.filterLists.filters.size}"
+    }
+    val parentalSummary = settings?.let { if (it.parental.enabled) on else off }
+    val rulesSummary = settings?.let { "${it.userRules.rules.size}" }
+    val accessSummary = settings?.let { if (it.access.enabled) on else off }
+
     LaunchedEffect(state.error) {
         state.error?.let {
             onMessage(it)
             viewModel.clearError()
+        }
+    }
+
+    LaunchedEffect(state.message) {
+        state.message?.let {
+            onMessage(it)
+            viewModel.clearMessage()
         }
     }
 
@@ -135,6 +193,18 @@ fun SettingsScreen(
         )
     }
 
+    if (copyOpen) {
+        CopySettingsDialog(
+            servers = state.servers.filter { it.id != state.serverId },
+            copying = state.copying,
+            onApply = { ids ->
+                viewModel.copySettingsTo(ids)
+                copyOpen = false
+            },
+            onDismiss = { copyOpen = false }
+        )
+    }
+
     if (showTtlDialog && settings != null) {
         TtlDialog(
             initial = settings.blockTtlSeconds,
@@ -146,8 +216,13 @@ fun SettingsScreen(
         )
     }
 
+    PullToRefreshBox(
+        isRefreshing = state.loading,
+        onRefresh = viewModel::refresh,
+        modifier = modifier.fillMaxWidth()
+    ) {
     LazyColumn(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -175,6 +250,17 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(
+                        onClick = { copyOpen = true },
+                        enabled = !state.readOnly && !state.copying
+                    ) {
+                        Text(stringResource(R.string.settings_copy_title))
+                    }
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -213,8 +299,9 @@ fun SettingsScreen(
             return@LazyColumn
         }
 
-        showCard(protectionKeys, needle) {
+        showCard("protection", protectionKeys, needle, expandedKeys, toggleExpanded, protectionSummary) { card ->
             ProtectionSection(
+                card = card,
                 settings = settings,
                 readOnly = state.readOnly,
                 pending = state.pending,
@@ -224,8 +311,9 @@ fun SettingsScreen(
         }
 
         if (state.advanced) {
-            showCard(privacyKeys, needle) {
+            showCard("privacy", privacyKeys, needle, expandedKeys, toggleExpanded, privacySummary) { card ->
                 PrivacySection(
+                    card = card,
                     settings = settings,
                     advanced = true,
                     readOnly = state.readOnly,
@@ -234,8 +322,9 @@ fun SettingsScreen(
                 )
             }
 
-            showCard(safebrowsingKeys, needle) {
+            showCard("safebrowsing", safebrowsingKeys, needle, expandedKeys, toggleExpanded, safebrowsingSummary) { card ->
                 SafebrowsingSection(
+                    card = card,
                     settings = settings,
                     readOnly = state.readOnly,
                     pending = state.pending,
@@ -248,8 +337,9 @@ fun SettingsScreen(
             }
         }
 
-        showCard(filterKeys, needle) {
+        showCard("filters", filterKeys, needle, expandedKeys, toggleExpanded, filtersSummary) { card ->
             FilterSection(
+                card = card,
                 settings = settings,
                 readOnly = state.readOnly,
                 pending = state.pending,
@@ -259,8 +349,9 @@ fun SettingsScreen(
         }
 
         if (state.advanced) {
-            showCard(parentalKeys, needle) {
+            showCard("parental", parentalKeys, needle, expandedKeys, toggleExpanded, parentalSummary) { card ->
                 ParentalSection(
+                    card = card,
                     settings = settings,
                     readOnly = state.readOnly,
                     pending = state.pending,
@@ -271,8 +362,9 @@ fun SettingsScreen(
                 )
             }
 
-            showCard(rulesKeys, needle) {
+            showCard("rules", rulesKeys, needle, expandedKeys, toggleExpanded, rulesSummary) { card ->
                 UserRulesSection(
+                    card = card,
                     settings = settings,
                     readOnly = state.readOnly,
                     pending = state.pending,
@@ -281,8 +373,9 @@ fun SettingsScreen(
                 )
             }
 
-            showCard(accessKeys, needle) {
+            showCard("access", accessKeys, needle, expandedKeys, toggleExpanded, accessSummary) { card ->
                 AccessSection(
+                    card = card,
                     settings = settings,
                     readOnly = state.readOnly,
                     pending = state.pending,
@@ -291,8 +384,9 @@ fun SettingsScreen(
                 )
             }
         } else {
-            showCard(filterKeys + rulesKeys, needle) {
+            showCard("summary", filterKeys + rulesKeys, needle, expandedKeys, toggleExpanded, null) { card ->
                 SimpleSummarySection(
+                    card = card,
                     settings = settings,
                     onOpenFilters = onOpenFilters,
                     onOpenRules = onOpenRules,
@@ -322,19 +416,25 @@ fun SettingsScreen(
             )
         }
     }
+    }
 }
 
 @Composable
 private fun ProtectionSection(
+    card: Expander,
     settings: ServerSettings,
     readOnly: Boolean,
     pending: Set<String>,
     onToggle: (String, Boolean) -> Unit,
     onEditTtl: () -> Unit
 ) {
-    SectionCard(
+    ExpandableSectionCard(
         title = stringResource(R.string.protection_title),
-        subtitle = stringResource(R.string.protection_subtitle)
+        subtitle = stringResource(R.string.protection_subtitle),
+        summary = card.summary,
+        expanded = card.expanded,
+        highlighted = card.highlighted,
+        onToggle = card.onToggle
     ) {
         ToggleRow(
             title = stringResource(R.string.block_ads),
@@ -360,6 +460,7 @@ private fun ProtectionSection(
 
 @Composable
 private fun SimpleSummarySection(
+    card: Expander,
     settings: ServerSettings,
     onOpenFilters: () -> Unit,
     onOpenRules: () -> Unit,
@@ -370,9 +471,13 @@ private fun SimpleSummarySection(
     val on = stringResource(R.string.state_on)
     val off = stringResource(R.string.state_off)
     val activeFilters = settings.filterLists.filters.count { it.enabled }
-    SectionCard(
+    ExpandableSectionCard(
         title = stringResource(R.string.settings_quick_summary),
-        subtitle = stringResource(R.string.settings_quick_summary_sub)
+        subtitle = stringResource(R.string.settings_quick_summary_sub),
+        summary = card.summary,
+        expanded = card.expanded,
+        highlighted = card.highlighted,
+        onToggle = card.onToggle
     ) {
         KeyValueRow(
             stringResource(R.string.protection_title),
@@ -430,15 +535,20 @@ private fun SimpleSummarySection(
 
 @Composable
 private fun PrivacySection(
+    card: Expander,
     settings: ServerSettings,
     advanced: Boolean,
     readOnly: Boolean,
     pending: Set<String>,
     onToggle: (String, Boolean) -> Unit
 ) {
-    SectionCard(
+    ExpandableSectionCard(
         title = stringResource(R.string.privacy_title),
-        subtitle = stringResource(R.string.privacy_subtitle)
+        subtitle = stringResource(R.string.privacy_subtitle),
+        summary = card.summary,
+        expanded = card.expanded,
+        highlighted = card.highlighted,
+        onToggle = card.onToggle
     ) {
         ToggleRow(
             title = stringResource(R.string.chrome_prefetch),
@@ -490,6 +600,7 @@ private fun PrivacySection(
 
 @Composable
 private fun SafebrowsingSection(
+    card: Expander,
     settings: ServerSettings,
     readOnly: Boolean,
     pending: Set<String>,
@@ -497,9 +608,13 @@ private fun SafebrowsingSection(
     onModeChange: (BlockingMode) -> Unit
 ) {
     val safe = settings.safebrowsing
-    SectionCard(
+    ExpandableSectionCard(
         title = stringResource(R.string.safebrowsing_title),
-        subtitle = stringResource(R.string.safebrowsing_subtitle)
+        subtitle = stringResource(R.string.safebrowsing_subtitle),
+        summary = card.summary,
+        expanded = card.expanded,
+        highlighted = card.highlighted,
+        onToggle = card.onToggle
     ) {
         ToggleRow(
             title = stringResource(R.string.enable_safebrowsing),
@@ -564,13 +679,31 @@ private fun SafebrowsingSection(
     }
 }
 
-/** Tambah kartu hanya jika kata kuncinya cocok dengan pencarian. */
+/**
+ * Tambah kartu hanya jika kata kuncinya cocok dengan pencarian. Kartu yang cocok
+ * otomatis terbuka dan diberi warna berbeda, jadi pengguna langsung melihat barisnya.
+ */
 private fun androidx.compose.foundation.lazy.LazyListScope.showCard(
+    key: String,
     keys: List<String>,
     needle: String,
-    content: @Composable () -> Unit
+    expandedKeys: Set<String>,
+    onToggleExpand: (String) -> Unit,
+    summary: String?,
+    content: @Composable (Expander) -> Unit
 ) {
-    if (needle.isEmpty() || keys.any { it.lowercase().contains(needle) }) item { content() }
+    val matches = needle.isEmpty() || keys.any { it.lowercase().contains(needle) }
+    if (!matches) return
+    item {
+        content(
+            Expander(
+                expanded = key in expandedKeys || needle.isNotEmpty(),
+                highlighted = needle.isNotEmpty(),
+                summary = summary,
+                onToggle = { onToggleExpand(key) }
+            )
+        )
+    }
 }
 
 private fun blockingModeLabel(mode: BlockingMode): Int = when (mode) {
@@ -584,6 +717,7 @@ private fun blockingModeLabel(mode: BlockingMode): Int = when (mode) {
 
 @Composable
 private fun FilterSection(
+    card: Expander,
     settings: ServerSettings,
     readOnly: Boolean,
     pending: Set<String>,
@@ -592,9 +726,13 @@ private fun FilterSection(
 ) {
     val filters = settings.filterLists
     val active = filters.filters.count { it.enabled }
-    SectionCard(
+    ExpandableSectionCard(
         title = stringResource(R.string.filters_title),
-        subtitle = stringResource(R.string.filters_subtitle)
+        subtitle = stringResource(R.string.filters_subtitle),
+        summary = card.summary,
+        expanded = card.expanded,
+        highlighted = card.highlighted,
+        onToggle = card.onToggle
     ) {
         ToggleRow(
             title = stringResource(R.string.enable_all_filters),
@@ -625,6 +763,7 @@ private fun FilterSection(
 
 @Composable
 private fun ParentalSection(
+    card: Expander,
     settings: ServerSettings,
     readOnly: Boolean,
     pending: Set<String>,
@@ -634,9 +773,13 @@ private fun ParentalSection(
     onOpenCategories: () -> Unit
 ) {
     val parental = settings.parental
-    SectionCard(
+    ExpandableSectionCard(
         title = stringResource(R.string.parental_title),
-        subtitle = stringResource(R.string.parental_subtitle)
+        subtitle = stringResource(R.string.parental_subtitle),
+        summary = card.summary,
+        expanded = card.expanded,
+        highlighted = card.highlighted,
+        onToggle = card.onToggle
     ) {
         ToggleRow(
             title = stringResource(R.string.enable_parental),
@@ -704,15 +847,20 @@ private fun ParentalSection(
 
 @Composable
 private fun UserRulesSection(
+    card: Expander,
     settings: ServerSettings,
     readOnly: Boolean,
     pending: Set<String>,
     onToggle: (String, Boolean) -> Unit,
     onOpenRules: () -> Unit
 ) {
-    SectionCard(
+    ExpandableSectionCard(
         title = stringResource(R.string.user_rules_title),
-        subtitle = stringResource(R.string.user_rules_subtitle)
+        subtitle = stringResource(R.string.user_rules_subtitle),
+        summary = card.summary,
+        expanded = card.expanded,
+        highlighted = card.highlighted,
+        onToggle = card.onToggle
     ) {
         ToggleRow(
             title = stringResource(R.string.enable_user_rules),
@@ -734,6 +882,7 @@ private fun UserRulesSection(
 
 @Composable
 private fun AccessSection(
+    card: Expander,
     settings: ServerSettings,
     readOnly: Boolean,
     pending: Set<String>,
@@ -741,9 +890,13 @@ private fun AccessSection(
     onOpenAccess: () -> Unit
 ) {
     val access = settings.access
-    SectionCard(
+    ExpandableSectionCard(
         title = stringResource(R.string.access_title),
-        subtitle = stringResource(R.string.access_subtitle)
+        subtitle = stringResource(R.string.access_subtitle),
+        summary = card.summary,
+        expanded = card.expanded,
+        highlighted = card.highlighted,
+        onToggle = card.onToggle
     ) {
         ToggleRow(
             title = stringResource(R.string.enable_access),
@@ -806,6 +959,67 @@ private fun TtlDialog(
         confirmButton = {
             TextButton(onClick = { parsed?.let(onConfirm) }, enabled = valid) {
                 Text(stringResource(R.string.save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        }
+    )
+}
+
+/** Salin sakelar utama ke server lain dalam akun yang sama. */
+@Composable
+private fun CopySettingsDialog(
+    servers: List<DnsServer>,
+    copying: Boolean,
+    onApply: (List<String>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var picked by remember { mutableStateOf<Set<String>>(emptySet()) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_copy_title)) },
+        text = {
+            Column {
+                Text(
+                    stringResource(R.string.settings_copy_sub),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Spacer(Modifier.height(8.dp))
+                if (servers.isEmpty()) {
+                    Text(
+                        stringResource(R.string.settings_copy_none),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                } else {
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        servers.forEach { server ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        picked = if (server.id in picked) picked - server.id
+                                        else picked + server.id
+                                    }
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(checked = server.id in picked, onCheckedChange = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(server.name, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onApply(picked.toList()) },
+                enabled = picked.isNotEmpty() && !copying
+            ) {
+                Text(stringResource(R.string.settings_copy_apply))
             }
         },
         dismissButton = {

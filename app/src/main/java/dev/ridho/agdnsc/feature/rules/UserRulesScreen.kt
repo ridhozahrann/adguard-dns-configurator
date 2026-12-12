@@ -3,6 +3,7 @@ package dev.ridho.agdnsc.feature.rules
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,15 +14,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,20 +49,24 @@ import dev.ridho.agdnsc.ui.components.Banner
 import dev.ridho.agdnsc.ui.components.ChipRow
 import dev.ridho.agdnsc.ui.components.ConfirmDialog
 import dev.ridho.agdnsc.ui.components.Divider
+import dev.ridho.agdnsc.ui.components.ScreenTopBar
 import dev.ridho.agdnsc.ui.components.SectionCard
 
 private enum class RulesTab { DOMAINS, PACKS, EDITOR }
 
 private data class PendingImportant(val domain: String)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UserRulesScreen(
     viewModel: UserRulesViewModel,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onMessage: (String) -> Unit = {}
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var tab by remember { mutableStateOf(RulesTab.DOMAINS) }
+    var menuOpen by remember { mutableStateOf(false) }
     var expandedPackId by remember { mutableStateOf<String?>(null) }
     var domain by remember { mutableStateOf("") }
     var allow by remember { mutableStateOf(false) }
@@ -65,6 +79,13 @@ fun UserRulesScreen(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let(viewModel::readImport) }
     val rulesFileName = stringResource(R.string.user_rules_file_name)
+
+    LaunchedEffect(state.error) {
+        state.error?.let {
+            onMessage(it)
+            viewModel.clearError()
+        }
+    }
 
     pendingImportant?.let { pending ->
         ConfirmDialog(
@@ -84,26 +105,51 @@ fun UserRulesScreen(
     val conflicts = RuleCodec.conflicts(state.rules)
     val otherCount = state.rules.size - domainRules.size
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .imePadding()
-            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
-            Spacer(Modifier.weight(1f))
-            if (state.pending || state.loading) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+    Column(modifier = modifier.fillMaxWidth()) {
+        ScreenTopBar(
+            title = stringResource(R.string.user_rules_screen_title),
+            onBack = onBack
+        ) {
+            Box {
+                IconButton(
+                    onClick = { menuOpen = true },
+                    enabled = !state.readOnly && !state.pending
+                ) {
+                    Icon(
+                        Icons.Filled.MoreVert,
+                        contentDescription = stringResource(R.string.more_actions)
+                    )
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.user_rules_export)) },
+                        onClick = {
+                            menuOpen = false
+                            exportLauncher.launch(rulesFileName)
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.user_rules_import)) },
+                        onClick = {
+                            menuOpen = false
+                            importLauncher.launch(arrayOf("text/plain"))
+                        }
+                    )
+                }
             }
         }
-
-        Text(
-            stringResource(R.string.user_rules_screen_title),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold
-        )
+        PullToRefreshBox(
+            isRefreshing = state.loading,
+            onRefresh = viewModel::refresh,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .imePadding()
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+        ) {
         Text(
             stringResource(R.string.user_rules_screen_subtitle, state.rules.size, state.maxRules),
             style = MaterialTheme.typography.bodySmall,
@@ -111,19 +157,6 @@ fun UserRulesScreen(
         )
 
         Spacer(Modifier.height(12.dp))
-
-        val error = state.error
-        if (error != null) {
-            Banner(error, isError = true)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                TextButton(onClick = viewModel::clearError) { Text(stringResource(R.string.dismiss)) }
-                TextButton(onClick = viewModel::refresh) { Text(stringResource(R.string.refresh)) }
-            }
-            Spacer(Modifier.height(8.dp))
-        }
 
         if (!state.rulesEnabled) {
             Banner(stringResource(R.string.user_rules_off_banner))
@@ -418,21 +451,6 @@ fun UserRulesScreen(
 
             Spacer(Modifier.height(12.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(
-                    onClick = { exportLauncher.launch(rulesFileName) },
-                    enabled = !state.readOnly && !state.pending
-                ) {
-                    Text(stringResource(R.string.user_rules_export))
-                }
-                TextButton(
-                    onClick = { importLauncher.launch(arrayOf("text/plain")) },
-                    enabled = !state.readOnly && !state.pending
-                ) {
-                    Text(stringResource(R.string.user_rules_import))
-                }
-            }
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
@@ -444,6 +462,8 @@ fun UserRulesScreen(
                     Text(stringResource(R.string.save))
                 }
             }
+        }
+        }
         }
         }
     }

@@ -18,14 +18,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,12 +38,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.ui.components.Banner
 import dev.ridho.agdnsc.ui.components.ChipRow
+import dev.ridho.agdnsc.ui.components.ScreenTopBar
 import dev.ridho.agdnsc.ui.components.SectionCard
 import dev.ridho.agdnsc.ui.components.shortCount
 import dev.ridho.agdnsc.ui.components.withSeparators
@@ -53,7 +60,8 @@ fun StatsScreen(
     viewModel: StatsViewModel,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    onOpenDomain: (String) -> Unit = {}
+    onOpenDomain: (String) -> Unit = {},
+    onMessage: (String) -> Unit = {}
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val exportLauncher = rememberLauncherForActivityResult(
@@ -61,10 +69,31 @@ fun StatsScreen(
     ) { uri -> uri?.let(viewModel::writeCsv) }
     val csvFileName = stringResource(R.string.stats_csv_file_name)
 
+    LaunchedEffect(state.error) {
+        state.error?.let {
+            onMessage(it)
+            viewModel.clearError()
+        }
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        ScreenTopBar(
+            title = stringResource(R.string.stats_title),
+            onBack = onBack
+        ) {
+            if (!state.loading && state.buckets.isNotEmpty()) {
+                IconButton(onClick = { exportLauncher.launch(csvFileName) }) {
+                    Icon(
+                        Icons.Filled.Share,
+                        contentDescription = stringResource(R.string.stats_csv_export)
+                    )
+                }
+            }
+        }
     PullToRefreshBox(
         isRefreshing = state.refreshing,
         onRefresh = viewModel::refresh,
-        modifier = modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth()
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
@@ -72,22 +101,6 @@ fun StatsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
-                    Spacer(Modifier.weight(1f))
-                    if (state.loading) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                    } else if (state.buckets.isNotEmpty()) {
-                        TextButton(onClick = { exportLauncher.launch(csvFileName) }) {
-                            Text(stringResource(R.string.stats_csv_export))
-                        }
-                    }
-                }
-                Text(
-                    stringResource(R.string.stats_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
                 Text(
                     stringResource(R.string.stats_subtitle),
                     style = MaterialTheme.typography.bodySmall,
@@ -118,22 +131,6 @@ fun StatsScreen(
                 }
             }
 
-            val error = state.error
-            if (error != null) {
-                item {
-                    Column {
-                        Banner(error, isError = true)
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                            TextButton(onClick = viewModel::clearError) {
-                                Text(stringResource(R.string.dismiss))
-                            }
-                            TextButton(onClick = viewModel::refresh) {
-                                Text(stringResource(R.string.refresh))
-                            }
-                        }
-                    }
-                }
-            }
 
             item {
                 SectionCard(
@@ -259,6 +256,7 @@ fun StatsScreen(
             )
         }
     }
+    }
 }
 
 private fun androidx.compose.foundation.lazy.LazyListScope.rankSection(
@@ -314,21 +312,41 @@ private fun TimelineChart(state: StatsUiState) {
     val max = state.maxQueries.coerceAtLeast(1)
     var selected by remember(state.buckets) { mutableStateOf<Int?>(null) }
     val bucket = selected?.let { state.buckets.getOrNull(it) }
+    // Pembaca layar tidak bisa membaca batang grafik, jadi isinya diringkas dalam teks.
+    val peak = state.buckets.maxByOrNull { it.queries }
+    val chartDescription = if (peak == null) {
+        stringResource(R.string.stats_empty)
+    } else {
+        stringResource(
+            R.string.stats_chart_summary,
+            state.buckets.size,
+            peak.queries.withSeparators(),
+            formatBucketTime(peak.timeMillis, state.timespan)
+        )
+    }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(110.dp),
+            .height(110.dp)
+            .semantics { contentDescription = chartDescription },
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         state.buckets.forEachIndexed { index, item ->
             val fraction = (item.queries.toFloat() / max.toFloat()).coerceIn(0f, 1f)
             val isSelected = selected == index
+            val barLabel = stringResource(
+                R.string.stats_bucket,
+                formatBucketTime(item.timeMillis, state.timespan),
+                item.queries.withSeparators(),
+                item.blocked.withSeparators()
+            )
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(fraction.coerceAtLeast(0.02f))
+                    .semantics { contentDescription = barLabel }
                     .background(
                         when {
                             isSelected -> MaterialTheme.colorScheme.tertiary

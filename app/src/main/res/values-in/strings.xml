@@ -329,12 +329,23 @@
     <string name="stats_total">Total %1$s</string>
     <string name="stats_bucket">%1$s · %2$s kueri · %3$s diblokir</string>
     <string name="stats_timeline_hint">Ketuk batang untuk detail</string>
+    <string name="settings_switches_summary">%1$d/%2$d aktif</string>
     <string name="stats_csv_export">Ekspor CSV</string>
     <string name="stats_csv_file_name">statistik-adguard-dns.csv</string>
     <string name="stats_csv_exported">Statistik sudah diekspor.</string>
     <string name="stats_csv_failed">File gagal ditulis.</string>
     <string name="settings_search">Cari pengaturan</string>
     <string name="settings_no_match">Tidak ada pengaturan yang cocok.</string>
+    <string name="settings_copy_title">Terapkan ke server lain</string>
+    <string name="settings_copy_sub">Hanya sakelar utama yang disalin. Daftar filter, aturan, jadwal, dan entri akses tidak berubah.</string>
+    <string name="settings_copy_apply">Terapkan</string>
+    <plurals name="settings_copy_done">
+        <item quantity="other">%1$d server diperbarui.</item>
+    </plurals>
+    <string name="settings_copy_partial">Berhasil %1$d · gagal %2$d</string>
+    <string name="settings_copy_none">Tidak ada server lain di akun ini.</string>
+    <string name="more_actions">Aksi lain</string>
+    <string name="stats_chart_summary">Grafik %1$d batang. Puncak %2$s kueri pada %3$s.</string>
     <string name="user_rules_export">Ekspor .txt</string>
     <string name="user_rules_import">Impor .txt</string>
     <string name="user_rules_file_name">aturan-pengguna.txt</string>

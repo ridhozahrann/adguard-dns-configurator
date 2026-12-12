@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,6 +36,7 @@ import dev.ridho.agdnsc.domain.model.FilterList
 import dev.ridho.agdnsc.domain.model.LicenseType
 import dev.ridho.agdnsc.ui.components.Banner
 import dev.ridho.agdnsc.ui.components.ChipRow
+import dev.ridho.agdnsc.ui.components.ScreenTopBar
 import dev.ridho.agdnsc.ui.components.SectionCard
 import dev.ridho.agdnsc.ui.components.ToggleRow
 
@@ -43,9 +45,17 @@ fun PresetsScreen(
     viewModel: PresetsViewModel,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    onOpenFilters: () -> Unit = {}
+    onOpenFilters: () -> Unit = {},
+    onMessage: (String) -> Unit = {}
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(state.error) {
+        state.error?.let {
+            onMessage(it)
+            viewModel.clearError()
+        }
+    }
     var guide by rememberSaveable { mutableStateOf(PresetGuide.YOKOFFING) }
     var expandedKind by rememberSaveable { mutableStateOf<PresetKind?>(null) }
 
@@ -68,24 +78,17 @@ fun PresetsScreen(
         )
     }
 
+    Column(modifier = modifier.fillMaxWidth()) {
+        ScreenTopBar(
+            title = stringResource(R.string.presets_title),
+            onBack = onBack
+        )
     LazyColumn(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onBack) { Text(stringResource(R.string.back)) }
-                Spacer(Modifier.weight(1f))
-                if (state.loading || state.applying) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                }
-            }
-            Text(
-                stringResource(R.string.presets_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold
-            )
             Text(
                 stringResource(R.string.presets_subtitle),
                 style = MaterialTheme.typography.bodySmall,
@@ -93,19 +96,6 @@ fun PresetsScreen(
             )
         }
 
-        val error = state.error
-        if (error != null) {
-            item {
-                Column {
-                    Banner(error, isError = true)
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = viewModel::clearError) {
-                            Text(stringResource(R.string.dismiss))
-                        }
-                    }
-                }
-            }
-        }
         if (state.readOnly) {
             item { Banner(stringResource(R.string.read_only)) }
         }
@@ -254,6 +244,7 @@ fun PresetsScreen(
                 }
             }
         }
+    }
     }
 }
 

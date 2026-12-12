@@ -182,6 +182,7 @@ fun AppShell(
             if (result == SnackbarResult.ActionPerformed) undo?.invoke()
         }
     }
+    val notify: (String) -> Unit = { message -> notifyAction(message, null) }
 
     LaunchedEffect(action.message, action.error) {
         val text = action.message ?: action.error ?: return@LaunchedEffect
@@ -311,17 +312,20 @@ fun AppShell(
                             queryLogViewModel.setFilter(domain)
                             homePage = HomePage.LOG
                         },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        onMessage = notify
                     )
                     HomePage.LOG -> QueryLogScreen(
                         viewModel = queryLogViewModel,
                         onBack = { homePage = HomePage.MAIN },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        onMessage = notify
                     )
                     HomePage.DEVICES -> DevicesScreen(
                         viewModel = devicesViewModel,
                         onBack = { homePage = HomePage.MAIN },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        onMessage = notify
                     )
                     HomePage.PRESETS -> PresetsScreen(
                         viewModel = presetsViewModel,
@@ -331,7 +335,8 @@ fun AppShell(
                             tab = 1
                             settingsPage = SettingsPage.FILTERS
                         },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        onMessage = notify
                     )
                 }
                 1 -> when (settingsPage) {
@@ -350,32 +355,38 @@ fun AppShell(
                     SettingsPage.FILTERS -> FilterListsScreen(
                         viewModel = filterListsViewModel,
                         onBack = { settingsPage = SettingsPage.SERVER },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        onMessage = notify
                     )
                     SettingsPage.RULES -> UserRulesScreen(
                         viewModel = userRulesViewModel,
                         onBack = { settingsPage = SettingsPage.SERVER },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        onMessage = notify
                     )
                     SettingsPage.SERVICES -> ParentalServicesScreen(
                         viewModel = parentalViewModel,
                         onBack = { settingsPage = SettingsPage.SERVER },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        onMessage = notify
                     )
                     SettingsPage.SCHEDULE -> ParentalScheduleScreen(
                         viewModel = parentalViewModel,
                         onBack = { settingsPage = SettingsPage.SERVER },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        onMessage = notify
                     )
                     SettingsPage.CATEGORIES -> ParentalCategoriesScreen(
                         viewModel = parentalViewModel,
                         onBack = { settingsPage = SettingsPage.SERVER },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        onMessage = notify
                     )
                     SettingsPage.ACCESS -> AccessSettingsScreen(
                         viewModel = accessViewModel,
                         onBack = { settingsPage = SettingsPage.SERVER },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        onMessage = notify
                     )
                 }
                 else -> AppSettingsScreen(

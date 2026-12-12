@@ -1,6 +1,7 @@
 package dev.ridho.agdnsc.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -180,7 +181,7 @@ fun Divider() = HorizontalDivider(
 )
 
 @Composable
-fun Banner(text: String, isError: Boolean = false) {
+fun Banner(text: String, isError: Boolean = false, onDismiss: (() -> Unit)? = null) {
     val container = if (isError) MaterialTheme.colorScheme.errorContainer
     else MaterialTheme.colorScheme.secondaryContainer
     val content = if (isError) MaterialTheme.colorScheme.onErrorContainer
@@ -193,7 +194,22 @@ fun Banner(text: String, isError: Boolean = false) {
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text, style = MaterialTheme.typography.bodySmall, color = content)
+        Text(
+            text,
+            style = MaterialTheme.typography.bodySmall,
+            color = content,
+            modifier = Modifier.weight(1f)
+        )
+        if (onDismiss != null) {
+            Text(
+                stringResource(R.string.dismiss),
+                style = MaterialTheme.typography.labelSmall,
+                color = content,
+                modifier = Modifier
+                    .clickable(onClick = onDismiss)
+                    .padding(start = 12.dp, top = 4.dp, bottom = 4.dp)
+            )
+        }
     }
 }
 

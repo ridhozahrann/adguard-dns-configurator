@@ -90,9 +90,6 @@
     <string name="conn_unknown">Not checked yet</string>
     <string name="check_again">Check again</string>
     <string name="connection_note">The test uses the system resolver. A VPN, DoH in the browser, or per-app DNS can change the result.</string>
-    <string name="manage_server_card">Manage server</string>
-    <string name="manage_server_card_sub">All settings are in the Settings tab.</string>
-    <string name="open_settings">Open all settings</string>
     <string name="home_disclaimer">This app is not affiliated with AdGuard. The connection check can differ if you use a VPN or DoH in the browser.</string>
 
     <!-- Health findings -->
@@ -192,7 +189,6 @@
     <string name="enable_user_rules">Enable user rules</string>
     <string name="enable_user_rules_sub">Turn off for a while without deleting the rules.</string>
     <string name="rule_count">Rule count</string>
-    <string name="editor_later">The rule editor arrives in a later release (M2).</string>
     <string name="access_title">Access settings</string>
     <string name="access_subtitle">Limit which clients may use this server.</string>
     <string name="enable_access">Enable access settings</string>
@@ -250,14 +246,11 @@
     <string name="err_field_required">A required field is empty.</string>
     <string name="err_field_wrong">The value is not valid.</string>
     <string name="err_http">Request failed (HTTP %1$d).</string>
-    <string name="err_no_account">No accessible account.</string>
-    <string name="err_server_name_required">Server name is required.</string>
     <string name="back">Back</string>
     <string name="filter_lists_title">Filter lists</string>
     <string name="filter_lists_subtitle">%1$d of %2$d enabled</string>
     <string name="filter_lists_global_off">All filters are off for this server. Turn on the Filtering switch on the Settings tab to use them.</string>
     <string name="search_filter">Search filter</string>
-    <string name="filter_all_categories">All</string>
     <string name="filter_catalog_empty">No filter list yet.</string>
     <string name="no_filter_match">No filter matches the search.</string>
     <string name="custom_badge">Custom</string>
@@ -302,7 +295,6 @@
     <string name="schedule_dialog_help">Use HH:MM (24-hour). Start must be before end.</string>
     <string name="time_from">From</string>
     <string name="time_to">To</string>
-    <string name="time_order_invalid">Start must be before end.</string>
     <string name="day_monday">Monday</string>
     <string name="day_tuesday">Tuesday</string>
     <string name="day_wednesday">Wednesday</string>
@@ -321,11 +313,6 @@
     <string name="no_entries">None yet.</string>
     <string name="entry_count">%1$d entries</string>
     <string name="access_off_banner">Access rules are off for this server.</string>
-    <string name="activity_title">Activity</string>
-    <string name="activity_subtitle">Stats, query log, and devices</string>
-    <string name="open_stats">Stats</string>
-    <string name="open_query_log">Log</string>
-    <string name="open_devices">Devices</string>
     <string name="stats_title">Statistics</string>
     <string name="stats_subtitle">Traffic on this server.</string>
     <string name="stats_summary">Summary</string>
@@ -342,6 +329,19 @@
     <string name="stats_total">Total %1$s</string>
     <string name="stats_bucket">%1$s · %2$s queries · %3$s blocked</string>
     <string name="stats_timeline_hint">Tap a bar for details</string>
+    <string name="stats_csv_export">Export CSV</string>
+    <string name="stats_csv_file_name">adguard-dns-stats.csv</string>
+    <string name="stats_csv_exported">Statistics exported.</string>
+    <string name="stats_csv_failed">Could not export the file.</string>
+    <string name="settings_search">Search settings</string>
+    <string name="settings_no_match">No setting matches your search.</string>
+    <string name="user_rules_export">Export .txt</string>
+    <string name="user_rules_import">Import .txt</string>
+    <string name="user_rules_file_name">user-rules.txt</string>
+    <string name="user_rules_exported">Rules exported.</string>
+    <string name="user_rules_imported">Rules added to the editor. Tap Save to apply.</string>
+    <string name="user_rules_import_failed">Could not read the file.</string>
+    <string name="user_rules_import_too_many">Rules exceed the limit of %1$d.</string>
     <string name="timespan_24h">24 h</string>
     <string name="timespan_7d">7 d</string>
     <string name="timespan_30d">30 d</string>
@@ -361,8 +361,6 @@
     <string name="devices_empty">No device yet.</string>
     <string name="devices_unknown_type">Unknown type</string>
     <string name="presets_title">Presets</string>
-    <string name="presets_short">Ready-made configurations with a preview before apply.</string>
-    <string name="presets_open">Open presets</string>
     <string name="presets_subtitle">Each preset shows its changes before it is applied. User rules and filters are kept.</string>
     <string name="preset_set_forget">Set &amp; Forget</string>
     <string name="preset_set_forget_desc">Protection on, safe browsing on, ad filters on, NULL IP blocking, parental off.</string>
@@ -492,7 +490,6 @@
     <string name="query_log_status_blocked">Blocked</string>
     <string name="query_log_status_allowed">Allowed</string>
     <string name="timespan_1h">1 h</string>
-    <string name="query_log_device">Device</string>
     <string name="query_log_all_devices">All devices</string>
     <string name="query_log_load_more">Load more</string>
     <string name="query_log_allow">Allow</string>
@@ -512,7 +509,6 @@
     <string name="stats_top_countries_sub">Server response countries</string>
     <string name="stats_top_filters">Top filters</string>
     <string name="stats_top_filters_sub">Filters that blocked the most</string>
-    <string name="stats_blocked_count">%1$s blocked</string>
 
     <!-- User rules: domain mode and guardrails -->
     <string name="user_rules_mode_domains">Domains</string>
@@ -670,7 +666,6 @@
     <string name="settings_simple_note">Simple mode. Switch to Advanced in the App tab to edit every toggle.</string>
     <string name="settings_open_app">Open App settings</string>
     <string name="summary_safebrowsing">Safe Browsing</string>
-    <string name="summary_safebrowsing_sub">Dangerous domains, NRD, homoglyph, and typosquatting.</string>
     <string name="state_on">On</string>
     <string name="state_off">Off</string>
     <string name="preset_result_summary">%1$d filters enabled · %2$d turned off</string>

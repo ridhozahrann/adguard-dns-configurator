@@ -90,9 +90,6 @@
     <string name="conn_unknown">Belum dicek</string>
     <string name="check_again">Cek ulang</string>
     <string name="connection_note">Tes memakai resolver sistem. VPN, DoH di browser, atau DNS per aplikasi dapat mengubah hasil.</string>
-    <string name="manage_server_card">Kelola server</string>
-    <string name="manage_server_card_sub">Pengaturan lengkap ada di tab Setelan.</string>
-    <string name="open_settings">Buka semua pengaturan</string>
     <string name="home_disclaimer">Aplikasi tidak berafiliasi dengan AdGuard. Hasil cek koneksi dapat berbeda bila memakai VPN atau DoH di browser.</string>
 
     <!-- Health findings -->
@@ -192,7 +189,6 @@
     <string name="enable_user_rules">Aktifkan aturan pengguna</string>
     <string name="enable_user_rules_sub">Matikan sementara tanpa menghapus aturan.</string>
     <string name="rule_count">Jumlah aturan</string>
-    <string name="editor_later">Editor aturan hadir di rilis berikutnya (M2).</string>
     <string name="access_title">Access settings</string>
     <string name="access_subtitle">Batasi klien yang boleh memakai server ini.</string>
     <string name="enable_access">Aktifkan access settings</string>
@@ -250,14 +246,11 @@
     <string name="err_field_required">Ada kolom yang wajib diisi.</string>
     <string name="err_field_wrong">Nilai tidak valid.</string>
     <string name="err_http">Permintaan gagal (HTTP %1$d).</string>
-    <string name="err_no_account">Tidak ada akun yang bisa diakses.</string>
-    <string name="err_server_name_required">Nama server wajib diisi.</string>
     <string name="back">Kembali</string>
     <string name="filter_lists_title">Daftar filter</string>
     <string name="filter_lists_subtitle">%1$d dari %2$d aktif</string>
     <string name="filter_lists_global_off">Semua filter mati untuk server ini. Nyalakan sakelar Filtering di tab Settings untuk memakainya.</string>
     <string name="search_filter">Cari filter</string>
-    <string name="filter_all_categories">Semua</string>
     <string name="filter_catalog_empty">Belum ada daftar filter.</string>
     <string name="no_filter_match">Tidak ada filter yang cocok.</string>
     <string name="custom_badge">Kustom</string>
@@ -302,7 +295,6 @@
     <string name="schedule_dialog_help">Pakai format HH:MM (24 jam). Waktu mulai harus sebelum waktu selesai.</string>
     <string name="time_from">Mulai</string>
     <string name="time_to">Selesai</string>
-    <string name="time_order_invalid">Waktu mulai harus sebelum waktu selesai.</string>
     <string name="day_monday">Senin</string>
     <string name="day_tuesday">Selasa</string>
     <string name="day_wednesday">Rabu</string>
@@ -321,11 +313,6 @@
     <string name="no_entries">Belum ada.</string>
     <string name="entry_count">%1$d entri</string>
     <string name="access_off_banner">Aturan akses mati untuk server ini.</string>
-    <string name="activity_title">Aktivitas</string>
-    <string name="activity_subtitle">Statistik, log, dan perangkat</string>
-    <string name="open_stats">Statistik</string>
-    <string name="open_query_log">Log</string>
-    <string name="open_devices">Perangkat</string>
     <string name="stats_title">Statistik</string>
     <string name="stats_subtitle">Trafik di server ini.</string>
     <string name="stats_summary">Ringkasan</string>
@@ -342,6 +329,19 @@
     <string name="stats_total">Total %1$s</string>
     <string name="stats_bucket">%1$s · %2$s kueri · %3$s diblokir</string>
     <string name="stats_timeline_hint">Ketuk batang untuk detail</string>
+    <string name="stats_csv_export">Ekspor CSV</string>
+    <string name="stats_csv_file_name">statistik-adguard-dns.csv</string>
+    <string name="stats_csv_exported">Statistik sudah diekspor.</string>
+    <string name="stats_csv_failed">File gagal ditulis.</string>
+    <string name="settings_search">Cari pengaturan</string>
+    <string name="settings_no_match">Tidak ada pengaturan yang cocok.</string>
+    <string name="user_rules_export">Ekspor .txt</string>
+    <string name="user_rules_import">Impor .txt</string>
+    <string name="user_rules_file_name">aturan-pengguna.txt</string>
+    <string name="user_rules_exported">Aturan sudah diekspor.</string>
+    <string name="user_rules_imported">Aturan ditambahkan ke editor. Ketuk Simpan.</string>
+    <string name="user_rules_import_failed">File tidak bisa dibaca.</string>
+    <string name="user_rules_import_too_many">Aturan melebihi batas %1$d.</string>
     <string name="timespan_24h">24 jam</string>
     <string name="timespan_7d">7 hari</string>
     <string name="timespan_30d">30 hari</string>
@@ -361,8 +361,6 @@
     <string name="devices_empty">Belum ada perangkat.</string>
     <string name="devices_unknown_type">Tipe tidak diketahui</string>
     <string name="presets_title">Preset</string>
-    <string name="presets_short">Konfigurasi siap pakai dengan pratinjau sebelum diterapkan.</string>
-    <string name="presets_open">Buka preset</string>
     <string name="presets_subtitle">Setiap preset menampilkan perubahannya sebelum diterapkan. User rules dan filter tidak dihapus.</string>
     <string name="preset_set_forget">Set &amp; Forget</string>
     <string name="preset_set_forget_desc">Proteksi nyala, safebrowsing nyala, filter iklan nyala, blokir NULL IP, parental mati.</string>
@@ -492,7 +490,6 @@
     <string name="query_log_status_blocked">Diblokir</string>
     <string name="query_log_status_allowed">Diizinkan</string>
     <string name="timespan_1h">1 jam</string>
-    <string name="query_log_device">Perangkat</string>
     <string name="query_log_all_devices">Semua perangkat</string>
     <string name="query_log_load_more">Muat lagi</string>
     <string name="query_log_allow">Izin</string>
@@ -512,7 +509,6 @@
     <string name="stats_top_countries_sub">Negara respons server</string>
     <string name="stats_top_filters">Filter teratas</string>
     <string name="stats_top_filters_sub">Filter yang paling banyak memblokir</string>
-    <string name="stats_blocked_count">%1$s diblokir</string>
 
     <!-- Aturan pengguna: mode domain dan pengaman -->
     <string name="user_rules_mode_domains">Domain</string>
@@ -670,7 +666,6 @@
     <string name="settings_simple_note">Mode Simple. Beralih ke Advanced di tab Aplikasi untuk mengubah semua toggle.</string>
     <string name="settings_open_app">Buka Setelan Aplikasi</string>
     <string name="summary_safebrowsing">Safe Browsing</string>
-    <string name="summary_safebrowsing_sub">Domain berbahaya, NRD, homoglyph, dan typosquatting.</string>
     <string name="state_on">Aktif</string>
     <string name="state_off">Nonaktif</string>
     <string name="preset_result_summary">%1$d filter aktif · %2$d dimatikan</string>

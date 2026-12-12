@@ -1,7 +1,9 @@
 package dev.ridho.agdnsc.feature.stats
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.core.network.ApiResult
 import dev.ridho.agdnsc.core.network.ErrorMapper
 import dev.ridho.agdnsc.di.AppContainer
@@ -10,6 +12,7 @@ import dev.ridho.agdnsc.domain.model.RankItem
 import dev.ridho.agdnsc.domain.model.SessionStatus
 import dev.ridho.agdnsc.domain.model.StatsBucket
 import dev.ridho.agdnsc.domain.model.StatsSummary
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,6 +20,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.Instant
 
 enum class StatsTimespan(val apiValue: String) {
     DAY("LAST_HOUR_24"),
@@ -38,6 +43,7 @@ data class StatsUiState(
     val summary: StatsSummary = StatsSummary(),
     val serverId: String? = null,
     val refreshing: Boolean = false,
+    val message: String? = null,
     val error: String? = null
 ) {
     val maxQueries: Long get() = buckets.maxOfOrNull { it.queries } ?: 0
@@ -77,6 +83,68 @@ class StatsViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun clearError() = _state.update { it.copy(error = null) }
+
+    fun clearMessage() = _state.update { it.copy(message = null) }
+
+    /** Tulis ringkasan, deret waktu, dan semua peringkat ke satu file CSV. */
+    fun writeCsv(uri: Uri) {
+        val snapshot = _state.value
+        viewModelScope.launch {
+            val text = buildCsv(snapshot)
+            val written = withContext(Dispatchers.IO) {
+                runCatching {
+                    container.appContext.contentResolver.openOutputStream(uri)?.use { stream ->
+                        stream.write(text.toByteArray())
+                    } ?: false
+                }.isSuccess
+            }
+            _state.update {
+                it.copy(
+                    message = if (written) {
+                        container.appContext.getString(R.string.stats_csv_exported)
+                    } else {
+                        null
+                    },
+                    error = if (written) null else container.appContext.getString(R.string.stats_csv_failed)
+                )
+            }
+        }
+    }
+
+    private fun buildCsv(state: StatsUiState): String = buildString {
+        appendLine("section,label,queries,blocked")
+        appendLine("summary,total,${state.summary.queries},${state.summary.blocked}")
+        state.buckets.forEach { bucket ->
+            appendLine(
+                "time,${Instant.ofEpochMilli(bucket.timeMillis)},${bucket.queries},${bucket.blocked}"
+            )
+        }
+        state.domains.forEach { row ->
+            appendLine("domain,${csvCell(row.domain)},${row.queries},${row.blocked}")
+        }
+        state.devices.forEach { row ->
+            appendLine("device,${csvCell(row.label)},${row.queries},${row.blocked}")
+        }
+        state.companies.forEach { row ->
+            appendLine("company,${csvCell(row.label)},${row.queries},${row.blocked}")
+        }
+        state.categories.forEach { row ->
+            appendLine("category,${csvCell(row.label)},${row.queries},${row.blocked}")
+        }
+        state.countries.forEach { row ->
+            appendLine("country,${csvCell(row.label)},${row.queries},${row.blocked}")
+        }
+        state.filters.forEach { row ->
+            appendLine("filter,${csvCell(row.label)},${row.queries},${row.blocked}")
+        }
+    }
+
+    private fun csvCell(value: String): String =
+        if (value.any { it == ',' || it == '"' || it == '\n' }) {
+            "\"" + value.replace("\"", "\"\"") + "\""
+        } else {
+            value
+        }
 
     private suspend fun load(serverId: String?, timespan: StatsTimespan) {
         _state.update { it.copy(loading = true) }

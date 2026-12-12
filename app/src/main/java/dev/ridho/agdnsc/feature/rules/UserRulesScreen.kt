@@ -1,5 +1,7 @@
 package dev.ridho.agdnsc.feature.rules
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,6 +58,13 @@ fun UserRulesScreen(
     var allow by remember { mutableStateOf(false) }
     var invalid by remember { mutableStateOf(false) }
     var pendingImportant by remember { mutableStateOf<PendingImportant?>(null) }
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri -> uri?.let(viewModel::writeExport) }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let(viewModel::readImport) }
+    val rulesFileName = stringResource(R.string.user_rules_file_name)
 
     pendingImportant?.let { pending ->
         ConfirmDialog(
@@ -385,6 +394,16 @@ fun UserRulesScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
+                state.message == "export_ok" -> Text(
+                    stringResource(R.string.user_rules_exported),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                state.message == "import_ok" -> Text(
+                    stringResource(R.string.user_rules_imported),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
                 state.message != null -> Text(
                     stringResource(R.string.user_rules_saved),
                     style = MaterialTheme.typography.bodySmall,
@@ -398,6 +417,21 @@ fun UserRulesScreen(
             }
 
             Spacer(Modifier.height(12.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(
+                    onClick = { exportLauncher.launch(rulesFileName) },
+                    enabled = !state.readOnly && !state.pending
+                ) {
+                    Text(stringResource(R.string.user_rules_export))
+                }
+                TextButton(
+                    onClick = { importLauncher.launch(arrayOf("text/plain")) },
+                    enabled = !state.readOnly && !state.pending
+                ) {
+                    Text(stringResource(R.string.user_rules_import))
+                }
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

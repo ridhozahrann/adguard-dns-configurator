@@ -138,6 +138,7 @@ fun AppShell(
     var settingsPage by rememberSaveable { mutableStateOf(SettingsPage.SERVER) }
     var homePage by rememberSaveable { mutableStateOf(HomePage.MAIN) }
     var switcherOpen by remember { mutableStateOf(false) }
+    var readOnlyDismissed by rememberSaveable { mutableStateOf(false) }
     var managerOpen by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -274,9 +275,12 @@ fun AppShell(
                 }
             }
 
-            if (readOnly) {
+            if (readOnly && !readOnlyDismissed) {
                 Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                    Banner(stringResource(R.string.read_only_account))
+                    Banner(
+                        stringResource(R.string.read_only_account),
+                        onDismiss = { readOnlyDismissed = true }
+                    )
                 }
             }
 

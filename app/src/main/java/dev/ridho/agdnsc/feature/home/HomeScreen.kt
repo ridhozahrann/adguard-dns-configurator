@@ -70,11 +70,11 @@ fun HomeScreen(
     onOpenQueryLog: () -> Unit,
     onOpenDevices: () -> Unit,
     onOpenPresets: () -> Unit,
+    onNotify: (String, (() -> Unit)?) -> Unit,
+    modifier: Modifier = Modifier,
     onOpenFilters: () -> Unit = {},
     onOpenUserRules: () -> Unit = {},
-    onManageServers: () -> Unit = {},
-    onNotify: (String, (() -> Unit)?) -> Unit,
-    modifier: Modifier = Modifier
+    onManageServers: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var confirmProtectionOff by remember { mutableStateOf(false) }

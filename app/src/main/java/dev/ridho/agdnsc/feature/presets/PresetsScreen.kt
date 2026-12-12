@@ -42,8 +42,8 @@ import dev.ridho.agdnsc.ui.components.ToggleRow
 fun PresetsScreen(
     viewModel: PresetsViewModel,
     onBack: () -> Unit,
-    onOpenFilters: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenFilters: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var guide by rememberSaveable { mutableStateOf(PresetGuide.YOKOFFING) }

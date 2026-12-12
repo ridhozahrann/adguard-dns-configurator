@@ -1,12 +1,15 @@
 package dev.ridho.agdnsc.feature.rules
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.core.network.ApiResult
 import dev.ridho.agdnsc.core.network.ErrorMapper
 import dev.ridho.agdnsc.data.mapper.DnsSettingsPatch
 import dev.ridho.agdnsc.di.AppContainer
 import dev.ridho.agdnsc.domain.model.SessionStatus
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,6 +17,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class UserRulesUiState(
     val loading: Boolean = true,
@@ -101,6 +105,65 @@ class UserRulesViewModel(private val container: AppContainer) : ViewModel() {
 
     fun clearError() = _state.update { it.copy(error = null) }
 
+    /** Simpan aturan yang sudah tersimpan ke file TXT, satu aturan per baris. */
+    fun writeExport(uri: Uri) {
+        val rules = _state.value.savedRules
+        viewModelScope.launch {
+            val written = withContext(Dispatchers.IO) {
+                runCatching {
+                    container.appContext.contentResolver.openOutputStream(uri)?.use { stream ->
+                        stream.write(rules.joinToString("\n").toByteArray())
+                    } ?: false
+                }.isSuccess
+            }
+            _state.update {
+                it.copy(
+                    message = if (written) EXPORT_OK else null,
+                    error = if (written) null else {
+                        container.appContext.getString(R.string.user_rules_import_failed)
+                    }
+                )
+            }
+        }
+    }
+
+    /** Gabungkan aturan dari file TXT ke draft, tanpa duplikat. */
+    fun readImport(uri: Uri) {
+        val current = _state.value
+        if (current.readOnly || current.pending) return
+        viewModelScope.launch {
+            val text = withContext(Dispatchers.IO) {
+                runCatching {
+                    container.appContext.contentResolver.openInputStream(uri)
+                        ?.bufferedReader()
+                        ?.use { it.readText() }
+                }.getOrNull()
+            }
+            if (text == null) {
+                _state.update {
+                    it.copy(error = container.appContext.getString(R.string.user_rules_import_failed))
+                }
+                return@launch
+            }
+            val incoming = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }
+            val merged = (current.rules + incoming).distinct()
+            if (merged.size > current.maxRules) {
+                _state.update {
+                    it.copy(
+                        error = container.appContext.getString(
+                            R.string.user_rules_import_too_many,
+                            current.maxRules
+                        )
+                    )
+                }
+                return@launch
+            }
+            _state.update {
+                it.copy(draft = merged.joinToString("\n"), message = IMPORT_OK, error = null)
+            }
+        }
+    }
+
     fun save() {
         val current = _state.value
         if (current.readOnly || current.pending || !current.canSave) return
@@ -183,5 +246,7 @@ class UserRulesViewModel(private val container: AppContainer) : ViewModel() {
 
     private companion object {
         const val SAVED = "SAVED"
+        const val EXPORT_OK = "export_ok"
+        const val IMPORT_OK = "import_ok"
     }
 }

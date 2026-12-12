@@ -1,5 +1,6 @@
 package dev.ridho.agdnsc.feature.querylog
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -330,8 +331,13 @@ private fun QueryLogRow(
 
 // Satu instance format dipakai ulang. Membuat SimpleDateFormat per baris mahal
 // dan hanya terjadi di main thread.
+@SuppressLint("ConstantLocale")
 private val timeOfDayFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
+
+@SuppressLint("ConstantLocale")
 private val shortDateTimeFormat = SimpleDateFormat("d MMM HH:mm", Locale.getDefault())
+
+@SuppressLint("ConstantLocale")
 private val fullDateTimeFormat = SimpleDateFormat("d MMM yyyy HH:mm", Locale.getDefault())
 
 private fun formatTime(millis: Long): String {

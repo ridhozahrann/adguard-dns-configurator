@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +60,59 @@ fun SettingsScreen(
     val settings = state.settings
     var showTtlDialog by remember { mutableStateOf(false) }
     var confirmModeOff by remember { mutableStateOf(false) }
+    var search by rememberSaveable { mutableStateOf("") }
+
+    // Kata kunci per kartu. Kartu yang tidak cocok dengan pencarian disembunyikan.
+    val protectionKeys = listOf(
+        stringResource(R.string.protection_title),
+        stringResource(R.string.block_ads),
+        stringResource(R.string.ttl_label)
+    )
+    val privacyKeys = listOf(
+        stringResource(R.string.privacy_title),
+        stringResource(R.string.chrome_prefetch),
+        stringResource(R.string.firefox_canary),
+        stringResource(R.string.private_relay),
+        stringResource(R.string.ip_log),
+        stringResource(R.string.auto_connect)
+    )
+    val safebrowsingKeys = listOf(
+        stringResource(R.string.safebrowsing_title),
+        stringResource(R.string.enable_safebrowsing),
+        stringResource(R.string.block_dangerous),
+        stringResource(R.string.block_nrd),
+        stringResource(R.string.homoglyph),
+        stringResource(R.string.typosquatting),
+        stringResource(R.string.blocking_mode)
+    )
+    val filterKeys = listOf(
+        stringResource(R.string.filters_title),
+        stringResource(R.string.enable_all_filters),
+        stringResource(R.string.installed_filters)
+    )
+    val parentalKeys = listOf(
+        stringResource(R.string.parental_title),
+        stringResource(R.string.enable_parental),
+        stringResource(R.string.block_adult),
+        stringResource(R.string.safe_search),
+        stringResource(R.string.youtube_safe)
+    )
+    val rulesKeys = listOf(
+        stringResource(R.string.user_rules_title),
+        stringResource(R.string.enable_user_rules),
+        stringResource(R.string.rule_count)
+    )
+    val accessKeys = listOf(
+        stringResource(R.string.access_title),
+        stringResource(R.string.enable_access),
+        stringResource(R.string.block_scanners),
+        stringResource(R.string.allowed_clients)
+    )
+    val needle = search.trim().lowercase()
+    val anyCardVisible = needle.isEmpty() || listOf(
+        protectionKeys, privacyKeys, safebrowsingKeys, filterKeys,
+        parentalKeys, rulesKeys, accessKeys
+    ).any { keys -> keys.any { it.lowercase().contains(needle) } }
 
     LaunchedEffect(state.error) {
         state.error?.let {
@@ -133,6 +187,16 @@ fun SettingsScreen(
             }
         }
 
+        item {
+            OutlinedTextField(
+                value = search,
+                onValueChange = { search = it },
+                label = { Text(stringResource(R.string.settings_search)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
         if (settings == null) {
             item {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
@@ -149,7 +213,7 @@ fun SettingsScreen(
             return@LazyColumn
         }
 
-        item {
+        showCard(protectionKeys, needle) {
             ProtectionSection(
                 settings = settings,
                 readOnly = state.readOnly,
@@ -160,7 +224,7 @@ fun SettingsScreen(
         }
 
         if (state.advanced) {
-            item {
+            showCard(privacyKeys, needle) {
                 PrivacySection(
                     settings = settings,
                     advanced = true,
@@ -170,7 +234,7 @@ fun SettingsScreen(
                 )
             }
 
-            item {
+            showCard(safebrowsingKeys, needle) {
                 SafebrowsingSection(
                     settings = settings,
                     readOnly = state.readOnly,
@@ -184,7 +248,7 @@ fun SettingsScreen(
             }
         }
 
-        item {
+        showCard(filterKeys, needle) {
             FilterSection(
                 settings = settings,
                 readOnly = state.readOnly,
@@ -195,7 +259,7 @@ fun SettingsScreen(
         }
 
         if (state.advanced) {
-            item {
+            showCard(parentalKeys, needle) {
                 ParentalSection(
                     settings = settings,
                     readOnly = state.readOnly,
@@ -207,7 +271,7 @@ fun SettingsScreen(
                 )
             }
 
-            item {
+            showCard(rulesKeys, needle) {
                 UserRulesSection(
                     settings = settings,
                     readOnly = state.readOnly,
@@ -217,7 +281,7 @@ fun SettingsScreen(
                 )
             }
 
-            item {
+            showCard(accessKeys, needle) {
                 AccessSection(
                     settings = settings,
                     readOnly = state.readOnly,
@@ -227,7 +291,7 @@ fun SettingsScreen(
                 )
             }
         } else {
-            item {
+            showCard(filterKeys + rulesKeys, needle) {
                 SimpleSummarySection(
                     settings = settings,
                     onOpenFilters = onOpenFilters,
@@ -235,6 +299,16 @@ fun SettingsScreen(
                     onOpenServices = onOpenServices,
                     onOpenSchedule = onOpenSchedule,
                     onOpenCategories = onOpenCategories
+                )
+            }
+        }
+
+        if (!anyCardVisible) {
+            item {
+                Text(
+                    stringResource(R.string.settings_no_match),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -488,6 +562,15 @@ private fun SafebrowsingSection(
                 }
         }
     }
+}
+
+/** Tambah kartu hanya jika kata kuncinya cocok dengan pencarian. */
+private fun androidx.compose.foundation.lazy.LazyListScope.showCard(
+    keys: List<String>,
+    needle: String,
+    content: @Composable () -> Unit
+) {
+    if (needle.isEmpty() || keys.any { it.lowercase().contains(needle) }) item { content() }
 }
 
 private fun blockingModeLabel(mode: BlockingMode): Int = when (mode) {

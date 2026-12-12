@@ -1,5 +1,8 @@
 package dev.ridho.agdnsc.feature.stats
 
+import android.annotation.SuppressLint
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,10 +52,14 @@ import java.util.Locale
 fun StatsScreen(
     viewModel: StatsViewModel,
     onBack: () -> Unit,
-    onOpenDomain: (String) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenDomain: (String) -> Unit = {}
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri -> uri?.let(viewModel::writeCsv) }
+    val csvFileName = stringResource(R.string.stats_csv_file_name)
 
     PullToRefreshBox(
         isRefreshing = state.refreshing,
@@ -70,6 +77,10 @@ fun StatsScreen(
                     Spacer(Modifier.weight(1f))
                     if (state.loading) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else if (state.buckets.isNotEmpty()) {
+                        TextButton(onClick = { exportLauncher.launch(csvFileName) }) {
+                            Text(stringResource(R.string.stats_csv_export))
+                        }
                     }
                 }
                 Text(
@@ -92,6 +103,17 @@ fun StatsScreen(
                             onClick = { viewModel.setTimespan(span) },
                             label = { Text(stringResource(timespanLabel(span))) }
                         )
+                    }
+                }
+            }
+
+            state.message?.let { message ->
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(modifier = Modifier.weight(1f)) { Banner(message) }
+                        TextButton(onClick = viewModel::clearMessage) {
+                            Text(stringResource(R.string.dismiss))
+                        }
                     }
                 }
             }
@@ -354,7 +376,11 @@ private fun TimelineChart(state: StatsUiState) {
     )
 }
 
+// Dibuat sekali dengan locale saat layar dibuka; mengganti bahasa butuh mulai ulang.
+@SuppressLint("ConstantLocale")
 private val bucketHourFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
+
+@SuppressLint("ConstantLocale")
 private val bucketDateFormat = SimpleDateFormat("d MMM HH:mm", Locale.getDefault())
 
 private fun formatBucketTime(millis: Long, span: StatsTimespan): String {

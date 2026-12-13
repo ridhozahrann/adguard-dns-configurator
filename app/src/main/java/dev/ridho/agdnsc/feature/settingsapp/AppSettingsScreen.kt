@@ -40,6 +40,7 @@ import dev.ridho.agdnsc.feature.backup.BackupViewModel
 import dev.ridho.agdnsc.ui.components.ConfirmDialog
 import dev.ridho.agdnsc.ui.components.ChipRow
 import dev.ridho.agdnsc.ui.components.KeyValueRow
+import dev.ridho.agdnsc.ui.components.ScreenTopBar
 import dev.ridho.agdnsc.ui.components.SectionCard
 import dev.ridho.agdnsc.ui.components.ToggleRow
 
@@ -48,7 +49,9 @@ fun AppSettingsScreen(
     viewModel: AppSettingsViewModel,
     backupViewModel: BackupViewModel,
     onSignOut: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onCompareServers: (() -> Unit)? = null,
+    onBack: (() -> Unit)? = null
 ) {
     val theme by viewModel.themeMode.collectAsStateWithLifecycle()
     val advanced by viewModel.advancedMode.collectAsStateWithLifecycle()
@@ -111,8 +114,12 @@ fun AppSettingsScreen(
         )
     }
 
+    Column(modifier = modifier.fillMaxWidth()) {
+        if (onBack != null) {
+            ScreenTopBar(title = stringResource(R.string.nav_app), onBack = onBack)
+        }
     LazyColumn(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.weight(1f).fillMaxWidth(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -226,6 +233,11 @@ fun AppSettingsScreen(
                         onClick = { importLauncher.launch(arrayOf("application/json", "text/plain")) },
                         enabled = !backup.working
                     ) { Text(stringResource(R.string.backup_import)) }
+                    if (onCompareServers != null) {
+                        TextButton(onClick = onCompareServers) {
+                            Text(stringResource(R.string.compare_servers_button))
+                        }
+                    }
                 }
                 Text(
                     stringResource(R.string.backup_warning),
@@ -348,6 +360,13 @@ fun AppSettingsScreen(
                         }
                     }
                 }
+                update.latest?.sha256?.let { sha ->
+                    Text(
+                        stringResource(R.string.update_sha256, sha),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 if (update.checking) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                 }
@@ -380,6 +399,7 @@ fun AppSettingsScreen(
                 )
             }
         }
+    }
     }
 }
 

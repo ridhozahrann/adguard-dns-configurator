@@ -167,7 +167,10 @@ object HealthAudit {
             )
         }
 
-        return HealthReport(score = score.coerceIn(0, 100), findings = findings)
+        return HealthReport(
+            score = score.coerceIn(0, 100),
+            findings = findings.sortedByDescending { it.severity.ordinal }
+        )
     }
 
     /**

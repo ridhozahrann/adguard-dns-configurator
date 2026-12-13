@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 enum class LogStatus(val apiStatuses: List<String>) {
@@ -31,6 +32,14 @@ enum class LogTimespan(val apiValue: String) {
     WEEK("LAST_DAYS_7")
 }
 
+data class LogSummary(
+    val total: Int,
+    val blocked: Int,
+    val allowed: Int,
+    val blockedPercent: Int,
+    val topBlocked: List<Pair<String, Int>>
+)
+
 data class QueryLogUiState(
     val loading: Boolean = true,
     val loadingMore: Boolean = false,
@@ -39,12 +48,17 @@ data class QueryLogUiState(
     val status: LogStatus = LogStatus.ALL,
     val timespan: LogTimespan = LogTimespan.DAY,
     val deviceId: String? = null,
+    val categoryFilter: String? = null,
+    val countryFilter: String? = null,
     val devices: List<Device> = emptyList(),
+    val filterNames: Map<String, String> = emptyMap(),
     val serverId: String? = null,
     val readOnly: Boolean = false,
     val clearing: Boolean = false,
     val cleared: Boolean = false,
     val refreshing: Boolean = false,
+    val liveEnabled: Boolean = false,
+    val liveIntervalSec: Int = 15,
     val nextCursor: String? = null,
     val error: String? = null,
     val message: String? = null
@@ -57,6 +71,37 @@ data class QueryLogUiState(
         }
 
     val hasMore: Boolean get() = nextCursor != null
+
+    val availableCategories: List<String>
+        get() = entries.mapNotNull { it.category?.takeIf(String::isNotBlank) }.distinct().sorted()
+
+    val availableCountries: List<String>
+        get() = entries.mapNotNull { it.country?.takeIf(String::isNotBlank) }.distinct().sorted()
+
+    val summary: LogSummary
+        get() {
+            val total = entries.size
+            val blocked = entries.count { it.blocked }
+            val allowed = total - blocked
+            val percent = if (total == 0) 0 else ((blocked * 100f) / total).toInt()
+            val top = entries.asSequence()
+                .filter { it.blocked }
+                .groupingBy { it.domain }
+                .eachCount()
+                .entries
+                .sortedByDescending { it.value }
+                .take(3)
+                .map { it.key to it.value }
+            return LogSummary(total, blocked, allowed, percent, top)
+        }
+
+    val recentlyBlocked: List<QueryLogEntry>
+        get() = entries.asSequence()
+            .filter { it.blocked }
+            .sortedByDescending { it.timeMillis }
+            .distinctBy { it.domain.lowercase() }
+            .take(30)
+            .toList()
 }
 
 class QueryLogViewModel(private val container: AppContainer) : ViewModel() {
@@ -69,6 +114,7 @@ class QueryLogViewModel(private val container: AppContainer) : ViewModel() {
     val state: StateFlow<QueryLogUiState> = _state.asStateFlow()
 
     private var searchJob: Job? = null
+    private var liveJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -81,6 +127,7 @@ class QueryLogViewModel(private val container: AppContainer) : ViewModel() {
                         )
                     }
                     if (session.status == SessionStatus.SIGNED_IN) {
+                        loadFilterCatalog()
                         loadDevices(serverId)
                         load(serverId)
                     }
@@ -113,6 +160,71 @@ class QueryLogViewModel(private val container: AppContainer) : ViewModel() {
         if (_state.value.deviceId == deviceId) return
         _state.update { it.copy(deviceId = deviceId) }
         viewModelScope.launch { load(_state.value.serverId) }
+    }
+
+    fun setCategory(category: String?) {
+        if (_state.value.categoryFilter == category) return
+        _state.update { it.copy(categoryFilter = category) }
+        viewModelScope.launch { load(_state.value.serverId) }
+    }
+
+    fun setCountry(country: String?) {
+        if (_state.value.countryFilter == country) return
+        _state.update { it.copy(countryFilter = country) }
+        viewModelScope.launch { load(_state.value.serverId) }
+    }
+
+    fun toggleLive() {
+        val next = !_state.value.liveEnabled
+        _state.update { it.copy(liveEnabled = next) }
+        if (next) startLiveLoop() else stopLiveLoop()
+    }
+
+    fun setLiveInterval(seconds: Int) {
+        if (_state.value.liveIntervalSec == seconds) return
+        _state.update { it.copy(liveIntervalSec = seconds) }
+        if (_state.value.liveEnabled) startLiveLoop()
+    }
+
+    fun stopLive() {
+        if (_state.value.liveEnabled) {
+            _state.update { it.copy(liveEnabled = false) }
+        }
+        stopLiveLoop()
+    }
+
+    private fun startLiveLoop() {
+        liveJob?.cancel()
+        liveJob = viewModelScope.launch {
+            while (isActive && _state.value.liveEnabled) {
+                delay(_state.value.liveIntervalSec * 1000L)
+                if (!_state.value.liveEnabled) break
+                when (val result = fetch(_state.value, null)) {
+                    is ApiResult.Success -> _state.update {
+                        it.copy(
+                            entries = result.data.entries,
+                            nextCursor = result.data.nextCursor,
+                            error = null
+                        )
+                    }
+                    is ApiResult.Failure -> {
+                        // Hentikan polling saat gagal/rate-limit agar tidak membanjiri API.
+                        _state.update {
+                            it.copy(
+                                liveEnabled = false,
+                                error = ErrorMapper.userMessage(container.appContext, result.error)
+                            )
+                        }
+                        break
+                    }
+                }
+            }
+        }
+    }
+
+    private fun stopLiveLoop() {
+        liveJob?.cancel()
+        liveJob = null
     }
 
     fun refresh() {
@@ -205,6 +317,16 @@ class QueryLogViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    private suspend fun loadFilterCatalog() {
+        if (_state.value.filterNames.isNotEmpty()) return
+        when (val result = serverRepo.listFilterLists()) {
+            is ApiResult.Success -> _state.update {
+                it.copy(filterNames = result.data.associate { f -> f.id to f.name })
+            }
+            is ApiResult.Failure -> Unit
+        }
+    }
+
     private suspend fun loadDevices(serverId: String?) {
         when (val result = analytics.devices(serverId)) {
             is ApiResult.Success -> _state.update { it.copy(devices = result.data) }
@@ -241,6 +363,8 @@ class QueryLogViewModel(private val container: AppContainer) : ViewModel() {
         timespan = state.timespan.apiValue,
         statuses = state.status.apiStatuses,
         devices = listOfNotNull(state.deviceId),
+        countries = listOfNotNull(state.countryFilter),
+        categories = listOfNotNull(state.categoryFilter),
         cursor = cursor
     )
 }

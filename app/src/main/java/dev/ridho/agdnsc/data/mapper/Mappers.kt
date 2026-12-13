@@ -190,7 +190,14 @@ object Mappers {
             category = dto.filteringInfo?.categoryId ?: dto.categoryType,
             company = dto.companyId,
             country = dto.responseCountry,
-            requestType = dto.requestType
+            requestType = dto.requestType,
+            filterRule = dto.filteringInfo?.filterRule,
+            blockedServiceId = dto.filteringInfo?.blockedServiceId,
+            filteringCategoryId = dto.filteringInfo?.categoryId,
+            dnssec = dto.dnssec,
+            dnsProto = dto.dnsProtoType,
+            network = dto.network,
+            asn = dto.asn
         )
     }
 

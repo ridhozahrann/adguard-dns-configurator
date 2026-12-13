@@ -102,6 +102,9 @@ class AnalyticsRepository(private val api: ApiClient) {
         timespan: String = "LAST_HOUR_24",
         statuses: List<String> = emptyList(),
         devices: List<String> = emptyList(),
+        countries: List<String> = emptyList(),
+        companies: List<String> = emptyList(),
+        categories: List<String> = emptyList(),
         limit: Int = 100,
         cursor: String? = null
     ): ApiResult<QueryLogPage> {
@@ -115,6 +118,9 @@ class AnalyticsRepository(private val api: ApiClient) {
         val arrays = buildMap {
             if (statuses.isNotEmpty()) put("statuses", statuses)
             if (devices.isNotEmpty()) put("devices", devices)
+            if (countries.isNotEmpty()) put("countries", countries)
+            if (companies.isNotEmpty()) put("companies", companies)
+            if (categories.isNotEmpty()) put("categories", categories)
         }
         return api.getJson<QueryLogResponseDto>(Endpoints.QUERY_LOG, params, arrays).map { response ->
             val currentPage = response.pages.firstOrNull { it.current }?.pageNumber

@@ -1,6 +1,8 @@
 package dev.ridho.agdnsc.feature.shell
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,11 +10,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -24,7 +30,6 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,32 +51,32 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.di.AppContainer
-import dev.ridho.agdnsc.feature.filters.FilterListsScreen
-import dev.ridho.agdnsc.feature.filters.FilterListsViewModel
 import dev.ridho.agdnsc.feature.access.AccessSettingsScreen
-import dev.ridho.agdnsc.feature.backup.BackupViewModel
 import dev.ridho.agdnsc.feature.access.AccessSettingsViewModel
+import dev.ridho.agdnsc.feature.backup.BackupViewModel
 import dev.ridho.agdnsc.feature.devices.DevicesScreen
 import dev.ridho.agdnsc.feature.devices.DevicesViewModel
+import dev.ridho.agdnsc.feature.filters.FilterListsScreen
+import dev.ridho.agdnsc.feature.filters.FilterListsViewModel
 import dev.ridho.agdnsc.feature.home.HomeScreen
 import dev.ridho.agdnsc.feature.home.HomeViewModel
 import dev.ridho.agdnsc.feature.parental.ParentalCategoriesScreen
 import dev.ridho.agdnsc.feature.parental.ParentalScheduleScreen
+import dev.ridho.agdnsc.feature.parental.ParentalServicesScreen
+import dev.ridho.agdnsc.feature.parental.ParentalViewModel
 import dev.ridho.agdnsc.feature.presets.PresetsScreen
 import dev.ridho.agdnsc.feature.presets.PresetsViewModel
 import dev.ridho.agdnsc.feature.querylog.QueryLogScreen
 import dev.ridho.agdnsc.feature.querylog.QueryLogViewModel
-import dev.ridho.agdnsc.feature.parental.ParentalServicesScreen
-import dev.ridho.agdnsc.feature.parental.ParentalViewModel
 import dev.ridho.agdnsc.feature.rules.UserRulesScreen
 import dev.ridho.agdnsc.feature.rules.UserRulesViewModel
 import dev.ridho.agdnsc.feature.session.SessionViewModel
 import dev.ridho.agdnsc.feature.settings.SettingsScreen
-import dev.ridho.agdnsc.feature.stats.StatsScreen
-import dev.ridho.agdnsc.feature.stats.StatsViewModel
 import dev.ridho.agdnsc.feature.settings.SettingsViewModel
 import dev.ridho.agdnsc.feature.settingsapp.AppSettingsScreen
 import dev.ridho.agdnsc.feature.settingsapp.AppSettingsViewModel
+import dev.ridho.agdnsc.feature.stats.StatsScreen
+import dev.ridho.agdnsc.feature.stats.StatsViewModel
 import dev.ridho.agdnsc.ui.components.Banner
 import kotlinx.coroutines.launch
 
@@ -135,29 +140,34 @@ fun AppShell(
     )
 
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    var settingsPage by rememberSaveable { mutableStateOf(SettingsPage.SERVER) }
     var homePage by rememberSaveable { mutableStateOf(HomePage.MAIN) }
+    var logsPage by rememberSaveable { mutableStateOf(LogsPage.LOG) }
+    var rulesTab by rememberSaveable { mutableStateOf(RulesTabPage.USER_RULES) }
+    var settingsPage by rememberSaveable { mutableStateOf(SettingsPage.SERVER) }
     var switcherOpen by remember { mutableStateOf(false) }
     var readOnlyDismissed by rememberSaveable { mutableStateOf(false) }
     var managerOpen by remember { mutableStateOf(false) }
+    var compareOpen by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val undoLabel = stringResource(R.string.undo)
 
     BackHandler(
-        enabled = managerOpen || switcherOpen ||
-            homePage != HomePage.MAIN || settingsPage != SettingsPage.SERVER || tab != 0
+        enabled = compareOpen || managerOpen || switcherOpen ||
+            homePage != HomePage.MAIN || logsPage != LogsPage.LOG ||
+            settingsPage != SettingsPage.SERVER || tab != 0
     ) {
         when {
+            compareOpen -> compareOpen = false
             managerOpen -> managerOpen = false
             switcherOpen -> switcherOpen = false
             tab == 0 && homePage != HomePage.MAIN -> homePage = HomePage.MAIN
-            tab == 1 && settingsPage != SettingsPage.SERVER -> settingsPage = SettingsPage.SERVER
+            tab == 1 && logsPage != LogsPage.LOG -> logsPage = LogsPage.LOG
+            tab == 3 && settingsPage != SettingsPage.SERVER -> settingsPage = SettingsPage.SERVER
             else -> {
-                // Kembali ke root dengan bersih, termasuk saat nested page
-                // tertinggal dari tab lain.
                 tab = 0
                 homePage = HomePage.MAIN
+                logsPage = LogsPage.LOG
                 settingsPage = SettingsPage.SERVER
             }
         }
@@ -199,30 +209,33 @@ fun AppShell(
                     onClick = {
                         tab = 0
                         homePage = HomePage.MAIN
-                        settingsPage = SettingsPage.SERVER
                     },
                     icon = { Icon(Icons.Filled.Home, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_home)) }
+                    label = { Text(stringResource(R.string.nav_home), maxLines = 1) }
                 )
                 NavigationBarItem(
                     selected = tab == 1,
                     onClick = {
                         tab = 1
-                        homePage = HomePage.MAIN
-                        settingsPage = SettingsPage.SERVER
+                        logsPage = LogsPage.LOG
                     },
-                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_settings)) }
+                    icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
+                    label = { Text(stringResource(R.string.nav_logs), maxLines = 1) }
                 )
                 NavigationBarItem(
                     selected = tab == 2,
+                    onClick = { tab = 2 },
+                    icon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                    label = { Text(stringResource(R.string.nav_rules), maxLines = 1) }
+                )
+                NavigationBarItem(
+                    selected = tab == 3,
                     onClick = {
-                        tab = 2
-                        homePage = HomePage.MAIN
+                        tab = 3
                         settingsPage = SettingsPage.SERVER
                     },
-                    icon = { Icon(Icons.Filled.Person, contentDescription = null) },
-                    label = { Text(stringResource(R.string.nav_app)) }
+                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                    label = { Text(stringResource(R.string.nav_settings), maxLines = 1) }
                 )
             }
         }
@@ -236,7 +249,7 @@ fun AppShell(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(
@@ -273,6 +286,16 @@ fun AppShell(
                             contentDescription = null
                         )
                     }
+
+                    IconButton(onClick = {
+                        tab = 3
+                        settingsPage = SettingsPage.APP
+                    }) {
+                        Icon(
+                            imageVector = Icons.Filled.Person,
+                            contentDescription = stringResource(R.string.nav_app)
+                        )
+                    }
                 }
             }
 
@@ -289,37 +312,28 @@ fun AppShell(
                 0 -> when (homePage) {
                     HomePage.MAIN -> HomeScreen(
                         viewModel = homeViewModel,
-                        onOpenStats = { homePage = HomePage.STATS },
-                        onOpenQueryLog = { homePage = HomePage.LOG },
+                        queryLogViewModel = queryLogViewModel,
+                        onOpenStats = {
+                            tab = 1
+                            logsPage = LogsPage.STATS
+                        },
+                        onOpenQueryLog = {
+                            tab = 1
+                            logsPage = LogsPage.LOG
+                        },
                         onOpenDevices = { homePage = HomePage.DEVICES },
                         onOpenPresets = { homePage = HomePage.PRESETS },
                         onOpenFilters = {
-                            tab = 1
-                            settingsPage = SettingsPage.FILTERS
+                            tab = 2
+                            rulesTab = RulesTabPage.FILTERS
                         },
                         onOpenUserRules = {
-                            tab = 1
-                            settingsPage = SettingsPage.RULES
+                            tab = 2
+                            rulesTab = RulesTabPage.USER_RULES
                         },
                         onManageServers = { managerOpen = true },
                         onNotify = notifyAction,
                         modifier = Modifier.weight(1f)
-                    )
-                    HomePage.STATS -> StatsScreen(
-                        viewModel = statsViewModel,
-                        onBack = { homePage = HomePage.MAIN },
-                        onOpenDomain = { domain ->
-                            queryLogViewModel.setFilter(domain)
-                            homePage = HomePage.LOG
-                        },
-                        modifier = Modifier.weight(1f),
-                        onMessage = notify
-                    )
-                    HomePage.LOG -> QueryLogScreen(
-                        viewModel = queryLogViewModel,
-                        onBack = { homePage = HomePage.MAIN },
-                        modifier = Modifier.weight(1f),
-                        onMessage = notify
                     )
                     HomePage.DEVICES -> DevicesScreen(
                         viewModel = devicesViewModel,
@@ -332,37 +346,86 @@ fun AppShell(
                         onBack = { homePage = HomePage.MAIN },
                         onOpenFilters = {
                             homePage = HomePage.MAIN
-                            tab = 1
-                            settingsPage = SettingsPage.FILTERS
+                            tab = 2
+                            rulesTab = RulesTabPage.FILTERS
                         },
                         modifier = Modifier.weight(1f),
                         onMessage = notify
                     )
                 }
-                1 -> when (settingsPage) {
+
+                1 -> when (logsPage) {
+                    LogsPage.LOG -> QueryLogScreen(
+                        viewModel = queryLogViewModel,
+                        onBack = null,
+                        onOpenStats = { logsPage = LogsPage.STATS },
+                        modifier = Modifier.weight(1f),
+                        onMessage = notify
+                    )
+                    LogsPage.STATS -> StatsScreen(
+                        viewModel = statsViewModel,
+                        onBack = { logsPage = LogsPage.LOG },
+                        onOpenDomain = { domain ->
+                            queryLogViewModel.setFilter(domain)
+                            logsPage = LogsPage.LOG
+                        },
+                        modifier = Modifier.weight(1f),
+                        onMessage = notify
+                    )
+                }
+
+                2 -> Column(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = rulesTab == RulesTabPage.USER_RULES,
+                            onClick = { rulesTab = RulesTabPage.USER_RULES },
+                            label = { Text(stringResource(R.string.user_rules_title)) }
+                        )
+                        FilterChip(
+                            selected = rulesTab == RulesTabPage.FILTERS,
+                            onClick = { rulesTab = RulesTabPage.FILTERS },
+                            label = { Text(stringResource(R.string.filter_lists_title)) }
+                        )
+                    }
+                    when (rulesTab) {
+                        RulesTabPage.USER_RULES -> UserRulesScreen(
+                            viewModel = userRulesViewModel,
+                            onBack = null,
+                            modifier = Modifier.weight(1f),
+                            onMessage = notify
+                        )
+                        RulesTabPage.FILTERS -> FilterListsScreen(
+                            viewModel = filterListsViewModel,
+                            onBack = null,
+                            modifier = Modifier.weight(1f),
+                            onMessage = notify
+                        )
+                    }
+                }
+
+                else -> when (settingsPage) {
                     SettingsPage.SERVER -> SettingsScreen(
                         viewModel = settingsViewModel,
-                        onOpenFilters = { settingsPage = SettingsPage.FILTERS },
-                        onOpenRules = { settingsPage = SettingsPage.RULES },
+                        onOpenFilters = {
+                            tab = 2
+                            rulesTab = RulesTabPage.FILTERS
+                        },
+                        onOpenRules = {
+                            tab = 2
+                            rulesTab = RulesTabPage.USER_RULES
+                        },
                         onOpenServices = { settingsPage = SettingsPage.SERVICES },
                         onOpenSchedule = { settingsPage = SettingsPage.SCHEDULE },
                         onOpenCategories = { settingsPage = SettingsPage.CATEGORIES },
                         onOpenAccess = { settingsPage = SettingsPage.ACCESS },
-                        onOpenAppSettings = { tab = 2 },
+                        onOpenAppSettings = { settingsPage = SettingsPage.APP },
                         onMessage = { message -> notifyAction(message, null) },
                         modifier = Modifier.weight(1f)
-                    )
-                    SettingsPage.FILTERS -> FilterListsScreen(
-                        viewModel = filterListsViewModel,
-                        onBack = { settingsPage = SettingsPage.SERVER },
-                        modifier = Modifier.weight(1f),
-                        onMessage = notify
-                    )
-                    SettingsPage.RULES -> UserRulesScreen(
-                        viewModel = userRulesViewModel,
-                        onBack = { settingsPage = SettingsPage.SERVER },
-                        modifier = Modifier.weight(1f),
-                        onMessage = notify
                     )
                     SettingsPage.SERVICES -> ParentalServicesScreen(
                         viewModel = parentalViewModel,
@@ -388,13 +451,17 @@ fun AppShell(
                         modifier = Modifier.weight(1f),
                         onMessage = notify
                     )
+                    SettingsPage.APP -> AppSettingsScreen(
+                        viewModel = appSettingsViewModel,
+                        backupViewModel = backupViewModel,
+                        onSignOut = { sessionViewModel.signOut() },
+                        onCompareServers = if (servers.size >= 2) {
+                            { compareOpen = true }
+                        } else null,
+                        onBack = { settingsPage = SettingsPage.SERVER },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
-                else -> AppSettingsScreen(
-                    viewModel = appSettingsViewModel,
-                    backupViewModel = backupViewModel,
-                    onSignOut = { sessionViewModel.signOut() },
-                    modifier = Modifier.weight(1f)
-                )
             }
         }
     }
@@ -430,10 +497,20 @@ fun AppShell(
             onDuplicate = { id -> sessionViewModel.duplicateServer(id) }
         )
     }
+
+    if (compareOpen) {
+        ServerCompareDialog(
+            servers = servers,
+            container = container,
+            onDismiss = { compareOpen = false }
+        )
+    }
 }
 
-/** Halaman di dalam tab Settings. */
-private enum class SettingsPage { SERVER, FILTERS, RULES, SERVICES, SCHEDULE, CATEGORIES, ACCESS }
+private enum class SettingsPage { SERVER, SERVICES, SCHEDULE, CATEGORIES, ACCESS, APP }
 
-/** Halaman di dalam tab Home. */
-private enum class HomePage { MAIN, STATS, LOG, DEVICES, PRESETS }
+private enum class HomePage { MAIN, DEVICES, PRESETS }
+
+private enum class LogsPage { LOG, STATS }
+
+private enum class RulesTabPage { USER_RULES, FILTERS }

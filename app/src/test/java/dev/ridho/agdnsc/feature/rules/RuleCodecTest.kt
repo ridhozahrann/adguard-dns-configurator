@@ -56,4 +56,19 @@ class RuleCodecTest {
         assertTrue(RuleCodec.isImportant("mybank.com"))
         assertFalse(RuleCodec.isImportant("example.org"))
     }
+
+    @Test
+    fun `rootDomain extracts parent domain and handles two-part suffixes`() {
+        assertEquals("example.com", RuleCodec.rootDomain("sub.ads.example.com"))
+        assertEquals("example.co.id", RuleCodec.rootDomain("cdn.app.example.co.id"))
+        assertEquals(null, RuleCodec.rootDomain("example.com"))
+        assertEquals(null, RuleCodec.rootDomain("example.co.id"))
+    }
+
+    @Test
+    fun `isSharedAdDomain flags known ad network domains`() {
+        assertTrue(RuleCodec.isSharedAdDomain("pubads.g.doubleclick.net"))
+        assertTrue(RuleCodec.isSharedAdDomain("app-measurement.com"))
+        assertFalse(RuleCodec.isSharedAdDomain("example.org"))
+    }
 }

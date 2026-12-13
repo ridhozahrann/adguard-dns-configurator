@@ -72,7 +72,20 @@ class PresetCatalogTest {
         assertEquals(false, low.blockPrivateRelay)
 
         val changes = PresetCatalog.changes(strict, low)
-        assertTrue(changes.any { it.from == "ON" && it.to == "OFF" })
+        assertTrue(
+            changes.any {
+                it.fromRes == dev.ridho.agdnsc.R.string.state_on &&
+                    it.toRes == dev.ridho.agdnsc.R.string.state_off
+            }
+        )
+    }
+
+    @Test
+    fun presetMatcherComputesMatchRatioAndClosest() {
+        val balanced = PresetCatalog.apply(PresetKind.BALANCED, ServerSettings(), catalog).settings
+        val info = PresetMatcher.matchDetails(balanced, catalog, PresetKind.BALANCED)
+        assertEquals(info.total, info.matched)
+        assertEquals(PresetKind.BALANCED, PresetMatcher.closestMatch(balanced, catalog)?.kind)
     }
 }
 

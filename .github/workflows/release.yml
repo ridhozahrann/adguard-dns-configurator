@@ -48,13 +48,19 @@ jobs:
 
       - name: Find release APK
         id: apk
-        run: echo "path=$(find app/build/outputs/apk/release -name '*.apk' | head -n1)" >> $GITHUB_OUTPUT
+        run: |
+          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -n1)
+          sha256sum "$APK" > "${APK}.sha256"
+          echo "path=$APK" >> $GITHUB_OUTPUT
+          echo "sha=${APK}.sha256" >> $GITHUB_OUTPUT
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.version }}
           name: v${{ steps.version.outputs.version }}
-          files: ${{ steps.apk.outputs.path }}
+          files: |
+            ${{ steps.apk.outputs.path }}
+            ${{ steps.apk.outputs.sha }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

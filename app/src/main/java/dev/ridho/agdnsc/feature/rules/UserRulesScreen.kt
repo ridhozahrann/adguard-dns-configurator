@@ -54,13 +54,13 @@ import dev.ridho.agdnsc.ui.components.SectionCard
 
 private enum class RulesTab { DOMAINS, PACKS, EDITOR }
 
-private data class PendingImportant(val domain: String)
+private data class PendingGuardrail(val domain: String, val allow: Boolean)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UserRulesScreen(
     viewModel: UserRulesViewModel,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onMessage: (String) -> Unit = {}
 ) {
@@ -71,7 +71,7 @@ fun UserRulesScreen(
     var domain by remember { mutableStateOf("") }
     var allow by remember { mutableStateOf(false) }
     var invalid by remember { mutableStateOf(false) }
-    var pendingImportant by remember { mutableStateOf<PendingImportant?>(null) }
+    var pendingGuardrail by remember { mutableStateOf<PendingGuardrail?>(null) }
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/plain")
     ) { uri -> uri?.let(viewModel::writeExport) }
@@ -87,17 +87,20 @@ fun UserRulesScreen(
         }
     }
 
-    pendingImportant?.let { pending ->
+    pendingGuardrail?.let { pending ->
+        val titleRes = if (pending.allow) R.string.ad_guardrail_title else R.string.user_rules_important_title
+        val textRes = if (pending.allow) R.string.ad_guardrail_text else R.string.user_rules_important_text
+        val labelRes = if (pending.allow) R.string.query_log_allow else R.string.query_log_block
         ConfirmDialog(
-            title = stringResource(R.string.user_rules_important_title),
-            text = stringResource(R.string.user_rules_important_text, pending.domain),
-            confirmLabel = stringResource(R.string.query_log_block),
+            title = stringResource(titleRes),
+            text = stringResource(textRes, pending.domain),
+            confirmLabel = stringResource(labelRes),
             danger = true,
             onConfirm = {
-                viewModel.setRuleForDomain(pending.domain, allow = false)
-                pendingImportant = null
+                viewModel.setRuleForDomain(pending.domain, allow = pending.allow)
+                pendingGuardrail = null
             },
-            onDismiss = { pendingImportant = null }
+            onDismiss = { pendingGuardrail = null }
         )
     }
 
@@ -301,7 +304,9 @@ fun UserRulesScreen(
                             return@Button
                         }
                         if (!allow && RuleCodec.isImportant(clean) && existingAllowed != false) {
-                            pendingImportant = PendingImportant(clean)
+                            pendingGuardrail = PendingGuardrail(clean, allow = false)
+                        } else if (allow && RuleCodec.isSharedAdDomain(clean) && existingAllowed != true) {
+                            pendingGuardrail = PendingGuardrail(clean, allow = true)
                         } else {
                             viewModel.setRuleForDomain(clean, allow)
                         }

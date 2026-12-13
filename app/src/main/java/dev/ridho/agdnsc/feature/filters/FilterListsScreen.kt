@@ -53,13 +53,14 @@ import dev.ridho.agdnsc.ui.components.Badge
 import dev.ridho.agdnsc.ui.components.Banner
 import dev.ridho.agdnsc.ui.components.Divider
 import dev.ridho.agdnsc.ui.components.ScreenTopBar
+import dev.ridho.agdnsc.ui.components.SectionCard
 import dev.ridho.agdnsc.ui.components.shortCount
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FilterListsScreen(
     viewModel: FilterListsViewModel,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onMessage: (String) -> Unit = {}
 ) {
@@ -185,6 +186,29 @@ fun FilterListsScreen(
                             Text(stringResource(R.string.filter_type_custom, state.customCount))
                         }
                     )
+                }
+            }
+
+            if (!state.hasActiveCriteria && state.allFilters.isNotEmpty()) {
+                val regional = RegionalFilters.suggest(state.allFilters)
+                if (regional.isNotEmpty()) {
+                    item {
+                        val country = RegionalFilters.detectCountryCode().orEmpty()
+                        SectionCard(
+                            title = stringResource(R.string.regional_filters_title, country),
+                            subtitle = stringResource(R.string.regional_filters_sub)
+                        ) {
+                            regional.forEach { filter ->
+                                FilterRow(
+                                    filter = filter,
+                                    enabled = filter.id in state.enabledIds,
+                                    pending = filter.id in state.pending,
+                                    readOnly = state.readOnly,
+                                    onToggle = { checked -> viewModel.toggle(filter.id, checked) }
+                                )
+                            }
+                        }
+                    }
                 }
             }
 

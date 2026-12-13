@@ -202,7 +202,14 @@ data class QueryLogEntry(
     val category: String?,
     val company: String?,
     val country: String?,
-    val requestType: String?
+    val requestType: String?,
+    val filterRule: String? = null,
+    val blockedServiceId: String? = null,
+    val filteringCategoryId: String? = null,
+    val dnssec: Boolean = false,
+    val dnsProto: String? = null,
+    val network: String? = null,
+    val asn: Int? = null
 )
 
 data class QueryLogPage(val entries: List<QueryLogEntry>, val nextCursor: String?)

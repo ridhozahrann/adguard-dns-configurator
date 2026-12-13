@@ -288,6 +288,10 @@ data class QueryLogItemDto(
     @SerialName("company_id") val companyId: String? = null,
     @SerialName("response_country") val responseCountry: String? = null,
     @SerialName("dns_request_type") val requestType: String? = null,
+    @SerialName("dns_proto_type") val dnsProtoType: String? = null,
+    val dnssec: Boolean = false,
+    val network: String? = null,
+    val asn: Int? = null,
     @SerialName("filtering_info") val filteringInfo: FilteringInfoDto? = null
 )
 

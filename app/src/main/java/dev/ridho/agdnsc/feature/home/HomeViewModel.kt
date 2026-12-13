@@ -17,7 +17,9 @@ import dev.ridho.agdnsc.domain.model.LicenseInfo
 import dev.ridho.agdnsc.domain.model.ServerSettings
 import dev.ridho.agdnsc.domain.model.SessionState
 import dev.ridho.agdnsc.domain.model.SessionStatus
+import dev.ridho.agdnsc.domain.model.StatsSummary
 import dev.ridho.agdnsc.feature.presets.PresetKind
+import dev.ridho.agdnsc.feature.presets.PresetMatchInfo
 import dev.ridho.agdnsc.feature.presets.PresetMatcher
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +34,7 @@ import kotlinx.coroutines.launch
 
 sealed interface HomeEvent {
     data object ProtectionTurnedOff : HomeEvent
+    data object FixApplied : HomeEvent
 }
 
 data class HomeUiState(
@@ -43,6 +46,9 @@ data class HomeUiState(
     val catalog: List<FilterList> = emptyList(),
     val health: HealthReport? = null,
     val presetMatch: PresetKind? = null,
+    val closestPreset: PresetMatchInfo? = null,
+    val weeklyStats: StatsSummary? = null,
+    val privateDns: PrivateDnsState = PrivateDnsState(),
     val connection: ConnectionStatus = ConnectionStatus.UNKNOWN,
     val checkingConnection: Boolean = false,
     val stale: Boolean = false,
@@ -58,6 +64,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
     private val sessionRepo = container.sessionRepository
     private val serverRepo = container.serverRepository
+    private val analyticsRepo = container.analyticsRepository
     private val probe = ConnectionProbe()
 
     private val _state = MutableStateFlow(HomeUiState())
@@ -151,6 +158,15 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 recompute()
             }
         }
+
+        when (val weekly = analyticsRepo.statsTime("LAST_DAYS_7", serverId)) {
+            is ApiResult.Success -> {
+                val queries = weekly.data.sumOf { it.queries }
+                val blocked = weekly.data.sumOf { it.blocked }
+                _state.update { it.copy(weeklyStats = StatsSummary(queries, blocked)) }
+            }
+            is ApiResult.Failure -> Unit
+        }
     }
 
     fun refresh() {
@@ -190,7 +206,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
         if (System.currentTimeMillis() - last > maxAgeMs) refresh()
     }
 
-    fun setProtection(enabled: Boolean) {
+    fun setProtection(enabled: Boolean, fromFix: Boolean = false) {
         val snapshot = _state.value
         val settings = snapshot.settings ?: return
         val serverId = snapshot.server?.id ?: return
@@ -204,6 +220,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             when (val result = serverRepo.patchSettings(serverId, patch)) {
                 is ApiResult.Success -> {
                     if (!enabled) _events.tryEmit(HomeEvent.ProtectionTurnedOff)
+                    else if (fromFix) _events.tryEmit(HomeEvent.FixApplied)
                 }
                 is ApiResult.Failure -> {
                     _state.update {
@@ -220,7 +237,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
     fun applyFix(action: FixAction) {
         when (action) {
-            is FixAction.SetProtection -> setProtection(action.enabled)
+            is FixAction.SetProtection -> setProtection(action.enabled, fromFix = true)
             is FixAction.SetSafebrowsing -> setSafebrowsing(action.enabled)
             is FixAction.SetBlockingMode -> setBlockingMode(action.mode)
             is FixAction.SetUserRulesEnabled -> setUserRulesEnabled(action.enabled)
@@ -254,7 +271,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 }
                 .build()
             when (val result = serverRepo.patchSettings(serverId, patch)) {
-                is ApiResult.Success -> Unit
+                is ApiResult.Success -> _events.tryEmit(HomeEvent.FixApplied)
                 is ApiResult.Failure -> {
                     _state.update {
                         it.copy(
@@ -284,7 +301,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 .nestedString("blocking_mode_settings", "blocking_mode", apiValue)
                 .build()
             when (val result = serverRepo.patchSettings(serverId, patch)) {
-                is ApiResult.Success -> Unit
+                is ApiResult.Success -> _events.tryEmit(HomeEvent.FixApplied)
                 is ApiResult.Failure -> {
                     _state.update {
                         it.copy(
@@ -313,7 +330,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 .nestedBoolean("user_rules_settings", "enabled", enabled)
                 .build()
             when (val result = serverRepo.patchSettings(serverId, patch)) {
-                is ApiResult.Success -> Unit
+                is ApiResult.Success -> _events.tryEmit(HomeEvent.FixApplied)
                 is ApiResult.Failure -> {
                     _state.update {
                         it.copy(
@@ -342,7 +359,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
                 .blockPrivateRelay(enabled)
                 .build()
             when (val result = serverRepo.patchSettings(serverId, patch)) {
-                is ApiResult.Success -> Unit
+                is ApiResult.Success -> _events.tryEmit(HomeEvent.FixApplied)
                 is ApiResult.Failure -> {
                     _state.update {
                         it.copy(
@@ -358,10 +375,21 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
     fun checkConnection() {
         if (_state.value.checkingConnection) return
-        _state.update { it.copy(checkingConnection = true) }
+        _state.update {
+            it.copy(
+                checkingConnection = true,
+                privateDns = PrivateDnsInspector.inspect(container.appContext)
+            )
+        }
         viewModelScope.launch {
             val status = probe.check()
-            _state.update { it.copy(connection = status, checkingConnection = false) }
+            _state.update {
+                it.copy(
+                    connection = status,
+                    privateDns = PrivateDnsInspector.inspect(container.appContext),
+                    checkingConnection = false
+                )
+            }
         }
     }
 
@@ -378,6 +406,7 @@ class HomeViewModel(private val container: AppContainer) : ViewModel() {
             licenseType = current.license?.type ?: dev.ridho.agdnsc.domain.model.LicenseType.UNKNOWN
         )
         val preset = PresetMatcher.bestMatch(settings, current.catalog)
-        _state.update { it.copy(health = report, presetMatch = preset) }
+        val closest = PresetMatcher.closestMatch(settings, current.catalog)
+        _state.update { it.copy(health = report, presetMatch = preset, closestPreset = closest) }
     }
 }

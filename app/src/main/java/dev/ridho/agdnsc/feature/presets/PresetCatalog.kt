@@ -106,7 +106,19 @@ enum class PresetKind(val guide: PresetGuide) {
     }
 }
 
-data class PresetChange(val labelRes: Int, val from: String, val to: String)
+enum class PresetSection(val titleRes: Int) {
+    SECURITY(R.string.preset_section_security),
+    PRIVACY(R.string.preset_section_privacy),
+    PARENTAL(R.string.preset_section_parental),
+    FILTERS(R.string.preset_section_filters)
+}
+
+data class PresetChange(
+    val labelRes: Int,
+    val fromRes: Int,
+    val toRes: Int,
+    val section: PresetSection
+)
 
 data class PresetOutcome(
     val settings: ServerSettings,
@@ -276,47 +288,60 @@ object PresetCatalog {
     fun changes(before: ServerSettings, after: ServerSettings): List<PresetChange> {
         val changes = mutableListOf<PresetChange>()
 
-        fun bool(label: Int, from: Boolean, to: Boolean) {
-            if (from != to) changes += PresetChange(label, onOff(from), onOff(to))
+        fun bool(section: PresetSection, label: Int, from: Boolean, to: Boolean) {
+            if (from != to) changes += PresetChange(label, onOffRes(from), onOffRes(to), section)
         }
 
-        bool(R.string.protection_title, before.protectionEnabled, after.protectionEnabled)
-        bool(R.string.enable_safebrowsing, before.safebrowsing.enabled, after.safebrowsing.enabled)
+        bool(PresetSection.SECURITY, R.string.protection_title, before.protectionEnabled, after.protectionEnabled)
+        bool(PresetSection.SECURITY, R.string.enable_safebrowsing, before.safebrowsing.enabled, after.safebrowsing.enabled)
         bool(
+            PresetSection.SECURITY,
             R.string.block_dangerous,
             before.safebrowsing.blockDangerousDomains,
             after.safebrowsing.blockDangerousDomains
         )
-        bool(R.string.block_nrd, before.safebrowsing.blockNrd, after.safebrowsing.blockNrd)
-        bool(R.string.homoglyph, before.safebrowsing.homoglyph, after.safebrowsing.homoglyph)
+        bool(PresetSection.SECURITY, R.string.block_nrd, before.safebrowsing.blockNrd, after.safebrowsing.blockNrd)
+        bool(PresetSection.SECURITY, R.string.homoglyph, before.safebrowsing.homoglyph, after.safebrowsing.homoglyph)
         bool(
+            PresetSection.SECURITY,
             R.string.typosquatting,
             before.safebrowsing.typosquatting,
             after.safebrowsing.typosquatting
         )
         if (before.safebrowsing.blockingMode.mode != after.safebrowsing.blockingMode.mode) {
             changes += PresetChange(
-                R.string.blocking_mode,
-                before.safebrowsing.blockingMode.mode.name,
-                after.safebrowsing.blockingMode.mode.name
+                labelRes = R.string.blocking_mode,
+                fromRes = blockingModeRes(before.safebrowsing.blockingMode.mode),
+                toRes = blockingModeRes(after.safebrowsing.blockingMode.mode),
+                section = PresetSection.SECURITY
             )
         }
-        bool(R.string.chrome_prefetch, before.blockChromePrefetch, after.blockChromePrefetch)
-        bool(R.string.firefox_canary, before.blockFirefoxCanary, after.blockFirefoxCanary)
-        bool(R.string.private_relay, before.blockPrivateRelay, after.blockPrivateRelay)
-        bool(R.string.block_scanners, before.access.blockKnownScanners, after.access.blockKnownScanners)
-        bool(R.string.enable_parental, before.parental.enabled, after.parental.enabled)
-        bool(R.string.block_adult, before.parental.blockAdult, after.parental.blockAdult)
-        bool(R.string.safe_search, before.parental.enginesSafeSearch, after.parental.enginesSafeSearch)
+        bool(PresetSection.PRIVACY, R.string.chrome_prefetch, before.blockChromePrefetch, after.blockChromePrefetch)
+        bool(PresetSection.PRIVACY, R.string.firefox_canary, before.blockFirefoxCanary, after.blockFirefoxCanary)
+        bool(PresetSection.PRIVACY, R.string.private_relay, before.blockPrivateRelay, after.blockPrivateRelay)
+        bool(PresetSection.SECURITY, R.string.block_scanners, before.access.blockKnownScanners, after.access.blockKnownScanners)
+        bool(PresetSection.PARENTAL, R.string.enable_parental, before.parental.enabled, after.parental.enabled)
+        bool(PresetSection.PARENTAL, R.string.block_adult, before.parental.blockAdult, after.parental.blockAdult)
+        bool(PresetSection.PARENTAL, R.string.safe_search, before.parental.enginesSafeSearch, after.parental.enginesSafeSearch)
         bool(
+            PresetSection.PARENTAL,
             R.string.youtube_safe,
             before.parental.youtubeSafeSearch,
             after.parental.youtubeSafeSearch
         )
-        bool(R.string.enable_all_filters, before.filterLists.enabled, after.filterLists.enabled)
+        bool(PresetSection.FILTERS, R.string.enable_all_filters, before.filterLists.enabled, after.filterLists.enabled)
 
         return changes
     }
 
-    private fun onOff(value: Boolean): String = if (value) "ON" else "OFF"
+    private fun onOffRes(value: Boolean): Int = if (value) R.string.state_on else R.string.state_off
+
+    private fun blockingModeRes(mode: BlockingMode): Int = when (mode) {
+        BlockingMode.NONE -> R.string.mode_off
+        BlockingMode.NULL_IP -> R.string.mode_null_ip
+        BlockingMode.REFUSED -> R.string.mode_refused
+        BlockingMode.NXDOMAIN -> R.string.mode_nxdomain
+        BlockingMode.CUSTOM_IP -> R.string.mode_null_ip
+        BlockingMode.UNKNOWN -> R.string.no_value
+    }
 }

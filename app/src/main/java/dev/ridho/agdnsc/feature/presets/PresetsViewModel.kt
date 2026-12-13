@@ -38,13 +38,17 @@ data class PresetsUiState(
     val applied: Boolean = false,
     val reverted: Boolean = false,
     val clearUserRules: Boolean = false,
-    val clearAccessRules: Boolean = false
+    val clearAccessRules: Boolean = false,
+    val bestMatch: PresetKind? = null,
+    val matchInfos: Map<PresetKind, PresetMatchInfo> = emptyMap(),
+    val snapshots: List<PresetSnapshot> = emptyList()
 )
 
 class PresetsViewModel(private val container: AppContainer) : ViewModel() {
 
     private val sessionRepo = container.sessionRepository
     private val serverRepo = container.serverRepository
+    private val snapshotStore = PresetSnapshotStore(container.appContext, container.json)
 
     private val _state = MutableStateFlow(PresetsUiState())
     val state: StateFlow<PresetsUiState> = _state.asStateFlow()
@@ -104,6 +108,8 @@ class PresetsViewModel(private val container: AppContainer) : ViewModel() {
         val current = _state.value
         val serverId = current.serverId ?: return
         val next = current.preview ?: return
+        val before = current.current
+        val presetKind = current.previewing
         if (current.readOnly || current.applying) return
 
         _state.update { it.copy(applying = true, error = null, applied = false, reverted = false) }
@@ -130,12 +136,24 @@ class PresetsViewModel(private val container: AppContainer) : ViewModel() {
                     next.access
                 }
             )
+            if (before != null && presetKind != null) {
+                val beforeJson = container.json.encodeToString(
+                    kotlinx.serialization.json.JsonObject.serializer(),
+                    SettingsCodec.encode(before)
+                )
+                snapshotStore.save(
+                    serverId = serverId,
+                    presetName = container.appContext.getString(presetKind.titleRes),
+                    settingsJson = beforeJson
+                )
+            }
             when (val result = serverRepo.patchSettings(serverId, body)) {
                 is ApiResult.Success -> _state.update {
+                    val catalog = it.catalog
                     it.copy(
                         applying = false,
                         current = applied,
-                        undo = current.current,
+                        undo = before,
                         previewing = null,
                         preview = null,
                         changes = emptyList(),
@@ -144,7 +162,10 @@ class PresetsViewModel(private val container: AppContainer) : ViewModel() {
                         filtersDisabled = current.filtersDisabled,
                         filtersMissing = current.filtersMissing,
                         clearUserRules = false,
-                        clearAccessRules = false
+                        clearAccessRules = false,
+                        bestMatch = PresetMatcher.bestMatch(applied, catalog),
+                        matchInfos = computeMatchInfos(applied, catalog),
+                        snapshots = snapshotStore.list(serverId)
                     )
                 }
                 is ApiResult.Failure -> _state.update {
@@ -173,7 +194,9 @@ class PresetsViewModel(private val container: AppContainer) : ViewModel() {
                         current = snapshot,
                         undo = null,
                         applied = false,
-                        reverted = true
+                        reverted = true,
+                        bestMatch = PresetMatcher.bestMatch(snapshot, it.catalog),
+                        matchInfos = computeMatchInfos(snapshot, it.catalog)
                     )
                 }
                 is ApiResult.Failure -> _state.update {
@@ -186,8 +209,49 @@ class PresetsViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    fun restoreSnapshot(snapshot: PresetSnapshot) {
+        val current = _state.value
+        val serverId = current.serverId ?: return
+        if (current.readOnly || current.applying) return
+
+        val jsonObj = runCatching {
+            container.json.parseToJsonElement(snapshot.settingsJson)
+                as? kotlinx.serialization.json.JsonObject
+        }.getOrNull() ?: return
+        val restored = runCatching { SettingsCodec.decode(container.json, jsonObj) }.getOrNull() ?: return
+
+        _state.update { it.copy(applying = true, error = null, applied = false, reverted = false) }
+
+        viewModelScope.launch {
+            when (val result = serverRepo.patchSettings(serverId, SettingsCodec.encode(restored))) {
+                is ApiResult.Success -> _state.update {
+                    it.copy(
+                        applying = false,
+                        current = restored,
+                        undo = current.current,
+                        reverted = true,
+                        bestMatch = PresetMatcher.bestMatch(restored, it.catalog),
+                        matchInfos = computeMatchInfos(restored, it.catalog)
+                    )
+                }
+                is ApiResult.Failure -> _state.update {
+                    it.copy(
+                        applying = false,
+                        error = ErrorMapper.userMessage(container.appContext, result.error)
+                    )
+                }
+            }
+        }
+    }
+
+    fun deleteSnapshot(snapshot: PresetSnapshot) {
+        val serverId = _state.value.serverId ?: return
+        snapshotStore.remove(serverId, snapshot.id)
+        _state.update { it.copy(snapshots = snapshotStore.list(serverId)) }
+    }
+
     private suspend fun load(serverId: String) {
-        _state.update { it.copy(loading = true) }
+        _state.update { it.copy(loading = true, snapshots = snapshotStore.list(serverId)) }
         if (_state.value.catalog.isEmpty()) {
             when (val catalog = serverRepo.listFilterLists()) {
                 is ApiResult.Success -> _state.update { it.copy(catalog = catalog.data) }
@@ -196,7 +260,15 @@ class PresetsViewModel(private val container: AppContainer) : ViewModel() {
         }
         when (val result = serverRepo.fetchSettings(serverId)) {
             is ApiResult.Success -> _state.update {
-                it.copy(loading = false, current = result.data, error = null)
+                val catalog = it.catalog
+                it.copy(
+                    loading = false,
+                    current = result.data,
+                    error = null,
+                    bestMatch = PresetMatcher.bestMatch(result.data, catalog),
+                    matchInfos = computeMatchInfos(result.data, catalog),
+                    snapshots = snapshotStore.list(serverId)
+                )
             }
             is ApiResult.Failure -> _state.update {
                 it.copy(
@@ -206,4 +278,10 @@ class PresetsViewModel(private val container: AppContainer) : ViewModel() {
             }
         }
     }
+
+    private fun computeMatchInfos(
+        settings: ServerSettings,
+        catalog: List<FilterList>
+    ): Map<PresetKind, PresetMatchInfo> =
+        PresetKind.entries.associateWith { PresetMatcher.matchDetails(settings, catalog, it) }
 }

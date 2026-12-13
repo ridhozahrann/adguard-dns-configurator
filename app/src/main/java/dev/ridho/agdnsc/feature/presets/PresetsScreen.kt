@@ -15,14 +15,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,16 +37,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.domain.model.FilterList
 import dev.ridho.agdnsc.domain.model.LicenseType
+import dev.ridho.agdnsc.ui.components.Badge
 import dev.ridho.agdnsc.ui.components.Banner
 import dev.ridho.agdnsc.ui.components.ChipRow
+import dev.ridho.agdnsc.ui.components.Divider
 import dev.ridho.agdnsc.ui.components.ScreenTopBar
 import dev.ridho.agdnsc.ui.components.SectionCard
 import dev.ridho.agdnsc.ui.components.ToggleRow
+import java.text.DateFormat
+import java.util.Date
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PresetsScreen(
     viewModel: PresetsViewModel,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onOpenFilters: () -> Unit = {},
     onMessage: (String) -> Unit = {}
@@ -58,6 +66,33 @@ fun PresetsScreen(
     }
     var guide by rememberSaveable { mutableStateOf(PresetGuide.YOKOFFING) }
     var expandedKind by rememberSaveable { mutableStateOf<PresetKind?>(null) }
+    var snapshotsOpen by remember { mutableStateOf(false) }
+    var wizardOpen by remember { mutableStateOf(false) }
+
+    if (wizardOpen) {
+        ScenarioWizardDialog(
+            onPick = { picked ->
+                wizardOpen = false
+                guide = picked.guide
+                viewModel.preview(picked)
+            },
+            onDismiss = { wizardOpen = false }
+        )
+    }
+
+    if (snapshotsOpen) {
+        SnapshotsSheet(
+            snapshots = state.snapshots,
+            readOnly = state.readOnly,
+            busy = state.applying,
+            onRestore = {
+                viewModel.restoreSnapshot(it)
+                snapshotsOpen = false
+            },
+            onDelete = viewModel::deleteSnapshot,
+            onDismiss = { snapshotsOpen = false }
+        )
+    }
 
     if (state.previewing != null) {
         PresetPreviewDialog(
@@ -82,7 +117,13 @@ fun PresetsScreen(
         ScreenTopBar(
             title = stringResource(R.string.presets_title),
             onBack = onBack
-        )
+        ) {
+            if (state.snapshots.isNotEmpty()) {
+                TextButton(onClick = { snapshotsOpen = true }) {
+                    Text(stringResource(R.string.preset_snapshots_button, state.snapshots.size))
+                }
+            }
+        }
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
@@ -156,6 +197,12 @@ fun PresetsScreen(
                     modifier = Modifier.weight(1f)
                 )
                 TextButton(
+                    onClick = { wizardOpen = true },
+                    enabled = !state.readOnly && !state.applying && state.current != null
+                ) {
+                    Text(stringResource(R.string.preset_wizard_button))
+                }
+                TextButton(
                     onClick = { viewModel.preview(PresetKind.SET_AND_FORGET) },
                     enabled = !state.readOnly && !state.applying && state.current != null
                 ) {
@@ -185,10 +232,36 @@ fun PresetsScreen(
         PresetKind.entries.filter { it.guide == guide }.forEach { kind ->
             item {
                 val expanded = expandedKind == kind
+                val isActive = state.bestMatch == kind
+                val matchInfo = state.matchInfos[kind]
                 SectionCard(
                     title = stringResource(kind.titleRes),
                     subtitle = stringResource(kind.descriptionRes)
                 ) {
+                    if (isActive || matchInfo != null) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(bottom = 6.dp)
+                        ) {
+                            if (isActive) {
+                                Badge(
+                                    stringResource(R.string.preset_active_badge),
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            if (matchInfo != null && matchInfo.total > 0) {
+                                Badge(
+                                    stringResource(
+                                        R.string.preset_match_ratio,
+                                        matchInfo.matched,
+                                        matchInfo.total
+                                    ),
+                                    color = MaterialTheme.colorScheme.secondary
+                                )
+                            }
+                        }
+                    }
                     if (expanded) {
                         Spacer(Modifier.height(4.dp))
                         Text(
@@ -289,11 +362,25 @@ private fun PresetPreviewDialog(
                         style = MaterialTheme.typography.bodySmall
                     )
                 } else {
-                    changes.forEach { change ->
+                    changes.groupBy { it.section }.forEach { (section, sectionChanges) ->
+                        Spacer(Modifier.height(4.dp))
                         Text(
-                            "• ${stringResource(change.labelRes)}: ${change.from} → ${change.to}",
-                            style = MaterialTheme.typography.bodySmall
+                            stringResource(section.titleRes),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
                         )
+                        sectionChanges.forEach { change ->
+                            val from = stringResource(change.fromRes)
+                            val to = stringResource(change.toRes)
+                            val isRelaxing = change.fromRes == R.string.state_on &&
+                                change.toRes == R.string.state_off
+                            Text(
+                                "• ${stringResource(change.labelRes)}: $from → $to",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isRelaxing) MaterialTheme.colorScheme.tertiary
+                                else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
                 if (filtersEnabled > 0) {
@@ -376,6 +463,129 @@ private fun PresetPreviewDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !applying) {
+                Text(stringResource(R.string.cancel))
+            }
+        }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SnapshotsSheet(
+    snapshots: List<PresetSnapshot>,
+    readOnly: Boolean,
+    busy: Boolean,
+    onRestore: (PresetSnapshot) -> Unit,
+    onDelete: (PresetSnapshot) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                stringResource(R.string.preset_snapshots_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                stringResource(R.string.preset_snapshots_sub),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Divider()
+            if (snapshots.isEmpty()) {
+                Text(
+                    stringResource(R.string.preset_snapshots_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                snapshots.forEach { snap ->
+                    val time = remember(snap.timestampMillis) {
+                        DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                            .format(Date(snap.timestampMillis))
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.preset_snapshot_before, snap.presetName),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                time,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        TextButton(
+                            onClick = { onDelete(snap) },
+                            enabled = !busy
+                        ) {
+                            Text(stringResource(R.string.delete))
+                        }
+                        TextButton(
+                            onClick = { onRestore(snap) },
+                            enabled = !readOnly && !busy
+                        ) {
+                            Text(stringResource(R.string.preset_restore))
+                        }
+                    }
+                    Divider()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScenarioWizardDialog(
+    onPick: (PresetKind) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val scenarios = listOf(
+        Triple(PresetKind.PHONE_LAPTOP, R.string.wizard_phone_title, R.string.wizard_phone_sub),
+        Triple(PresetKind.BALANCED, R.string.wizard_balanced_title, R.string.wizard_balanced_sub),
+        Triple(PresetKind.FAMILY, R.string.wizard_family_title, R.string.wizard_family_sub),
+        Triple(PresetKind.OFFICE, R.string.wizard_office_title, R.string.wizard_office_sub)
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.preset_wizard_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(R.string.preset_wizard_sub),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                scenarios.forEach { (kind, titleRes, subRes) ->
+                    SectionCard(
+                        title = stringResource(titleRes),
+                        subtitle = stringResource(subRes)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            TextButton(onClick = { onPick(kind) }) {
+                                Text(stringResource(R.string.preset_preview))
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.cancel))
             }
         }

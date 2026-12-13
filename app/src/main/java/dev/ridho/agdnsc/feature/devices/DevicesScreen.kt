@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -47,6 +48,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.ridho.agdnsc.R
 import dev.ridho.agdnsc.domain.model.Device
 import dev.ridho.agdnsc.domain.model.DeviceType
+import dev.ridho.agdnsc.feature.home.PrivateDnsInspector
+import dev.ridho.agdnsc.feature.home.PrivateDnsMatch
+import dev.ridho.agdnsc.ui.components.Badge
 import dev.ridho.agdnsc.ui.components.Banner
 import dev.ridho.agdnsc.ui.components.ConfirmDialog
 import dev.ridho.agdnsc.ui.components.ScreenTopBar
@@ -401,11 +405,43 @@ private fun DeviceDetailScreen(
                 }
             }
             Spacer(Modifier.height(8.dp))
+            val ctx = LocalContext.current
+            val dnsState = remember(device.id) { PrivateDnsInspector.inspect(ctx) }
+            val match = PrivateDnsInspector.matchDeviceDot(dnsState.hostname, device.addresses.dot)
+            if (match != PrivateDnsMatch.NONE) {
+                val badgeText = when (match) {
+                    PrivateDnsMatch.EXACT -> stringResource(R.string.private_dns_match_exact)
+                    PrivateDnsMatch.REVERSED -> stringResource(R.string.private_dns_match_reversed)
+                    PrivateDnsMatch.MISMATCH -> stringResource(
+                        R.string.private_dns_match_other,
+                        dnsState.hostname.orEmpty()
+                    )
+                    PrivateDnsMatch.NONE -> ""
+                }
+                Badge(
+                    text = badgeText,
+                    color = if (match == PrivateDnsMatch.MISMATCH) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.height(6.dp))
+            }
             Text(
                 stringResource(R.string.device_private_dns_note),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = {
+                    runCatching {
+                        ctx.startActivity(
+                            android.content.Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS)
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                }) {
+                    Text(stringResource(R.string.open_network_settings))
+                }
+            }
         }
 
         SectionCard(

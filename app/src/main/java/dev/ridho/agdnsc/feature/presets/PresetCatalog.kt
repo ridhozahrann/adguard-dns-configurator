@@ -26,10 +26,11 @@ private const val HAGEZI_NORMAL = "HaGeZi's Normal Blocklist"
 private const val HAGEZI_PRO = "HaGeZi's Pro Blocklist"
 private const val HAGEZI_PROPP = "HaGeZi's Pro++ Blocklist"
 private const val HAGEZI_THREAT = "HaGeZi's Threat Intelligence Feeds"
+private const val HAGEZI_REBIND = "HaGeZi's DNS Rebind Protection"
+private const val HAGEZI_DYNDNS = "HaGeZi's DynDNS Blocklist"
 private const val HAGEZI_BYPASS = "HaGeZi's Encrypted DNS/VPN/TOR/Proxy Bypass"
 private const val HAGEZI_GAMBLING = "HaGeZi's Gambling Blocklist"
 private const val OISD_SMALL = "OISD Blocklist Small"
-private const val PHISHING_ARMY = "Phishing Army"
 
 enum class PresetKind(val guide: PresetGuide) {
     // Gaya yokoffing: tingkat blokir
@@ -52,13 +53,13 @@ enum class PresetKind(val guide: PresetGuide) {
      */
     val filterNames: List<String>
         get() = when (this) {
-            SET_AND_FORGET -> listOf(ADGUARD_DNS)
-            BALANCED -> listOf(ADGUARD_DNS, HAGEZI_PRO, HAGEZI_THREAT)
-            STRICT -> listOf(ADGUARD_DNS, HAGEZI_PROPP, HAGEZI_THREAT, PHISHING_ARMY)
-            PHONE_LAPTOP -> listOf(HAGEZI_NORMAL, OISD_SMALL)
-            HOME_PC -> listOf(ADGUARD_DNS, HAGEZI_PRO, OISD_SMALL, HAGEZI_THREAT)
-            OFFICE -> listOf(HAGEZI_NORMAL, OISD_SMALL, HAGEZI_THREAT, PHISHING_ARMY, HAGEZI_BYPASS)
-            FAMILY -> listOf(ADGUARD_DNS, HAGEZI_GAMBLING)
+            SET_AND_FORGET -> listOf(HAGEZI_NORMAL, OISD_SMALL, HAGEZI_THREAT)
+            BALANCED -> listOf(HAGEZI_PRO, HAGEZI_THREAT)
+            STRICT -> listOf(HAGEZI_PROPP, HAGEZI_THREAT, HAGEZI_REBIND, HAGEZI_DYNDNS)
+            PHONE_LAPTOP -> listOf(HAGEZI_NORMAL, OISD_SMALL, HAGEZI_THREAT)
+            HOME_PC -> listOf(HAGEZI_NORMAL, OISD_SMALL, HAGEZI_THREAT, HAGEZI_REBIND, HAGEZI_DYNDNS)
+            OFFICE -> listOf(HAGEZI_NORMAL, OISD_SMALL, HAGEZI_THREAT, HAGEZI_REBIND, HAGEZI_BYPASS)
+            FAMILY -> listOf(HAGEZI_NORMAL, HAGEZI_GAMBLING)
             LOW_BLOCKING -> listOf(ADGUARD_DNS)
         }
 
@@ -233,16 +234,17 @@ object PresetCatalog {
             .withBaseline(nrd = false, homoglyph = false, typosquatting = false)
             .let { it.copy(parental = it.parental.copy(enabled = false)) }
 
-        // Seimbang: perlindungan phishing/typo aktif, NRD tetap mati agar minim breakage.
-        PresetKind.BALANCED, PresetKind.HOME_PC -> current
+        // yokoffing Balanced: HaGeZi Pro + Threat Intel, tanpa AI/NRD agar minim breakage.
+        PresetKind.BALANCED -> current
             .withBaseline(
                 nrd = false,
-                homoglyph = true,
-                typosquatting = true,
+                homoglyph = false,
+                typosquatting = false,
                 blockKnownScanners = true
             )
 
-        PresetKind.STRICT, PresetKind.OFFICE -> current
+        // yokoffing Strict: Pro++ + proteksi penuh (NRD, homoglyph, typosquatting) + anti-bypass.
+        PresetKind.STRICT -> current
             .withBaseline(
                 nrd = true,
                 homoglyph = true,
@@ -251,9 +253,28 @@ object PresetCatalog {
                 blockKnownScanners = true
             )
 
-        // Harian ringan, zero-breakage.
+        // khanh Phone & Laptop: zero-breakage, tanpa rebind protection agar captive portal lancar.
         PresetKind.PHONE_LAPTOP -> current
             .withBaseline(nrd = false, homoglyph = false, typosquatting = false)
+
+        // khanh Home & PC: Normal + OISD + Threat Intel + rebind/DynDNS, AI/NRD tetap OFF.
+        PresetKind.HOME_PC -> current
+            .withBaseline(
+                nrd = false,
+                homoglyph = false,
+                typosquatting = false,
+                blockKnownScanners = true
+            )
+
+        // khanh Office: tambah homoglyph/typosquatting + bypass blocking, NRD tetap OFF.
+        PresetKind.OFFICE -> current
+            .withBaseline(
+                nrd = false,
+                homoglyph = true,
+                typosquatting = true,
+                blockPrivateRelay = true,
+                blockKnownScanners = true
+            )
 
         PresetKind.FAMILY -> current
             .withBaseline(

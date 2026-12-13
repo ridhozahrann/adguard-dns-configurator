@@ -49,8 +49,8 @@ Switch between curated preset styles with a **scenario wizard** (*"Help me choos
 
 | Guide | Presets | Focus |
 | :--- | :--- | :--- |
-| **yokoffing-style** | **Set & Forget** · **Balanced** · **Strict** | Tiered blocking using AdGuard DNS filter, HaGeZi (Pro / Pro++ / Threat Intelligence), and Phishing Army, plus Safe Browsing and browser telemetry toggles. |
-| **khanh-style** | **Phone & Laptop** · **Home & PC** · **Office** | Scenario-based daily-driver setups built on HaGeZi Normal, OISD Small, Threat Intelligence, and VPN/proxy bypass blocking for managed environments. |
+| **yokoffing-style** | **Set & Forget** · **Balanced** · **Strict** | Tiered HaGeZi/OISD setups (Normal + OISD Small, Pro, Pro++ plus Threat Intelligence, Rebind, and DynDNS) without stacking redundant base filters. |
+| **khanh-style** | **Phone & Laptop** · **Home & PC** · **Office** | Zero-breakage daily-driver setups built on HaGeZi Normal + OISD Small + Threat Intelligence, with split Rebind, homoglyph/typosquatting, and VPN/proxy bypass blocking. |
 | **Other** | **Family** · **Low blocking** | Parental control with Private Relay blocking for families, or minimal dangerous-domain-only filtering for latency-sensitive apps. |
 
 > Switching between presets turns off filters managed by other preset tiers while keeping your personal/custom filter lists and User Rules intact. A **Reset to Set & Forget** action returns to the safest baseline, the apply dialog can optionally clear User Rules or access rules, and automatic snapshots are persisted per server so you can restore anytime.

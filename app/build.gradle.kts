@@ -15,8 +15,8 @@ android {
         applicationId = "dev.ridho.agdnsc"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "1.8.0"
+        versionCode = 13
+        versionName = "1.8.1"
     }
 
     // Signing release dari environment, mis. di CI:
